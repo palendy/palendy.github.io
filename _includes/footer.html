@@ -1,0 +1,18 @@
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <div>
+      <strong>{{ site.title }}</strong> · {{ site.subtitle }}<br>
+      <span class="muted">{{ site.description }}</span>
+    </div>
+    <nav class="footer-links" aria-label="사이트 맵">
+      <a href="{{ '/categories/' | relative_url }}">카테고리</a>
+      <a href="{{ '/tags/' | relative_url }}">태그</a>
+      <a href="{{ '/archive/' | relative_url }}">전체 글</a>
+      <a href="{{ '/feed.xml' | relative_url }}">RSS</a>
+      {% if site.author.github %}<a href="https://github.com/{{ site.author.github }}">GitHub</a>{% endif %}
+      {% if site.author.linkedin != "" %}<a href="{{ site.author.linkedin }}">LinkedIn</a>{% endif %}
+      {% if site.author.email != "" %}<a href="mailto:{{ site.author.email }}">Email</a>{% endif %}
+    </nav>
+  </div>
+  <div class="wrap muted small">© {{ site.time | date: "%Y" }} {{ site.author.name }}. 글의 저작권은 저자에게 있습니다.</div>
+</footer>

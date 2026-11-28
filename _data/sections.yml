@@ -1,0 +1,21 @@
+# 상단 메뉴 = 섹션. 글의 첫 번째 category가 섹션 slug와 같아야 합니다.
+- slug: papers
+  name: 논문 리뷰
+  en: Paper Reviews
+  desc: 한 편의 논문을 문제 정의부터 실험, 한계까지 끝까지 읽고 정리합니다.
+- slug: deep-dives
+  name: 딥다이브
+  en: Deep Dives
+  desc: 여러 논문과 사례를 엮어 하나의 흐름과 관점으로 풀어내는 긴 글입니다.
+- slug: guides
+  name: 가이드
+  en: Guides
+  desc: 직접 만들어 보며 확인한 구현 방법과 실전 팁을 정리합니다.
+- slug: notes
+  name: 스터디 노트
+  en: Notes
+  desc: 짧게 읽고 빠르게 남기는 요약과 메모입니다.
+- slug: lectures
+  name: 강의 노트
+  en: Lecture Notes
+  desc: 대학 강의 한 학기를 따라가며 강의마다 슬라이드 요약과 해설을 남깁니다.

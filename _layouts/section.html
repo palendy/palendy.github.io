@@ -1,0 +1,17 @@
+---
+layout: default
+---
+{% assign sec = site.data.sections | where: "slug", page.section | first %}
+<div class="wrap">
+  <header class="section-head">
+    <p class="eyebrow">{{ sec.en }}</p>
+    <h1>{{ sec.name }}</h1>
+    <p class="lead">{{ sec.desc }}</p>
+  </header>
+  {% assign posts = site.categories[page.section] %}
+  {% if posts and posts.size > 0 %}
+  <div class="card-list">{% for post in posts %}{% include post-card.html post=post %}{% endfor %}</div>
+  {% else %}
+  <p class="empty">아직 글이 없습니다. 첫 글을 기다리는 중이에요.</p>
+  {% endif %}
+</div>

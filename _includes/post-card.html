@@ -1,0 +1,15 @@
+{% assign sec = site.data.sections | where: "slug", include.post.categories[0] | first %}
+<article class="card">
+  <div class="card-meta">
+    {% if sec %}<a class="pill" href="{{ '/' | append: sec.slug | append: '/' | relative_url }}">{{ sec.name }}</a>{% endif %}
+    <time datetime="{{ include.post.date | date_to_xmlschema }}">{{ include.post.date | date: "%Y.%m.%d" }}</time>
+    {% assign chars = include.post.content | strip_html | size %}
+    <span>· {{ chars | divided_by: 500 | plus: 1 }}분</span>
+  </div>
+  <h2 class="card-title"><a href="{{ include.post.url | relative_url }}">{{ include.post.title }}</a></h2>
+  {% if include.post.summary %}<p class="card-summary">{{ include.post.summary }}</p>
+  {% else %}<p class="card-summary">{{ include.post.excerpt | strip_html | truncate: 140 }}</p>{% endif %}
+  {% if include.post.tags.size > 0 %}
+  <div class="tags">{% for t in include.post.tags limit: 4 %}<a href="{{ '/tags/' | relative_url }}#{{ t | slugify }}">#{{ t }}</a>{% endfor %}</div>
+  {% endif %}
+</article>

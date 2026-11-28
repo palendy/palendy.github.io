@@ -1,0 +1,81 @@
+/* 강의 노트용 슬라이드 덱 · 상태 안내 · 셀프 체크. page.deck이 true일 때만 불러옵니다. */
+:root { --warn: #9a5b00; --warn-soft: #fdf1dc; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --warn: #f0b45a; --warn-soft: #3a2c14; } }
+:root[data-theme="dark"] { --warn: #f0b45a; --warn-soft: #3a2c14; }
+
+.prose .status-note { background: var(--warn-soft); color: var(--warn); border-radius: 10px; padding: 10px 14px; font-size: 15px; line-height: 1.65; margin: 0 0 24px; }
+.prose .status-note strong { color: inherit; }
+.prose .lec-meta { font-size: 14px; color: var(--muted); margin: -12px 0 8px; }
+
+.deck-wrap { margin: 16px 0 8px; }
+.deck-bar { display: flex; justify-content: flex-end; margin-bottom: 8px; }
+.deck-ctrl { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.deck-ctrl button { border: 1px solid var(--line); background: var(--surface); color: var(--text); border-radius: 8px;
+  padding: 4px 10px; font: inherit; font-size: 14px; line-height: 1.6; cursor: pointer; }
+.deck-ctrl button:hover { border-color: var(--accent); }
+.deck-count { font-family: var(--mono); font-size: 13px; color: var(--muted); min-width: 56px; text-align: center; }
+.deck { outline: none; }
+.deck .slide { display: none; }
+.deck .slide.on { display: block; }
+.slide-inner { aspect-ratio: 16 / 10; background: var(--surface); color: var(--text); border: 1px solid var(--line);
+  border-radius: 14px; box-shadow: 0 8px 30px rgba(0,0,0,.06); padding: clamp(16px, 3.2vw, 40px) clamp(18px, 4vw, 52px);
+  display: flex; flex-direction: column; overflow: auto; }
+.prose .slide-kicker { margin: 0; font-size: 12px; color: var(--accent); font-weight: 700; letter-spacing: .04em; }
+.prose .slide-title { font-size: clamp(20px, 2.6vw, 28px); font-weight: 800; line-height: 1.3; letter-spacing: -0.025em; margin: 4px 0 12px; }
+.slide-body { flex: 1; font-size: clamp(14px, 1.6vw, 17px); line-height: 1.65; }
+.prose .slide-body ul, .prose .slide-body ol { margin: 0; padding-left: 1.2em; }
+.prose .slide-body li { margin: .25em 0; }
+.prose .slide-body p { margin: .4em 0; }
+.prose .slide-body strong { color: var(--accent); }
+.prose .slide-body table { display: table; border-collapse: collapse; width: 100%; font-size: .9em; margin: .4em 0; }
+.prose .slide-body th, .prose .slide-body td { border: 0; border-bottom: 1px solid var(--line); padding: 4px 8px; text-align: left; vertical-align: top; background: none; }
+.prose .slide-body th { color: var(--muted); font-weight: 600; white-space: normal; }
+.prose .slide-body pre { border-radius: 10px; padding: 10px 14px; font-size: .8em; line-height: 1.5; margin: .4em 0; }
+.prose .slide-body blockquote { margin: .5em 0; padding: .2em 0 .2em 1em; border-left: 3px solid var(--accent); color: var(--muted); }
+.slide-foot { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); font-family: var(--mono); margin-top: 10px; }
+.prose .deck-hint { text-align: center; font-size: 13px; color: var(--muted); margin: 8px 0 0; }
+@media (max-width: 640px) { .slide-inner { aspect-ratio: auto; min-height: 60vh; } .prose .deck-hint { display: none; } }
+
+.deck.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+.deck.grid .slide { display: block; }
+.deck.grid .slide-inner { aspect-ratio: auto; height: 100%; padding: 14px 16px; box-shadow: none; }
+.prose .deck.grid .slide-title { font-size: 16px; }
+.deck.grid .slide-body { font-size: 13px; }
+
+.deck:fullscreen { background: var(--bg); display: flex; align-items: center; justify-content: center; padding: 3vh 3vw; }
+.deck:fullscreen .slide.on { width: min(100%, calc(94vh * 1.6)); }
+.prose .deck:fullscreen .slide-title { font-size: clamp(24px, 3.4vw, 44px); }
+.deck:fullscreen .slide-body { font-size: clamp(16px, 2vw, 26px); }
+
+.prose .qa { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); margin: 10px 0; padding: 0 16px; }
+.prose .qa summary { cursor: pointer; padding: 12px 0; font-weight: 600; line-height: 1.6; list-style: none; }
+.prose .qa summary::-webkit-details-marker { display: none; }
+.prose .qa .qn { font-family: var(--mono); color: var(--accent); margin-right: 8px; }
+.prose .qa[open] summary { border-bottom: 1px dashed var(--line); }
+.prose .qa-a { padding: 10px 0 4px; font-size: 16px; }
+
+/* 출처 상자 · 원본 슬라이드/영상 임베드 */
+.prose .source-box { border: 1px solid var(--line); border-left: 4px solid var(--accent); background: var(--surface);
+  border-radius: 12px; padding: 14px 18px 10px; margin: 0 0 28px; font-size: 15px; line-height: 1.65; }
+.prose .source-box .source-h { margin: 0 0 4px; font-weight: 800; color: var(--accent); font-size: 13px; letter-spacing: .04em; }
+.prose .source-box p { margin: 0 0 8px; }
+.prose .source-box table { display: table; width: 100%; margin: 4px 0 0; font-size: 14px; }
+.prose .source-box th, .prose .source-box td { border: 0; border-top: 1px dashed var(--line); padding: 6px 8px 6px 0; background: none; }
+.prose .source-box th { width: 96px; color: var(--muted); font-weight: 600; white-space: nowrap; }
+.prose .orig-block { margin: 16px 0 28px; }
+.prose .orig-pdf-wrap { position: relative; height: 112px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; }
+.prose .orig-pdf { display: block; width: 100%; height: 100%; border: 0; }
+.prose .orig-pdf:not([src]) { visibility: hidden; }
+.prose .orig-load { position: absolute; inset: 0; margin: auto; width: max-content; height: max-content; padding: 14px 22px; border-radius: 12px;
+  border: 1px solid var(--accent); background: var(--accent-soft); color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; text-align: center; line-height: 1.5; }
+.prose .orig-load small { display: block; font-weight: 400; font-size: 13px; color: var(--muted); }
+.prose .orig-pdf-wrap.loaded { height: min(78vh, 720px); }
+.prose .orig-pdf-wrap.loaded .orig-load { display: none; }
+.prose .orig-video { position: relative; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #000; }
+.prose .orig-video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.prose .orig-cap { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+/* 휴대폰 브라우저는 PDF를 iframe으로 잘 못 보여 줘서 링크만 남깁니다 */
+@media (max-width: 700px) {
+  .prose .orig-pdf-wrap { display: none; }
+  .prose .orig-pdf-wrap + .orig-cap { font-size: 15px; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--surface); }
+}

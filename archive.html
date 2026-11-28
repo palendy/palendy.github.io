@@ -1,0 +1,9 @@
+---
+title: 전체 글
+permalink: /archive/
+---
+{% assign byyear = site.posts | group_by_exp: "p", "p.date | date: '%Y'" %}
+{% for y in byyear %}
+<h2 id="y{{ y.name }}">{{ y.name }}</h2>
+<ul class="post-index">{% for p in y.items %}<li><time>{{ p.date | date: "%m.%d" }}</time><a href="{{ p.url | relative_url }}">{{ p.title }}</a></li>{% endfor %}</ul>
+{% endfor %}

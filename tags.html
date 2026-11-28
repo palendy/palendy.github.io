@@ -1,0 +1,10 @@
+---
+title: 태그
+permalink: /tags/
+---
+{% assign cats = site.tags | sort %}
+<p class="chips">{% for c in cats %}<a href="#{{ c[0] | slugify }}">{{ c[0] }} <small>{{ c[1].size }}</small></a>{% endfor %}</p>
+{% for c in cats %}
+<h2 id="{{ c[0] | slugify }}">{{ c[0] }}</h2>
+<ul class="post-index">{% for p in c[1] %}<li><time>{{ p.date | date: "%Y.%m.%d" }}</time><a href="{{ p.url | relative_url }}">{{ p.title }}</a></li>{% endfor %}</ul>
+{% endfor %}

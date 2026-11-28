@@ -1,0 +1,19 @@
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="{{ '/' | relative_url }}">
+      <span class="brand-mark" aria-hidden="true">⟨⟩</span>
+      <span class="brand-name">{{ site.title }}</span>
+    </a>
+    <button class="nav-toggle" aria-label="메뉴 열기" aria-expanded="false">☰</button>
+    <nav class="site-nav" aria-label="주요 메뉴">
+      {% for s in site.data.sections %}
+      <a href="{{ '/' | append: s.slug | append: '/' | relative_url }}"
+         {% if page.url contains s.slug %}aria-current="page"{% endif %}>{{ s.name }}</a>
+      {% endfor %}
+      <a href="{{ '/about/' | relative_url }}" {% if page.url == '/about/' %}aria-current="page"{% endif %}>소개</a>
+      <a href="{{ '/search/' | relative_url }}" class="icon-link" aria-label="검색">⌕</a>
+      <button class="theme-toggle" aria-label="다크 모드 전환">☾</button>
+    </nav>
+  </div>
+</header>

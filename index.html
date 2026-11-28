@@ -1,0 +1,31 @@
+---
+layout: default
+title: 홈
+---
+<div class="wrap">
+  {% if paginator.page == 1 %}
+  <section class="hero">
+    <p class="eyebrow">{{ site.subtitle }}</p>
+    <h1>{{ site.description }}</h1>
+    <div class="section-grid">
+      {% for s in site.data.sections %}
+      <a class="section-tile" href="{{ '/' | append: s.slug | append: '/' | relative_url }}">
+        <strong>{{ s.name }}</strong><span>{{ s.desc }}</span>
+        <em>{{ site.categories[s.slug].size | default: 0 }}편</em>
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+  <h2 class="list-heading">최근 글</h2>
+  {% endif %}
+  <div class="card-list">
+    {% for post in paginator.posts %}{% include post-card.html post=post %}{% endfor %}
+  </div>
+  {% if paginator.total_pages > 1 %}
+  <nav class="pagination" aria-label="페이지">
+    {% if paginator.previous_page %}<a href="{{ paginator.previous_page_path | relative_url }}">← 최신</a>{% endif %}
+    <span>{{ paginator.page }} / {{ paginator.total_pages }}</span>
+    {% if paginator.next_page %}<a href="{{ paginator.next_page_path | relative_url }}">이전 →</a>{% endif %}
+  </nav>
+  {% endif %}
+</div>

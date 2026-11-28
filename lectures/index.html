@@ -1,0 +1,38 @@
+---
+layout: default
+title: 강의 노트
+permalink: /lectures/
+---
+{% assign sec = site.data.sections | where: "slug", "lectures" | first %}
+<div class="wrap">
+  <header class="section-head">
+    <p class="eyebrow">{{ sec.en }}</p>
+    <h1>{{ sec.name }}</h1>
+    <p class="lead">{{ sec.desc }}</p>
+  </header>
+  {% assign all = site.categories["lectures"] %}
+  {% if all and all.size > 0 %}
+  {% assign by_series = all | group_by: "series" %}
+  {% for s in by_series %}
+  <section class="course">
+    <h2 class="course-title">{{ s.name }}</h2>
+    {% assign intro = s.items | where_exp: "p", "p.lecture_no == 0" | first %}
+    {% if intro %}<p class="course-intro"><a href="{{ intro.url | relative_url }}">{{ intro.title }}</a> — 시리즈 개요부터 읽으세요.</p>{% endif %}
+    {% assign lecs = s.items | where_exp: "p", "p.lecture_no > 0" | sort: "lecture_no" %}
+    {% assign parts = lecs | group_by: "part" %}
+    {% for g in parts %}
+    <h3 class="part-h">{{ g.name }}</h3>
+    <ol class="lec-list">
+      {% for p in g.items %}
+      <li><span class="lec-no">L{% if p.lecture_no < 10 %}0{% endif %}{{ p.lecture_no }}</span>
+        <a href="{{ p.url | relative_url }}">{{ p.title }}</a>
+        <span class="lec-sub">{{ p.subtitle }} · <a class="topic" href="{{ '/categories/' | relative_url }}#{{ p.categories[1] | slugify }}">{{ p.categories[1] }}</a></span></li>
+      {% endfor %}
+    </ol>
+    {% endfor %}
+  </section>
+  {% endfor %}
+  {% else %}
+  <p class="empty">아직 글이 없습니다.</p>
+  {% endif %}
+</div>
