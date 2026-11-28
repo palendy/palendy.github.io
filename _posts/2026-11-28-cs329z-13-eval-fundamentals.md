@@ -12,7 +12,7 @@ part: "7부 · 에이전트 평가"
 deck: true
 ---
 
-<aside class="source-box"><p class="source-h">이 글은</p><p>Stanford CS 329Z 13강을 공부하며 한국어로 정리한 비공식 노트입니다. 원본 슬라이드와 영상은 아래에 그대로 띄워 두었고, 이 글은 그 내용을 풀어 쓴 해설입니다.</p><table><tr><th>강의</th><td>Stanford <a href="https://cs329z.stanford.edu/" rel="noopener">CS 329Z: Engineering AI Agents</a> (2026 가을) · Diyi Yang, Michael Ryan, John Yang</td></tr><tr><th>회차</th><td>13강 · Evaluation Fundamentals &amp; Benchmark Design · 2026-11-04 (수) · 7주차</td></tr><tr><th>원본 슬라이드</th><td><a href="https://web.stanford.edu/class/cs329z/slides/lecture13.pdf" rel="noopener">PDF 열기</a></td></tr><tr><th>강의 영상</th><td><a href="https://youtu.be/_iVIugwpiUI" rel="noopener">YouTube에서 보기</a></td></tr></table></aside>
+<aside class="source-box"><p class="source-h">이 글은</p><p>Stanford CS 329Z 13강을 공부하며 한국어로 정리한 비공식 노트입니다. 원본 슬라이드와 영상은 아래에 그대로 띄워 두었고, 이 글은 그 내용을 풀어 쓴 해설입니다. 본문 그림은 원본 슬라이드에서 그림 부분만 잘라 온 것으로, 캡션에 쪽수와 출처를 적었습니다.</p><table><tr><th>강의</th><td>Stanford <a href="https://cs329z.stanford.edu/" rel="noopener">CS 329Z: Engineering AI Agents</a> (2026 가을) · Diyi Yang, Michael Ryan, John Yang</td></tr><tr><th>회차</th><td>13강 · Evaluation Fundamentals &amp; Benchmark Design · 2026-11-04 (수) · 7주차</td></tr><tr><th>원본 슬라이드</th><td><a href="https://web.stanford.edu/class/cs329z/slides/lecture13.pdf" rel="noopener">PDF 열기</a></td></tr><tr><th>강의 영상</th><td><a href="https://youtu.be/_iVIugwpiUI" rel="noopener">YouTube에서 보기</a></td></tr></table></aside>
 
 <div class="tldr" markdown="1">
 TL;DR
@@ -45,7 +45,7 @@ Stanford가 공개한 원본을 그대로 띄웠습니다. 아래 해설은 이 
 
 초기 언어 모델 평가는 언어학자들이 오래 연구한 과제(감성 분석, 개체명 인식, 질의응답…)를 재활용했고, T5 이후로는 모두 `response = LM(prompt)` 형태로 통일됐습니다. 그리고 여러 과제를 묶은 대형 컬렉션(GLUE, SuperGLUE, MMLU, BIG-bench, HELM)이 나왔습니다.
 
-<div class="slide-peek"><a class="peek-btn" href="https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=9" target="_blank" rel="noopener" data-src="https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=9&amp;view=FitH"><span class="peek-ic">▸</span><span class="peek-lb">원본 슬라이드 p.9–21</span><span class="peek-t">벤치마크의 계보 · 벤치마크는 왜 중요한가</span></a></div>
+<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=14" target="_blank" rel="noopener"><img src="/assets/img/cs329z/13/p014.jpg" alt="벤치마크의 계보 (원본 슬라이드 p.14)" loading="lazy"></a><figcaption>벤치마크의 계보 · 출처: Stanford CS 329Z 13강 슬라이드 p.14 (Diyi Yang, Michael Ryan, John Yang) · <a href="https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=14" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
 
 
 모델이 강해지자 질문이 넓어졌습니다.
@@ -63,7 +63,7 @@ Stanford가 공개한 원본을 그대로 띄웠습니다. 아래 해설은 이 
 
 에이전트 벤치마크는 시스템에게 **환경에서 여러 단계에 걸쳐 행동해 과제를 이루게 하고, 이룬 것을 채점**합니다. 입력은 프롬프트가 아니라 과제와 환경이고, 상호작용은 응답 한 번이 아니라 여러 턴이며, 출력은 텍스트가 아니라 궤적과 바뀐 환경입니다.
 
-<div class="slide-peek"><a class="peek-btn" href="https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=30" target="_blank" rel="noopener" data-src="https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=30&amp;view=FitH"><span class="peek-ic">▸</span><span class="peek-lb">원본 슬라이드 p.30–37</span><span class="peek-t">에이전트 벤치마크는 무엇이 다른가 · 과제 정의 + 평가 프로토콜</span></a></div>
+<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=31" target="_blank" rel="noopener"><img src="/assets/img/cs329z/13/p031.jpg" alt="에이전트 벤치마크는 무엇이 다른가 (원본 슬라이드 p.31)" loading="lazy"></a><figcaption>에이전트 벤치마크는 무엇이 다른가 · 출처: Stanford CS 329Z 13강 슬라이드 p.31 (Diyi Yang, Michael Ryan, John Yang) · <a href="https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=31" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
 
 
 강의는 벤치마크를 두 부분으로 나눕니다.
@@ -86,7 +86,7 @@ Stanford가 공개한 원본을 그대로 띄웠습니다. 아래 해설은 이 
 
 강의가 소개한 12개를 도메인별로 다시 묶으면 이렇습니다.
 
-<div class="slide-peek"><a class="peek-btn" href="https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=39" target="_blank" rel="noopener" data-src="https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=39&amp;view=FitH"><span class="peek-ic">▸</span><span class="peek-lb">원본 슬라이드 p.39–50</span><span class="peek-t">대표 에이전트 벤치마크 (1) · 대표 에이전트 벤치마크 (2)</span></a></div>
+<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=42" target="_blank" rel="noopener"><img src="/assets/img/cs329z/13/p042.jpg" alt="대표 에이전트 벤치마크 (1) (원본 슬라이드 p.42)" loading="lazy"></a><figcaption>대표 에이전트 벤치마크 (1) · 출처: Stanford CS 329Z 13강 슬라이드 p.42 (Diyi Yang, Michael Ryan, John Yang) · <a href="https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=42" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
 
 
 | 도메인 | 벤치마크 | 눈여겨볼 설계 |
@@ -105,7 +105,7 @@ Stanford가 공개한 원본을 그대로 띄웠습니다. 아래 해설은 이 
 
 강의는 좋은 벤치마크를 이렇게 정의합니다. **내 모델이 무엇을 할 수 있는지(없는지) 남에게 전달하는 수단**이고, 그래서 남이 최대한 쉽게 돌릴 수 있어야 합니다.
 
-<div class="slide-peek"><a class="peek-btn" href="https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=53" target="_blank" rel="noopener" data-src="https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=53&amp;view=FitH"><span class="peek-ic">▸</span><span class="peek-lb">원본 슬라이드 p.53–62</span><span class="peek-t">좋은 벤치마크의 일곱 가지 성질 · &quot;검증하기 쉬움&quot;의 예: 좋은 TV 드라마 쓰기</span></a></div>
+<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=56" target="_blank" rel="noopener"><img src="/assets/img/cs329z/13/p056.jpg" alt="좋은 벤치마크의 일곱 가지 성질 (원본 슬라이드 p.56)" loading="lazy"></a><figcaption>좋은 벤치마크의 일곱 가지 성질 · 출처: Stanford CS 329Z 13강 슬라이드 p.56 (Diyi Yang, Michael Ryan, John Yang) · <a href="https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=56" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
 
 
 | 성질 | 의미 | 흔한 실패 |
@@ -124,7 +124,7 @@ Stanford가 공개한 원본을 그대로 띄웠습니다. 아래 해설은 이 
 
 좋은 벤치마크가 과제 정의의 문제라면, 믿을 수 있는 점수는 **프로토콜을 지키는** 문제입니다.
 
-<div class="slide-peek"><a class="peek-btn" href="https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=64" target="_blank" rel="noopener" data-src="https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=64&amp;view=FitH"><span class="peek-ic">▸</span><span class="peek-lb">원본 슬라이드 p.64–69</span><span class="peek-t">믿을 수 있는 점수의 네 조건</span></a></div>
+<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=64" target="_blank" rel="noopener"><img src="/assets/img/cs329z/13/p064.jpg" alt="믿을 수 있는 점수의 네 조건 (원본 슬라이드 p.64)" loading="lazy"></a><figcaption>믿을 수 있는 점수의 네 조건 · 출처: Stanford CS 329Z 13강 슬라이드 p.64 (Diyi Yang, Michael Ryan, John Yang) · <a href="https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=64" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
 
 
 | 조건 | 해야 할 일 | 하지 말아야 할 일 |

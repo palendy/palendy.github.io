@@ -90,3 +90,9 @@
 .prose .peek-lb { font-weight: 700; white-space: nowrap; }
 .prose .peek-t { color: var(--muted); font-size: 13px; }
 .prose .peek-frame { display: block; width: 100%; height: min(70vh, 620px); margin-top: 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+
+/* 본문에 넣은 원본 슬라이드 그림 */
+.prose .slide-fig { margin: 22px 0 28px; }
+.prose .slide-fig img { display: block; width: 100%; height: auto; max-height: 560px; object-fit: contain; background: #fff;
+  border: 1px solid var(--line); border-radius: 10px; }
+.prose .slide-fig figcaption { font-size: 13px; color: var(--muted); margin-top: 6px; line-height: 1.55; }

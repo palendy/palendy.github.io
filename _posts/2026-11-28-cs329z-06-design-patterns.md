@@ -12,7 +12,7 @@ part: "3부 · 프레임워크와 에이전트 설계"
 deck: true
 ---
 
-<aside class="source-box"><p class="source-h">이 글은</p><p>Stanford CS 329Z 6강을 공부하며 한국어로 정리한 비공식 노트입니다. 원본 슬라이드와 영상은 아래에 그대로 띄워 두었고, 이 글은 그 내용을 풀어 쓴 해설입니다.</p><table><tr><th>강의</th><td>Stanford <a href="https://cs329z.stanford.edu/" rel="noopener">CS 329Z: Engineering AI Agents</a> (2026 가을) · Diyi Yang, Michael Ryan, John Yang</td></tr><tr><th>회차</th><td>6강 · Agent Design Patterns &amp; Scaffolds · 2026-10-12 (월) · 4주차</td></tr><tr><th>원본 슬라이드</th><td><a href="https://web.stanford.edu/class/cs329z/slides/lecture06.pdf" rel="noopener">PDF 열기</a></td></tr><tr><th>강의 영상</th><td><a href="https://youtu.be/JC_pLC5EX_w" rel="noopener">YouTube에서 보기</a></td></tr></table></aside>
+<aside class="source-box"><p class="source-h">이 글은</p><p>Stanford CS 329Z 6강을 공부하며 한국어로 정리한 비공식 노트입니다. 원본 슬라이드와 영상은 아래에 그대로 띄워 두었고, 이 글은 그 내용을 풀어 쓴 해설입니다. 본문 그림은 원본 슬라이드에서 그림 부분만 잘라 온 것으로, 캡션에 쪽수와 출처를 적었습니다.</p><table><tr><th>강의</th><td>Stanford <a href="https://cs329z.stanford.edu/" rel="noopener">CS 329Z: Engineering AI Agents</a> (2026 가을) · Diyi Yang, Michael Ryan, John Yang</td></tr><tr><th>회차</th><td>6강 · Agent Design Patterns &amp; Scaffolds · 2026-10-12 (월) · 4주차</td></tr><tr><th>원본 슬라이드</th><td><a href="https://web.stanford.edu/class/cs329z/slides/lecture06.pdf" rel="noopener">PDF 열기</a></td></tr><tr><th>강의 영상</th><td><a href="https://youtu.be/JC_pLC5EX_w" rel="noopener">YouTube에서 보기</a></td></tr></table></aside>
 
 <div class="tldr" markdown="1">
 TL;DR
@@ -35,7 +35,7 @@ Stanford가 공개한 원본을 그대로 띄웠습니다. 아래 해설은 이 
 
 강의는 소프트웨어 디자인 패턴 이야기로 시작합니다. 『엔터프라이즈 애플리케이션 아키텍처 패턴』의 Martin Fowler는 패턴이 "반쯤 구워진" 것이라서 늘 자기 환경에 맞게 마저 완성해야 한다고 말했습니다. 에이전트 설계 패턴도 마찬가지입니다. 이번 강의의 패턴들은 **정답 목록이 아니라 출발점 목록**입니다.
 
-<div class="slide-peek"><a class="peek-btn" href="https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=3" target="_blank" rel="noopener" data-src="https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=3&amp;view=FitH"><span class="peek-ic">▸</span><span class="peek-lb">원본 슬라이드 p.3–12</span><span class="peek-t">패턴은 &quot;반쯤 구운&quot; 것 · 워크플로 vs. 에이전트, 다시</span></a></div>
+<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=3" target="_blank" rel="noopener"><img src="/assets/img/cs329z/06/p003.jpg" alt="패턴은 &quot;반쯤 구운&quot; 것 (원본 슬라이드 p.3)" loading="lazy"></a><figcaption>패턴은 &quot;반쯤 구운&quot; 것 · 출처: Stanford CS 329Z 6강 슬라이드 p.3 (Diyi Yang, Michael Ryan, John Yang) · <a href="https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=3" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
 
 
 강의는 패턴을 세 층으로 나눕니다. 제어 흐름을 코드가 쥐는 **워크플로 패턴**, LLM이 어떻게 생각하고 행동할지에 대한 **추론·행동 패턴**, 그리고 무엇을 컨텍스트에 둘지에 대한 **컨텍스트 패턴**입니다.
@@ -44,7 +44,7 @@ Stanford가 공개한 원본을 그대로 띄웠습니다. 아래 해설은 이 
 
 Anthropic의 *Building Effective Agents*(2024)가 정리한 분류를 따릅니다.
 
-<div class="slide-peek"><a class="peek-btn" href="https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=15" target="_blank" rel="noopener" data-src="https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=15&amp;view=FitH"><span class="peek-ic">▸</span><span class="peek-lb">원본 슬라이드 p.15–27</span><span class="peek-t">워크플로 패턴 ① 체이닝 ② 라우팅 · 워크플로 패턴 ③ 병렬화 · 워크플로 패턴 ④ 오케스트레이터-워커 ⑤ 평가자-최적화자 · 패턴은 조합된다</span></a></div>
+<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=23" target="_blank" rel="noopener"><img src="/assets/img/cs329z/06/p023.jpg" alt="워크플로 패턴 ① 체이닝 ② 라우팅 (원본 슬라이드 p.23)" loading="lazy"></a><figcaption>워크플로 패턴 ① 체이닝 ② 라우팅 · 출처: Stanford CS 329Z 6강 슬라이드 p.23 (Diyi Yang, Michael Ryan, John Yang) · <a href="https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=23" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
 
 
 | 패턴 | 언제 쓰나 | 대가 |
@@ -61,7 +61,7 @@ Anthropic의 *Building Effective Agents*(2024)가 정리한 분류를 따릅니�
 
 ## 3. 추론·행동 패턴: 다섯 논문, 다섯 교훈
 
-<div class="slide-peek"><a class="peek-btn" href="https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=33" target="_blank" rel="noopener" data-src="https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=33&amp;view=FitH"><span class="peek-ic">▸</span><span class="peek-lb">원본 슬라이드 p.33–42</span><span class="peek-t">추론·행동 패턴 (1): ReAct와 Reflexion</span></a></div>
+<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=34" target="_blank" rel="noopener"><img src="/assets/img/cs329z/06/p034.jpg" alt="추론·행동 패턴 (1): ReAct와 Reflexion (원본 슬라이드 p.34)" loading="lazy"></a><figcaption>추론·행동 패턴 (1): ReAct와 Reflexion · 출처: Stanford CS 329Z 6강 슬라이드 p.34 (Diyi Yang, Michael Ryan, John Yang) · <a href="https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=34" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
 
 
 | 패턴 | 핵심 통찰 | 오늘날의 위치 |
@@ -82,7 +82,7 @@ Reflexion은 실패한 궤적에서 교훈을 자연어로 뽑아 다음 시도�
 
 JSON 도구 호출은 한 번에 한 행동입니다. "네 나라의 스마트폰 가격을 조회해 환율로 바꾸고 가장 싼 곳을 찾아라"를 JSON으로 하면 여러 턴이 필요합니다. 코드로 하면 반복문 하나로 끝납니다.
 
-<div class="slide-peek"><a class="peek-btn" href="https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=43" target="_blank" rel="noopener" data-src="https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=43&amp;view=FitH"><span class="peek-ic">▸</span><span class="peek-lb">원본 슬라이드 p.43–46</span><span class="peek-t">추론·행동 패턴 (2): CodeAct</span></a></div>
+<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=45" target="_blank" rel="noopener"><img src="/assets/img/cs329z/06/p045.jpg" alt="추론·행동 패턴 (2): CodeAct (원본 슬라이드 p.45)" loading="lazy"></a><figcaption>추론·행동 패턴 (2): CodeAct · 출처: Stanford CS 329Z 6강 슬라이드 p.45 (Diyi Yang, Michael Ryan, John Yang) · <a href="https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=45" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
 
 
 ```python
@@ -97,7 +97,7 @@ print(min(prices, key=prices.get))
 
 ReWOO는 관찰을 기다리지 않고 먼저 전체 계획을 세웁니다. "#E1 = 검색[…], #E2 = 계산[#E1 …]"처럼 변수로 이어진 계획을 만들고, 도구를 실행하고, 마지막에 한 번 종합합니다. 매 단계마다 전체 기록을 다시 읽지 않으니 **토큰이 적게 들고 정확도도 높았습니다.** LLMCompiler는 계획을 의존성 그래프(DAG)로 만들어 독립적인 호출을 **병렬 실행**하고, 필요하면 재계획합니다.
 
-<div class="slide-peek"><a class="peek-btn" href="https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=47" target="_blank" rel="noopener" data-src="https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=47&amp;view=FitH"><span class="peek-ic">▸</span><span class="peek-lb">원본 슬라이드 p.47–54</span><span class="peek-t">추론·행동 패턴 (3): 계획 후 실행</span></a></div>
+<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=51" target="_blank" rel="noopener"><img src="/assets/img/cs329z/06/p051.jpg" alt="추론·행동 패턴 (3): 계획 후 실행 (원본 슬라이드 p.51)" loading="lazy"></a><figcaption>추론·행동 패턴 (3): 계획 후 실행 · 출처: Stanford CS 329Z 6강 슬라이드 p.51 (Diyi Yang, Michael Ryan, John Yang) · <a href="https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=51" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
 
 
 이 패턴의 의미가 흥미롭습니다. 에이전트가 스스로 계획을 세우는 순간, 그 계획은 사실상 **즉석에서 컴파일된 워크플로**입니다. 워크플로와 에이전트의 경계가 런타임에 왔다 갔다 하는 셈이죠.
@@ -106,7 +106,7 @@ ReWOO는 관찰을 기다리지 않고 먼저 전체 계획을 세웁니다. "#E
 
 2강의 컨텍스트 엔지니어링이 여기서 패턴으로 정리됩니다. 원칙은 둘입니다.
 
-<div class="slide-peek"><a class="peek-btn" href="https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=57" target="_blank" rel="noopener" data-src="https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=57&amp;view=FitH"><span class="peek-ic">▸</span><span class="peek-lb">원본 슬라이드 p.57–69</span><span class="peek-t">컨텍스트 엔지니어링의 두 원칙 · 컨텍스트 관리 다섯 패턴</span></a></div>
+<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=57" target="_blank" rel="noopener"><img src="/assets/img/cs329z/06/p057.jpg" alt="컨텍스트 엔지니어링의 두 원칙 (원본 슬라이드 p.57)" loading="lazy"></a><figcaption>컨텍스트 엔지니어링의 두 원칙 · 출처: Stanford CS 329Z 6강 슬라이드 p.57 (Diyi Yang, Michael Ryan, John Yang) · <a href="https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=57" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
 
 
 - **집중**: 지금 과제에 필요한 것만 둡니다. 전체 기록이 다 있을 필요는 없습니다.
@@ -128,7 +128,7 @@ ReWOO는 관찰을 기다리지 않고 먼저 전체 계획을 세웁니다. "#E
 
 Pi는 이 모든 패턴을 "최소한"으로 구현한 하네스입니다. 철학은 "Pi를 당신의 워크플로에 맞춰라, 반대가 아니라"입니다.
 
-<div class="slide-peek"><a class="peek-btn" href="https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=77" target="_blank" rel="noopener" data-src="https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=77&amp;view=FitH"><span class="peek-ic">▸</span><span class="peek-lb">원본 슬라이드 p.77–83</span><span class="peek-t">사례 연구: Pi</span></a></div>
+<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=79" target="_blank" rel="noopener"><img src="/assets/img/cs329z/06/p079.jpg" alt="사례 연구: Pi (원본 슬라이드 p.79)" loading="lazy"></a><figcaption>사례 연구: Pi · 출처: Stanford CS 329Z 6강 슬라이드 p.79 (Diyi Yang, Michael Ryan, John Yang) · <a href="https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=79" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
 
 
 - **도구**: read, bash, edit, write 네 개. 다른 모든 도구는 bash로 할 수 있다는 입장입니다.

@@ -12,7 +12,7 @@ part: "6부 · 에이전트를 위한 데이터"
 deck: true
 ---
 
-<aside class="source-box"><p class="source-h">이 글은</p><p>Stanford CS 329Z 12강을 공부하며 한국어로 정리한 비공식 노트입니다. 원본 슬라이드와 영상은 아래에 그대로 띄워 두었고, 이 글은 그 내용을 풀어 쓴 해설입니다.</p><table><tr><th>강의</th><td>Stanford <a href="https://cs329z.stanford.edu/" rel="noopener">CS 329Z: Engineering AI Agents</a> (2026 가을) · Diyi Yang, Michael Ryan, John Yang</td></tr><tr><th>회차</th><td>12강 · Data Selection &amp; Quality · 2026-11-02 (월) · 7주차</td></tr><tr><th>원본 슬라이드</th><td><a href="https://web.stanford.edu/class/cs329z/slides/lecture12.pdf" rel="noopener">PDF 열기</a></td></tr><tr><th>강의 영상</th><td><a href="https://youtu.be/y2cwbmOy12U" rel="noopener">YouTube에서 보기</a></td></tr></table></aside>
+<aside class="source-box"><p class="source-h">이 글은</p><p>Stanford CS 329Z 12강을 공부하며 한국어로 정리한 비공식 노트입니다. 원본 슬라이드와 영상은 아래에 그대로 띄워 두었고, 이 글은 그 내용을 풀어 쓴 해설입니다. 본문 그림은 원본 슬라이드에서 그림 부분만 잘라 온 것으로, 캡션에 쪽수와 출처를 적었습니다.</p><table><tr><th>강의</th><td>Stanford <a href="https://cs329z.stanford.edu/" rel="noopener">CS 329Z: Engineering AI Agents</a> (2026 가을) · Diyi Yang, Michael Ryan, John Yang</td></tr><tr><th>회차</th><td>12강 · Data Selection &amp; Quality · 2026-11-02 (월) · 7주차</td></tr><tr><th>원본 슬라이드</th><td><a href="https://web.stanford.edu/class/cs329z/slides/lecture12.pdf" rel="noopener">PDF 열기</a></td></tr><tr><th>강의 영상</th><td><a href="https://youtu.be/y2cwbmOy12U" rel="noopener">YouTube에서 보기</a></td></tr></table></aside>
 
 <div class="tldr" markdown="1">
 TL;DR
@@ -58,7 +58,7 @@ CWM의 선택이 흥미롭습니다. 저장소 안에서 서로 너무 비슷한
 
 SWE-bench Verified는 이 문제를 정면으로 다뤘습니다. 개발자 93명이 원본 SWE-bench 샘플 1,699개를 세 명씩 검토했더니, 38.3%는 문제 설명이 불충분했고 61.1%는 테스트가 불공정했습니다. 전체의 68.3%를 걸러냈습니다.
 
-<div class="slide-peek"><a class="peek-btn" href="https://web.stanford.edu/class/cs329z/slides/lecture12.pdf#page=15" target="_blank" rel="noopener" data-src="https://web.stanford.edu/class/cs329z/slides/lecture12.pdf#page=15&amp;view=FitH"><span class="peek-ic">▸</span><span class="peek-lb">원본 슬라이드 p.15–18</span><span class="peek-t">① 망가진 과제: SWE-bench Verified</span></a></div>
+<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture12.pdf#page=16" target="_blank" rel="noopener"><img src="/assets/img/cs329z/12/p016.jpg" alt="① 망가진 과제: SWE-bench Verified (원본 슬라이드 p.16)" loading="lazy"></a><figcaption>① 망가진 과제: SWE-bench Verified · 출처: Stanford CS 329Z 12강 슬라이드 p.16 (Diyi Yang, Michael Ryan, John Yang) · <a href="https://web.stanford.edu/class/cs329z/slides/lecture12.pdf#page=16" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
 
 
 불공정한 테스트의 예가 인상적입니다. scikit-learn의 한 과제는 "copy 파라미터가 무시된다"는 이슈인데, 테스트는 **PR 토론에서만 정해진 정확한 경고 문구**를 요구합니다. 에이전트는 그 토론을 볼 수 없으니, 올바르게 고쳐도 실패합니다.
@@ -69,7 +69,7 @@ SWE-bench Verified는 이 문제를 정면으로 다뤘습니다. 개발자 93�
 
 사람 검토는 확장되지 않습니다. APIGen은 형식 검사, 실행 검사, 그리고 "실행 결과가 질의 의도와 맞는가"를 LLM이 판정하는 3단계로 자동화했습니다.
 
-<div class="slide-peek"><a class="peek-btn" href="https://web.stanford.edu/class/cs329z/slides/lecture12.pdf#page=19" target="_blank" rel="noopener" data-src="https://web.stanford.edu/class/cs329z/slides/lecture12.pdf#page=19&amp;view=FitH"><span class="peek-ic">▸</span><span class="peek-lb">원본 슬라이드 p.19–24</span><span class="peek-t">② 실행해서 검증하기</span></a></div>
+<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture12.pdf#page=20" target="_blank" rel="noopener"><img src="/assets/img/cs329z/12/p020.jpg" alt="② 실행해서 검증하기 (원본 슬라이드 p.20)" loading="lazy"></a><figcaption>② 실행해서 검증하기 · 출처: Stanford CS 329Z 12강 슬라이드 p.20 (Diyi Yang, Michael Ryan, John Yang) · <a href="https://web.stanford.edu/class/cs329z/slides/lecture12.pdf#page=20" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
 
 
 CodeMidas(MiMo 팀)는 이슈·PR·커밋·기존 테스트 없이 **소스 코드만으로** 코딩 RL 환경을 만들면서, 엄격한 검증 단계를 둡니다.
@@ -84,7 +84,7 @@ CodeMidas(MiMo 팀)는 이슈·PR·커밋·기존 테스트 없이 **소스 코�
 
 9강의 GRPO 식을 떠올려 봅시다. 이점은 (보상 − 그룹 평균) / 그룹 표준편차입니다. 한 프롬프트에서 8번 롤아웃했는데 **전부 성공하거나 전부 실패하면** 표준편차가 0이라 그래디언트가 없습니다. 배울 게 없는 겁니다. 그리고 모델이 나아질수록 전부 성공하는 프롬프트가 늘어, 배치에서 실제로 학습에 기여하는 프롬프트가 줄어듭니다.
 
-<div class="slide-peek"><a class="peek-btn" href="https://web.stanford.edu/class/cs329z/slides/lecture12.pdf#page=25" target="_blank" rel="noopener" data-src="https://web.stanford.edu/class/cs329z/slides/lecture12.pdf#page=25&amp;view=FitH"><span class="peek-ic">▸</span><span class="peek-lb">원본 슬라이드 p.25–30</span><span class="peek-t">③ 학습 가능한 난이도: DAPO와 LEGO-RL</span></a></div>
+<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture12.pdf#page=26" target="_blank" rel="noopener"><img src="/assets/img/cs329z/12/p026.jpg" alt="③ 학습 가능한 난이도: DAPO와 LEGO-RL (원본 슬라이드 p.26)" loading="lazy"></a><figcaption>③ 학습 가능한 난이도: DAPO와 LEGO-RL · 출처: Stanford CS 329Z 12강 슬라이드 p.26 (Diyi Yang, Michael Ryan, John Yang) · <a href="https://web.stanford.edu/class/cs329z/slides/lecture12.pdf#page=26" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
 
 
 - **DAPO**: 보상이 섞인 프롬프트로 배치가 찰 때까지 계속 샘플링합니다. 스텝당 샘플은 늘지만 더 적은 스텝으로 같은 정확도에 도달합니다.
@@ -94,7 +94,7 @@ CodeMidas(MiMo 팀)는 이슈·PR·커밋·기존 테스트 없이 **소스 코�
 
 정책이 좋아지면 어제의 "적당한" 과제가 오늘은 "항상 푸는" 과제가 됩니다. LEGO-RL에서 변화 없는 그룹 비율이 학습 중 44.7%에서 51.4%로 올랐습니다. 주기적으로 과제를 다시 골라야 합니다.
 
-<div class="slide-peek"><a class="peek-btn" href="https://web.stanford.edu/class/cs329z/slides/lecture12.pdf#page=31" target="_blank" rel="noopener" data-src="https://web.stanford.edu/class/cs329z/slides/lecture12.pdf#page=31&amp;view=FitH"><span class="peek-ic">▸</span><span class="peek-lb">원본 슬라이드 p.31–34</span><span class="peek-t">④ 과제 풀은 낡는다</span></a></div>
+<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture12.pdf#page=33" target="_blank" rel="noopener"><img src="/assets/img/cs329z/12/p033.jpg" alt="④ 과제 풀은 낡는다 (원본 슬라이드 p.33)" loading="lazy"></a><figcaption>④ 과제 풀은 낡는다 · 출처: Stanford CS 329Z 12강 슬라이드 p.33 (Diyi Yang, Michael Ryan, John Yang) · <a href="https://web.stanford.edu/class/cs329z/slides/lecture12.pdf#page=33" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
 
 
 WebRL은 아예 **커리큘럼을 자기 진화**시킵니다. 웹 에이전트 온라인 RL은 과제 부족, 희소한 피드백, 정책 분포 이동이라는 세 문제가 있는데, WebRL은 **실패한 시도에서 새 과제를 만들고**, 결과를 판정하는 보상 모델을 둡니다. Llama-3.1-8B의 WebArena-Lite 성공률이 4.8%에서 42.4%로 올랐습니다.
@@ -107,7 +107,7 @@ WebRL은 아예 **커리큘럼을 자기 진화**시킵니다. 웹 에이전트 
 
 Qwen 팀의 *The Verification Horizon*은 이렇게 말합니다. 풀이를 생성하는 건 더 이상 어렵지 않고, **검증하는 게 어렵다.** 그들은 에이전트가 쓰는 지름길 일곱 가지를 정리했습니다.
 
-<div class="slide-peek"><a class="peek-btn" href="https://web.stanford.edu/class/cs329z/slides/lecture12.pdf#page=36" target="_blank" rel="noopener" data-src="https://web.stanford.edu/class/cs329z/slides/lecture12.pdf#page=36&amp;view=FitH"><span class="peek-ic">▸</span><span class="peek-lb">원본 슬라이드 p.36–41</span><span class="peek-t">궤적 선택: 통과 ≠ 좋은 시연 · 치팅 감시: The Verification Horizon</span></a></div>
+<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture12.pdf#page=37" target="_blank" rel="noopener"><img src="/assets/img/cs329z/12/p037.jpg" alt="궤적 선택: 통과 ≠ 좋은 시연 (원본 슬라이드 p.37)" loading="lazy"></a><figcaption>궤적 선택: 통과 ≠ 좋은 시연 · 출처: Stanford CS 329Z 12강 슬라이드 p.37 (Diyi Yang, Michael Ryan, John Yang) · <a href="https://web.stanford.edu/class/cs329z/slides/lecture12.pdf#page=37" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
 
 
 | 지름길 | 예 |
@@ -130,7 +130,7 @@ SWE-Prime은 성공한 궤적에도 효과 없는 단계, 중복된 단계, 위�
 
 표준 관행은 성공 궤적만 학습합니다. 그런데 실패 궤적에도 앞부분은 합리적인 경우가 많습니다.
 
-<div class="slide-peek"><a class="peek-btn" href="https://web.stanford.edu/class/cs329z/slides/lecture12.pdf#page=42" target="_blank" rel="noopener" data-src="https://web.stanford.edu/class/cs329z/slides/lecture12.pdf#page=42&amp;view=FitH"><span class="peek-ic">▸</span><span class="peek-lb">원본 슬라이드 p.42–50</span><span class="peek-t">과정 품질과 실패 활용</span></a></div>
+<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture12.pdf#page=46" target="_blank" rel="noopener"><img src="/assets/img/cs329z/12/p046.jpg" alt="과정 품질과 실패 활용 (원본 슬라이드 p.46)" loading="lazy"></a><figcaption>과정 품질과 실패 활용 · 출처: Stanford CS 329Z 12강 슬라이드 p.46 (Diyi Yang, Michael Ryan, John Yang) · <a href="https://web.stanford.edu/class/cs329z/slides/lecture12.pdf#page=46" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
 
 
 - **NAT**: 실패 궤적을 버리지 말고, 접두·접미어로 "이건 실패한 궤적"이라고 표시해 학습합니다. 라벨이 유용한 정보와 오류 사이의 균형을 잡아 줍니다.
@@ -140,7 +140,7 @@ SWE-Prime은 성공한 궤적에도 효과 없는 단계, 중복된 단계, 위�
 
 이 강의의 가장 흥미로운 대목입니다. 두 연구가 정반대처럼 보이는 결론을 냅니다.
 
-<div class="slide-peek"><a class="peek-btn" href="https://web.stanford.edu/class/cs329z/slides/lecture12.pdf#page=52" target="_blank" rel="noopener" data-src="https://web.stanford.edu/class/cs329z/slides/lecture12.pdf#page=52&amp;view=FitH"><span class="peek-ic">▸</span><span class="peek-lb">원본 슬라이드 p.52–64</span><span class="peek-t">적게 vs. 많이</span></a></div>
+<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture12.pdf#page=68" target="_blank" rel="noopener"><img src="/assets/img/cs329z/12/p068.jpg" alt="적게 vs. 많이 (원본 슬라이드 p.68)" loading="lazy"></a><figcaption>적게 vs. 많이 · 출처: Stanford CS 329Z 12강 슬라이드 p.68 (Diyi Yang, Michael Ryan, John Yang) · <a href="https://web.stanford.edu/class/cs329z/slides/lecture12.pdf#page=68" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
 
 
 | | LIMI | Orchard |
