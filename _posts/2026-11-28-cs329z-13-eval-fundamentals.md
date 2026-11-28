@@ -36,11 +36,17 @@ Stanford가 공개한 원본을 그대로 띄웠습니다. 아래 해설은 이 
 
 12강까지 우리는 에이전트를 만드는 법과 더 낫게 만드는 법을 배웠습니다. 그런데 근본적인 질문이 남아 있습니다. **이 모든 것이 실제로 효과가 있는지 어떻게 아는가?** 학습 손실이 더 내려가지 않을 때까지 학습할 수는 있지만, 그게 실제 과제를 잘한다는 뜻은 아닙니다. 그 간극을 메우는 게 벤치마크입니다.
 
+<div class="slide-peek"><a class="peek-btn" href="https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=4" target="_blank" rel="noopener" data-src="https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=4&amp;view=FitH"><span class="peek-ic">▸</span><span class="peek-lb">원본 슬라이드 p.4–6</span><span class="peek-t">그래서, 나아지고 있긴 한가?</span></a></div>
+
+
 이번 강의와 다음 강의(15강)는 평가에 집중합니다. 이번엔 **무엇을 재는가**(벤치마크 설계), 다음엔 **어떻게 채점하는가**(LLM 심판과 인프라)입니다.
 
 ## 2. 벤치마크의 짧은 계보
 
 초기 언어 모델 평가는 언어학자들이 오래 연구한 과제(감성 분석, 개체명 인식, 질의응답…)를 재활용했고, T5 이후로는 모두 `response = LM(prompt)` 형태로 통일됐습니다. 그리고 여러 과제를 묶은 대형 컬렉션(GLUE, SuperGLUE, MMLU, BIG-bench, HELM)이 나왔습니다.
+
+<div class="slide-peek"><a class="peek-btn" href="https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=9" target="_blank" rel="noopener" data-src="https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=9&amp;view=FitH"><span class="peek-ic">▸</span><span class="peek-lb">원본 슬라이드 p.9–21</span><span class="peek-t">벤치마크의 계보 · 벤치마크는 왜 중요한가</span></a></div>
+
 
 모델이 강해지자 질문이 넓어졌습니다.
 
@@ -56,6 +62,9 @@ Stanford가 공개한 원본을 그대로 띄웠습니다. 아래 해설은 이 
 ## 3. 에이전트 벤치마크 해부
 
 에이전트 벤치마크는 시스템에게 **환경에서 여러 단계에 걸쳐 행동해 과제를 이루게 하고, 이룬 것을 채점**합니다. 입력은 프롬프트가 아니라 과제와 환경이고, 상호작용은 응답 한 번이 아니라 여러 턴이며, 출력은 텍스트가 아니라 궤적과 바뀐 환경입니다.
+
+<div class="slide-peek"><a class="peek-btn" href="https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=30" target="_blank" rel="noopener" data-src="https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=30&amp;view=FitH"><span class="peek-ic">▸</span><span class="peek-lb">원본 슬라이드 p.30–37</span><span class="peek-t">에이전트 벤치마크는 무엇이 다른가 · 과제 정의 + 평가 프로토콜</span></a></div>
+
 
 강의는 벤치마크를 두 부분으로 나눕니다.
 
@@ -77,6 +86,9 @@ Stanford가 공개한 원본을 그대로 띄웠습니다. 아래 해설은 이 
 
 강의가 소개한 12개를 도메인별로 다시 묶으면 이렇습니다.
 
+<div class="slide-peek"><a class="peek-btn" href="https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=39" target="_blank" rel="noopener" data-src="https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=39&amp;view=FitH"><span class="peek-ic">▸</span><span class="peek-lb">원본 슬라이드 p.39–50</span><span class="peek-t">대표 에이전트 벤치마크 (1) · 대표 에이전트 벤치마크 (2)</span></a></div>
+
+
 | 도메인 | 벤치마크 | 눈여겨볼 설계 |
 |---|---|---|
 | 텍스트 게임 | TextWorld, ALFWorld | 절차 생성, 3D 시뮬레이터의 텍스트 미러 |
@@ -93,6 +105,9 @@ Stanford가 공개한 원본을 그대로 띄웠습니다. 아래 해설은 이 
 
 강의는 좋은 벤치마크를 이렇게 정의합니다. **내 모델이 무엇을 할 수 있는지(없는지) 남에게 전달하는 수단**이고, 그래서 남이 최대한 쉽게 돌릴 수 있어야 합니다.
 
+<div class="slide-peek"><a class="peek-btn" href="https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=53" target="_blank" rel="noopener" data-src="https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=53&amp;view=FitH"><span class="peek-ic">▸</span><span class="peek-lb">원본 슬라이드 p.53–62</span><span class="peek-t">좋은 벤치마크의 일곱 가지 성질 · &quot;검증하기 쉬움&quot;의 예: 좋은 TV 드라마 쓰기</span></a></div>
+
+
 | 성질 | 의미 | 흔한 실패 |
 |---|---|---|
 | 도전적 | 능력 격차를 드러낼 만큼 어려움 | 출시하자마자 포화 |
@@ -108,6 +123,9 @@ Stanford가 공개한 원본을 그대로 띄웠습니다. 아래 해설은 이 
 ## 6. 믿을 수 있는 점수
 
 좋은 벤치마크가 과제 정의의 문제라면, 믿을 수 있는 점수는 **프로토콜을 지키는** 문제입니다.
+
+<div class="slide-peek"><a class="peek-btn" href="https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=64" target="_blank" rel="noopener" data-src="https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=64&amp;view=FitH"><span class="peek-ic">▸</span><span class="peek-lb">원본 슬라이드 p.64–69</span><span class="peek-t">믿을 수 있는 점수의 네 조건</span></a></div>
+
 
 | 조건 | 해야 할 일 | 하지 말아야 할 일 |
 |---|---|---|

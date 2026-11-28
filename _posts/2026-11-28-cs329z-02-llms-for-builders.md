@@ -36,11 +36,17 @@ Stanford가 공개한 원본을 그대로 띄웠습니다. 아래 해설은 이 
 
 LLM 스택을 층으로 그리면 맨 아래에 GPU 커널과 분산 학습, 그 위에 아키텍처·사전학습·스케일링 법칙, 그 위에 사후학습·파인튜닝·증류, 맨 위에 RAG·에이전트·멀티 에이전트·평가가 있습니다. CS329Z는 맨 위층을 다룹니다. 그런데 2강은 일부러 한 번 아래로 내려갑니다.
 
+<div class="slide-peek"><a class="peek-btn" href="https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=2" target="_blank" rel="noopener" data-src="https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=2&amp;view=FitH"><span class="peek-ic">▸</span><span class="peek-lb">원본 슬라이드 p.2–4</span><span class="peek-t">왜 에이전트 수업에서 모델 내부를 보나</span></a></div>
+
+
 이유는 단순합니다. **모델의 설계 결정이 곧 에이전트의 제약 조건**이기 때문입니다. 어텐션이 O(n²)이라는 사실은 "긴 대화 기록을 그대로 두면 비싸다"로, KV 캐시라는 구현은 "컨텍스트 앞부분을 고치면 캐시가 깨진다"로, RLVR이라는 학습법은 "검증 가능한 과제에서 특히 강하다"로 이어집니다.
 
 ## 2. 언어 모델은 분포다
 
 언어 모델은 토큰 시퀀스에 확률을 매기는 함수입니다. 문장의 확률은 각 토큰이 앞 토큰들 다음에 나올 조건부 확률을 모두 곱한 값이고, 실제 계산에서는 아주 작은 수가 되므로 로그를 취해 더합니다.
+
+<div class="slide-peek"><a class="peek-btn" href="https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=7" target="_blank" rel="noopener" data-src="https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=7&amp;view=FitH"><span class="peek-ic">▸</span><span class="peek-lb">원본 슬라이드 p.7–19</span><span class="peek-t">언어 모델 = 시퀀스의 확률 · 디코딩 전략과 트레이드오프</span></a></div>
+
 
 강의의 "지식 점검" 질문이 재미있습니다. "LM은 생성 모델일까, 판별 모델일까?" 다음 토큰을 분류하는 것처럼 보여서 헷갈리지만, LM은 **데이터의 분포 자체를 모델링**하므로 생성 모델입니다. 그래서 샘플링이 가능합니다.
 
@@ -49,6 +55,9 @@ LLM 스택을 층으로 그리면 맨 아래에 GPU 커널과 분산 학습, 그
 ## 3. 트랜스포머를 한 장으로
 
 강의는 "여기서 놓치면 나머지가 다 어려워진다"며 어텐션 층을 한 단계씩 쌓아 올립니다. 핵심만 따라가면 이렇습니다.
+
+<div class="slide-peek"><a class="peek-btn" href="https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=28" target="_blank" rel="noopener" data-src="https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=28&amp;view=FitH"><span class="peek-ic">▸</span><span class="peek-lb">원본 슬라이드 p.28–40</span><span class="peek-t">디코더 전용 트랜스포머 한 바퀴</span></a></div>
+
 
 ```text
 x = 임베딩(토큰) + 위치 임베딩
@@ -67,6 +76,9 @@ p(다음 토큰) = softmax(LMHead(LayerNorm(x)))
 
 softmax를 빼면 식 전체가 선형이 되어 곱셈 순서를 바꿀 수 있습니다. (QKᵀ)V 대신 Q(KᵀV)를 계산하면, KᵀV를 토큰이 들어올 때마다 고정 크기 행렬 S에 누적하는 **순환 구조**가 됩니다. 사실상 RNN으로 돌아간 셈이죠. 여기에 "덜 중요한 기억을 지우는" 업데이트 규칙을 넣은 것이 DeltaNet 같은 최신 변형입니다.
 
+<div class="slide-peek"><a class="peek-btn" href="https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=61" target="_blank" rel="noopener" data-src="https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=61&amp;view=FitH"><span class="peek-ic">▸</span><span class="peek-lb">원본 슬라이드 p.61–73</span><span class="peek-t">어텐션 vs. 순환, 그리고 선형 어텐션 · 풀 어텐션 vs. 선형 어텐션</span></a></div>
+
+
 | | 풀 softmax 어텐션 | 선형 어텐션 |
 |---|---|---|
 | 길이에 대한 계산 | O(n²) | O(n) |
@@ -82,6 +94,9 @@ softmax를 빼면 식 전체가 선형이 되어 곱셈 순서를 바꿀 수 있
 
 ## 4. 학습: 네 단계로 보는 파이프라인
 
+<div class="slide-peek"><a class="peek-btn" href="https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=93" target="_blank" rel="noopener" data-src="https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=93&amp;view=FitH"><span class="peek-ic">▸</span><span class="peek-lb">원본 슬라이드 p.93–105</span><span class="peek-t">학습 파이프라인</span></a></div>
+
+
 | 단계 | 하는 일 | 에이전트 관점의 함의 |
 |---|---|---|
 | 사전학습 | 웹 규모 데이터로 다음 토큰 예측(교차 엔트로피) | 데이터 정제(추출→중복 제거→언어 식별→필터)와 **혼합 비율**이 능력을 정함 |
@@ -95,6 +110,9 @@ RLVR에서 강의가 강조하는 한 줄은 **"검증기 설계에 주의하라
 
 추론은 두 국면입니다. **Prefill**은 프롬프트 전체를 한 번에 처리하므로 계산량이 크지만 병렬화가 잘 됩니다. **Decode**는 토큰을 하나씩 만들며, 매번 지금까지의 K·V를 메모리에서 읽어야 하므로 메모리 대역폭이 병목입니다. Roofline 모델로 보면 prefill은 계산 한계 쪽, decode는 메모리 한계 쪽에 놓입니다.
 
+<div class="slide-peek"><a class="peek-btn" href="https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=120" target="_blank" rel="noopener" data-src="https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=120&amp;view=FitH"><span class="peek-ic">▸</span><span class="peek-lb">원본 슬라이드 p.120–132</span><span class="peek-t">추론: prefill과 decode</span></a></div>
+
+
 KV 캐시는 이미 계산한 K·V를 저장해 두는 장치입니다. 에이전트 설계에서 이게 왜 중요할까요? 컨텍스트 **중간**을 수정하면 그 뒤 모든 토큰의 위치와 어텐션 값이 바뀌어 캐시가 무효화됩니다. 그래서 강의의 실전 팁이 "**새 정보는 뒤에 덧붙여라**"입니다. 시스템 프롬프트에 매번 현재 시각을 넣는 식의 설계가 비용을 크게 늘리는 이유입니다.
 
 Speculative decoding은 작은 초안 모델이 여러 토큰을 먼저 제안하고, 큰 모델이 한 번의 forward로 검증하는 방식입니다. 출력이 예측 가능한 도메인(코드 등)일수록 이득이 큽니다.
@@ -102,6 +120,9 @@ Speculative decoding은 작은 초안 모델이 여러 토큰을 먼저 제안�
 ### 5.1 테스트 시간 스케일링
 
 학습을 더 하지 않고 **추론에 계산을 더 써서** 성능을 올리는 방법들입니다.
+
+<div class="slide-peek"><a class="peek-btn" href="https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=138" target="_blank" rel="noopener" data-src="https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=138&amp;view=FitH"><span class="peek-ic">▸</span><span class="peek-lb">원본 슬라이드 p.138–148</span><span class="peek-t">테스트 시간 스케일링</span></a></div>
+
 
 - **추론(reasoning) 모델**: 25% 인상 후 25% 할인 문제처럼, "잠깐, 기준 금액이 다르잖아"라며 스스로 검산하는 긴 사고를 합니다.
 - **노력 수준 조절**: 시스템 프롬프트에 `Reasoning: low/medium/high`를 넣거나(GPT-OSS), 길이 패널티 계수를 조절하거나, 예산을 넘기면 −1 보상을 주거나(Kimi K3), 노력 수준별 교사 모델에서 증류합니다.
@@ -114,6 +135,9 @@ Speculative decoding은 작은 초안 모델이 여러 토큰을 먼저 제안�
 
 복합 AI 시스템에서 LLM 출력은 다른 부품의 입력이 됩니다. 그러니 형식이 깨지면 시스템 전체가 멈춥니다. 방법은 강도 순으로 이렇습니다.
 
+<div class="slide-peek"><a class="peek-btn" href="https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=151" target="_blank" rel="noopener" data-src="https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=151&amp;view=FitH"><span class="peek-ic">▸</span><span class="peek-lb">원본 슬라이드 p.151–159</span><span class="peek-t">구조화 입출력</span></a></div>
+
+
 1. **프롬프트로 요청** — DSPy Signature처럼 필드와 타입을 선언하면 프레임워크가 형식 지시문을 만들어 줍니다.
 2. **제약 디코딩** — 문법이나 유한 상태 기계(FSM)로 허용되지 않는 토큰을 아예 막습니다(SGLang 등).
 3. **모델 자체를 묶기** — 임베딩 위에 작은 분류 헤드를 붙여 선택지 중 하나만 내게 합니다.
@@ -123,6 +147,9 @@ Speculative decoding은 작은 초안 모델이 여러 토큰을 먼저 제안�
 ### 6.2 컨텍스트 엔지니어링
 
 에이전트의 컨텍스트에는 시스템 프롬프트, 대화 기록, 메모리, 도구 결과, 첨부 파일이 쌓입니다. "그냥 다 넣으면 안 되나?" 안 됩니다. OOLONG 벤치마크가 보여 주듯 컨텍스트가 길어질수록 추론과 집계 능력이 떨어지는 **context rot**이 있습니다.
+
+<div class="slide-peek"><a class="peek-btn" href="https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=160" target="_blank" rel="noopener" data-src="https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=160&amp;view=FitH"><span class="peek-ic">▸</span><span class="peek-lb">원본 슬라이드 p.160–172</span><span class="peek-t">컨텍스트 엔지니어링 · 압축과 다른 철학</span></a></div>
+
 
 강의는 정답 대신 실전 원칙을 줍니다.
 

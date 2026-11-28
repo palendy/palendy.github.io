@@ -35,11 +35,17 @@ Stanford가 공개한 원본을 그대로 띄웠습니다. 아래 해설은 이 
 
 강의는 소프트웨어 디자인 패턴 이야기로 시작합니다. 『엔터프라이즈 애플리케이션 아키텍처 패턴』의 Martin Fowler는 패턴이 "반쯤 구워진" 것이라서 늘 자기 환경에 맞게 마저 완성해야 한다고 말했습니다. 에이전트 설계 패턴도 마찬가지입니다. 이번 강의의 패턴들은 **정답 목록이 아니라 출발점 목록**입니다.
 
+<div class="slide-peek"><a class="peek-btn" href="https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=3" target="_blank" rel="noopener" data-src="https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=3&amp;view=FitH"><span class="peek-ic">▸</span><span class="peek-lb">원본 슬라이드 p.3–12</span><span class="peek-t">패턴은 &quot;반쯤 구운&quot; 것 · 워크플로 vs. 에이전트, 다시</span></a></div>
+
+
 강의는 패턴을 세 층으로 나눕니다. 제어 흐름을 코드가 쥐는 **워크플로 패턴**, LLM이 어떻게 생각하고 행동할지에 대한 **추론·행동 패턴**, 그리고 무엇을 컨텍스트에 둘지에 대한 **컨텍스트 패턴**입니다.
 
 ## 2. 워크플로 패턴 다섯 가지
 
 Anthropic의 *Building Effective Agents*(2024)가 정리한 분류를 따릅니다.
+
+<div class="slide-peek"><a class="peek-btn" href="https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=15" target="_blank" rel="noopener" data-src="https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=15&amp;view=FitH"><span class="peek-ic">▸</span><span class="peek-lb">원본 슬라이드 p.15–27</span><span class="peek-t">워크플로 패턴 ① 체이닝 ② 라우팅 · 워크플로 패턴 ③ 병렬화 · 워크플로 패턴 ④ 오케스트레이터-워커 ⑤ 평가자-최적화자 · 패턴은 조합된다</span></a></div>
+
 
 | 패턴 | 언제 쓰나 | 대가 |
 |---|---|---|
@@ -54,6 +60,9 @@ Anthropic의 *Building Effective Agents*(2024)가 정리한 분류를 따릅니�
 실제 시스템은 이 패턴들의 조합입니다. 강사진 연구실의 **STORM**은 위키피디아 스타일 글을 쓰기 위해 여러 관점의 질문자를 병렬로 만들고(병렬화), 각 관점이 전문가 역할 LLM과 대화하며 자료를 모으고(오케스트레이터-워커에 가까움), 개요를 만들고 집필합니다(체이닝). **Archon**은 한 걸음 더 나가, 생성·순위·융합·비평·검증 같은 추론 시간 기법을 어떻게 조합할지 자체를 자동 탐색합니다.
 
 ## 3. 추론·행동 패턴: 다섯 논문, 다섯 교훈
+
+<div class="slide-peek"><a class="peek-btn" href="https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=33" target="_blank" rel="noopener" data-src="https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=33&amp;view=FitH"><span class="peek-ic">▸</span><span class="peek-lb">원본 슬라이드 p.33–42</span><span class="peek-t">추론·행동 패턴 (1): ReAct와 Reflexion</span></a></div>
+
 
 | 패턴 | 핵심 통찰 | 오늘날의 위치 |
 |---|---|---|
@@ -73,6 +82,9 @@ Reflexion은 실패한 궤적에서 교훈을 자연어로 뽑아 다음 시도�
 
 JSON 도구 호출은 한 번에 한 행동입니다. "네 나라의 스마트폰 가격을 조회해 환율로 바꾸고 가장 싼 곳을 찾아라"를 JSON으로 하면 여러 턴이 필요합니다. 코드로 하면 반복문 하나로 끝납니다.
 
+<div class="slide-peek"><a class="peek-btn" href="https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=43" target="_blank" rel="noopener" data-src="https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=43&amp;view=FitH"><span class="peek-ic">▸</span><span class="peek-lb">원본 슬라이드 p.43–46</span><span class="peek-t">추론·행동 패턴 (2): CodeAct</span></a></div>
+
+
 ```python
 prices = {c: convert(lookup_price("CodeAct 1", c), to="USD")
           for c in ["USA", "Japan", "Germany", "India"]}
@@ -85,11 +97,17 @@ print(min(prices, key=prices.get))
 
 ReWOO는 관찰을 기다리지 않고 먼저 전체 계획을 세웁니다. "#E1 = 검색[…], #E2 = 계산[#E1 …]"처럼 변수로 이어진 계획을 만들고, 도구를 실행하고, 마지막에 한 번 종합합니다. 매 단계마다 전체 기록을 다시 읽지 않으니 **토큰이 적게 들고 정확도도 높았습니다.** LLMCompiler는 계획을 의존성 그래프(DAG)로 만들어 독립적인 호출을 **병렬 실행**하고, 필요하면 재계획합니다.
 
+<div class="slide-peek"><a class="peek-btn" href="https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=47" target="_blank" rel="noopener" data-src="https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=47&amp;view=FitH"><span class="peek-ic">▸</span><span class="peek-lb">원본 슬라이드 p.47–54</span><span class="peek-t">추론·행동 패턴 (3): 계획 후 실행</span></a></div>
+
+
 이 패턴의 의미가 흥미롭습니다. 에이전트가 스스로 계획을 세우는 순간, 그 계획은 사실상 **즉석에서 컴파일된 워크플로**입니다. 워크플로와 에이전트의 경계가 런타임에 왔다 갔다 하는 셈이죠.
 
 ## 4. 컨텍스트 관리 패턴
 
 2강의 컨텍스트 엔지니어링이 여기서 패턴으로 정리됩니다. 원칙은 둘입니다.
+
+<div class="slide-peek"><a class="peek-btn" href="https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=57" target="_blank" rel="noopener" data-src="https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=57&amp;view=FitH"><span class="peek-ic">▸</span><span class="peek-lb">원본 슬라이드 p.57–69</span><span class="peek-t">컨텍스트 엔지니어링의 두 원칙 · 컨텍스트 관리 다섯 패턴</span></a></div>
+
 
 - **집중**: 지금 과제에 필요한 것만 둡니다. 전체 기록이 다 있을 필요는 없습니다.
 - **연속성**: 요구사항, 목표, 제약, 진행 상황은 잃지 않습니다. 실무적으로는 KV 캐시를 보존하는 것도 여기 포함됩니다.
@@ -109,6 +127,9 @@ ReWOO는 관찰을 기다리지 않고 먼저 전체 계획을 세웁니다. "#E
 ## 5. 사례 연구: Pi
 
 Pi는 이 모든 패턴을 "최소한"으로 구현한 하네스입니다. 철학은 "Pi를 당신의 워크플로에 맞춰라, 반대가 아니라"입니다.
+
+<div class="slide-peek"><a class="peek-btn" href="https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=77" target="_blank" rel="noopener" data-src="https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=77&amp;view=FitH"><span class="peek-ic">▸</span><span class="peek-lb">원본 슬라이드 p.77–83</span><span class="peek-t">사례 연구: Pi</span></a></div>
+
 
 - **도구**: read, bash, edit, write 네 개. 다른 모든 도구는 bash로 할 수 있다는 입장입니다.
 - **루프**: ReAct식, JSON 도구 호출.

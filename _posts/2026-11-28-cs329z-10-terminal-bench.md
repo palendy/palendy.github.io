@@ -35,6 +35,9 @@ Stanford가 공개한 원본을 그대로 띄웠습니다. 아래 해설은 이 
 
 Terminal-Bench를 만든 Alex Shaw와 Ryan Marten의 강연은 벤치마크 이야기보다 먼저 큰 그림을 그립니다. 1940년대 프로그래머는 CPU에 숫자 명령을 직접 넣었고, 1950년대 초에는 어셈블리를, 1950년대 말에는 고급 언어를 썼습니다. 각 단계마다 "이제 코딩과 디버깅은 거의 사라질 것"이라는 기대가 있었고(IBM의 1954년 FORTRAN 보고서), 프로그래밍은 "프로그램의 텍스트만으로 모든 성질을 연역할 수 있는 정밀 과학"이라는 관점(Hoare, 1969)이 지배했습니다.
 
+<div class="slide-peek"><a class="peek-btn" href="https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=2" target="_blank" rel="noopener" data-src="https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=2&amp;view=FitH"><span class="peek-ic">▸</span><span class="peek-lb">원본 슬라이드 p.2–14</span><span class="peek-t">소프트웨어의 짧은 역사 · 연역에서 귀납으로</span></a></div>
+
+
 이 시대의 공통점은 **연역적 기술 생산**입니다. 사람이 규칙을 쓰고, 프로그램이 그 규칙을 새 입력에 적용합니다.
 
 머신러닝은 방향을 뒤집었습니다. 사람은 입력과 출력의 예시를 주고, 학습이 규칙을 **귀납**합니다. 연사들의 주장은 이 흐름이 모든 디지털 기술로 번진다는 것입니다.
@@ -46,6 +49,9 @@ Terminal-Bench를 만든 Alex Shaw와 Ryan Marten의 강연은 벤치마크 이�
 ## 2. 평가가 곧 명세다
 
 그러면 "무엇이 맞는가"를 정하는 진실의 원천이 바뀝니다. 예전엔 코드(규칙)가 진실이었습니다. 이제는 **출력을 판정하는 평가**가 진실입니다. 명세를 쓰던 사람이 소프트웨어 엔지니어였다면, 이제 평가를 쓰는 사람이 그 자리에 섭니다. 연사들은 그 빈칸을 "평가자 = ?"로 남겨 둡니다.
+
+<div class="slide-peek"><a class="peek-btn" href="https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=23" target="_blank" rel="noopener" data-src="https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=23&amp;view=FitH"><span class="peek-ic">▸</span><span class="peek-lb">원본 슬라이드 p.23–29</span><span class="peek-t">명세 → 평가</span></a></div>
+
 
 | | 전통 소프트웨어 | 에이전트 세계 |
 |---|---|---|
@@ -60,17 +66,26 @@ Harbor는 이 관점에서 나온 도구입니다. "우리가 벤치마크 하�
 
 출발점이 된 통찰은 단순합니다. 클라우드 인스턴스를 띄우는 복잡한 명령도 결국 터미널에서 실행됩니다. **bash는 모든 도구를 아우르는 하나의 도구**입니다. 그래서 터미널에서 할 수 있는 어렵고 현실적인 과제로 에이전트를 재면 범용 능력을 잴 수 있다는 겁니다.
 
+<div class="slide-peek"><a class="peek-btn" href="https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=30" target="_blank" rel="noopener" data-src="https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=30&amp;view=FitH"><span class="peek-ic">▸</span><span class="peek-lb">원본 슬라이드 p.30–40</span><span class="peek-t">Terminal-Bench · Harbor: 평가 주도 개발 도구</span></a></div>
+
+
 2025년 1월 첫 커밋 이후, 64개 모델 카드에 인용되고 기여자 171명, 벤치마크 실행 700만 회 이상으로 커졌습니다. 과제 예시가 그 난이도를 보여 줍니다. 2D 도면 이미지를 보고 3D CAD 형식(STEP) 파일을 만들라는 지시가 주어지고, 테스트는 파일 유효성, 밀폐성(watertight), 부피, 표면적, 주관성 모멘트, 볼록 껍질, 위상, 평균 곡률까지 검사합니다.
 
 ## 4. 과제 하나의 해부
 
 Anthropic의 *Demystifying evals for AI agents*에서 빌린 용어로 정리하면, **Task**(입력과 성공 기준이 있는 시험 하나), **Trial**(한 번의 시도), **Verifier**(채점 로직), **Trajectory**(시도의 전체 기록), **Evaluation harness**(평가를 돌리는 인프라), **Agent harness**(모델을 에이전트로 만드는 시스템)입니다. 마지막 두 개를 혼동하지 않는 게 중요합니다.
 
+<div class="slide-peek"><a class="peek-btn" href="https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=42" target="_blank" rel="noopener" data-src="https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=42&amp;view=FitH"><span class="peek-ic">▸</span><span class="peek-lb">원본 슬라이드 p.42–43</span><span class="peek-t">용어 정리 · 과제의 구조</span></a></div>
+
+
 Terminal-Bench 과제는 폴더 하나입니다. 지시문(`instruction.md`), 설정(`task.toml`), 환경(`Dockerfile`), 정답 풀이(`solve.sh`), 테스트(`test.sh`). 어떤 에이전트로도 돌릴 수 있고, 정의하기 쉽고, 어디서나 실행되고, 거의 무엇이든 표현할 수 있습니다.
 
 ### 4.1 좋은 과제의 조건
 
 두 질문이 출발점입니다. **무엇을 재는가? 그걸 제대로 재는가?**
+
+<div class="slide-peek"><a class="peek-btn" href="https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=44" target="_blank" rel="noopener" data-src="https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=44&amp;view=FitH"><span class="peek-ic">▸</span><span class="peek-lb">원본 슬라이드 p.44–49</span><span class="peek-t">좋은 과제 쓰기</span></a></div>
+
 
 | 부분 | 원칙 |
 |---|---|
@@ -85,9 +100,15 @@ Terminal-Bench 과제는 폴더 하나입니다. 지시문(`instruction.md`), �
 
 에이전트가 테스트 파일을 고치거나 채점기를 속이면 점수는 의미를 잃습니다. 그래서 에이전트 환경을 잠그고, **검증기는 별도 환경에서** 돌리며, 에이전트가 남긴 **산출물만** 검증기 쪽으로 옮겨 테스트합니다. 11강에서 볼 실제 보상 해킹 사례(`.git` 기록 훔쳐보기, `sys.exit(0)`로 테스트 통과 위장)를 생각하면 이 격리가 왜 필요한지 분명해집니다.
 
+<div class="slide-peek"><a class="peek-btn" href="https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=51" target="_blank" rel="noopener" data-src="https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=51&amp;view=FitH"><span class="peek-ic">▸</span><span class="peek-lb">원본 슬라이드 p.51–53</span><span class="peek-t">보상 해킹 막기</span></a></div>
+
+
 ## 5. 과제도 소프트웨어다
 
 강연의 후반부 메시지는 이것입니다. **과제는 소프트웨어고, 소프트웨어에는 버그가 있다.** 과제는 미묘한 방식으로 망가집니다. 그래서 과제 품질 보증 파이프라인이 필요합니다.
+
+<div class="slide-peek"><a class="peek-btn" href="https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=56" target="_blank" rel="noopener" data-src="https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=56&amp;view=FitH"><span class="peek-ic">▸</span><span class="peek-lb">원본 슬라이드 p.56–62</span><span class="peek-t">과제는 미묘하게 망가진다 · 벤치마크도 CI/CD가 필요하다</span></a></div>
+
 
 - 정적 검사와 에이전트 심판으로 과제 자체를 검토
 - **오라클 에이전트**: 정답 풀이가 실제로 테스트를 통과하는가

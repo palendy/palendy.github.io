@@ -1,3 +1,15 @@
+// 본문 중간의 "원본 슬라이드 p.X" — 넓은 화면에선 그 자리에 펼치고, 휴대폰에선 새 탭으로 엽니다.
+document.addEventListener('click', function (e) {
+  var a = e.target.closest && e.target.closest('.peek-btn');
+  if (!a || window.matchMedia('(max-width: 700px)').matches) return;
+  e.preventDefault();
+  var box = a.parentNode, f = box.querySelector('iframe');
+  if (f) { box.classList.toggle('open'); f.hidden = !box.classList.contains('open'); return; }
+  f = document.createElement('iframe');
+  f.className = 'peek-frame'; f.src = a.getAttribute('data-src'); f.title = a.textContent;
+  box.appendChild(f); box.classList.add('open');
+});
+
 // 원본 슬라이드 PDF는 크기가 커서 버튼을 누를 때만 불러옵니다.
 document.addEventListener('click', function (e) {
   var b = e.target.closest && e.target.closest('.orig-load');
