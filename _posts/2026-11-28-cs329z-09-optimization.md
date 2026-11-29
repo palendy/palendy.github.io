@@ -35,7 +35,7 @@ Stanford가 공개한 원본 슬라이드와 영상입니다. 아래 글은 슬�
 
 강의는 퀴즈로 시작합니다. PaLM 2-L-IT 모델에 수학 문제를 줄 때 뒤에 붙일 문구로 다음 세 가지 중 무엇이 가장 좋았을까요? "차근차근 생각해 보자(Let's think step by step)"는 71.8%, "수치 명령과 명료한 사고를 결합해 빠르고 정확하게 답을 해독하자"는 74.5%, "심호흡을 하고 이 문제를 차근차근 풀어 보자(Take a deep breath and work on this problem step-by-step)"는 80.2%였습니다.
 
-<div class="slide-peek"><a class="peek-btn" href="https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=3" target="_blank" rel="noopener" data-src="https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=3&amp;view=FitH"><span class="peek-ic">▸</span><span class="peek-lb">원본 슬라이드 p.3</span><span class="peek-t">어느 프롬프트가 가장 좋을까?</span></a></div>
+<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=3" target="_blank" rel="noopener"><img src="/assets/img/cs329z/09/p003.jpg" alt="같은 수학 문제에 프롬프트 문구만 바꿨을 때 PaLM 2-L-IT의 정답률 (원본 슬라이드 p.3)" loading="lazy"></a><figcaption>같은 수학 문제에 프롬프트 문구만 바꿨을 때 PaLM 2-L-IT의 정답률 · 출처: Stanford CS 329Z 9강 슬라이드 p.3 (Diyi Yang, Michael Ryan, John Yang) · <a href="https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=3" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
 
 마지막 문구는 사람이 쓴 것이 아니라 OPRO라는 최적화 방법이 찾아낸 것입니다. 이런 차이는 사람이 직관으로 예측하기 어렵습니다. 강의는 최적화가 데이터와 평가로 의도를 정하고 시스템을 개선하게 해 준다고 말하고, 이번 시간에 자주 쓰는 최적화 알고리즘과 각각을 언제 쓰는지 살펴본다고 소개합니다.
 

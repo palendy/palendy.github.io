@@ -80,7 +80,7 @@ Terminal-Bench를 만든 Alex Shaw와 Ryan Marten의 강연은 벤치마크 이�
 | Evaluation harness(평가 하네스) | 평가를 처음부터 끝까지 돌리는 인프라 |
 | Agent harness(에이전트 하네스) | 모델이 에이전트로 행동하게 해 주는 시스템 |
 
-<div class="slide-peek"><a class="peek-btn" href="https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=42" target="_blank" rel="noopener" data-src="https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=42&amp;view=FitH"><span class="peek-ic">▸</span><span class="peek-lb">원본 슬라이드 p.42–43</span><span class="peek-t">용어 정리 · 과제의 구조</span></a></div>
+<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=43" target="_blank" rel="noopener"><img src="/assets/img/cs329z/10/p043.jpg" alt="Terminal-Bench 과제 폴더 구조: 지시문, 설정, 환경, 정답 풀이, 테스트 (원본 슬라이드 p.43)" loading="lazy"></a><figcaption>Terminal-Bench 과제 폴더 구조: 지시문, 설정, 환경, 정답 풀이, 테스트 · 출처: Stanford CS 329Z 10강 슬라이드 p.43 (연사 Alex Shaw, Ryan Marten (Laude Institute)) · <a href="https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=43" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
 
 Terminal-Bench 과제는 폴더 하나입니다. 지시문(`instruction.md`), 설정(`task.toml`), 환경(`environment/Dockerfile`), 정답 풀이(`solution/solve.sh`), 테스트(`tests/test.sh`)가 들어 있습니다. 특정 에이전트에 묶이지 않고, 정의하기 쉽고, 어디서나 돌릴 수 있고, 표현력이 높고, 과제끼리 독립적입니다.
 

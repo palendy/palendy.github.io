@@ -36,7 +36,7 @@ Stanford가 공개한 원본 슬라이드와 영상입니다. 아래 글은 슬�
 
 12강까지는 에이전트를 만드는 법과 더 낫게 만드는 법을 다뤘습니다. 그런데 이 기법들이 실제로 효과가 있는지는 어떻게 알까요? 학습 손실이 더 내려가지 않을 때까지 학습할 수는 있지만, 손실이 낮다고 실제 과제를 잘한다는 보장은 없습니다. 그 사이를 메우는 것이 벤치마크입니다. 벤치마크는 정해진 문제 묶음과 채점 방법을 고정해 두고, 여러 시스템을 같은 조건에서 비교하게 해 주는 시험지라고 생각하면 됩니다.
 
-<div class="slide-peek"><a class="peek-btn" href="https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=4" target="_blank" rel="noopener" data-src="https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=4&amp;view=FitH"><span class="peek-ic">▸</span><span class="peek-lb">원본 슬라이드 p.4–6</span><span class="peek-t">그래서, 나아지고 있긴 한가?</span></a></div>
+<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=4" target="_blank" rel="noopener"><img src="/assets/img/cs329z/13/p004.jpg" alt="지금까지 배운 것: 에이전트를 만드는 법과 학습시키는 법. 이것들이 효과가 있는지는 어떻게 아는가 (원본 슬라이드 p.4)" loading="lazy"></a><figcaption>지금까지 배운 것: 에이전트를 만드는 법과 학습시키는 법. 이것들이 효과가 있는지는 어떻게 아는가 · 출처: Stanford CS 329Z 13강 슬라이드 p.4 (Diyi Yang, Michael Ryan, John Yang) · <a href="https://web.stanford.edu/class/cs329z/slides/lecture13.pdf#page=4" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
 
 이번 강의와 15강은 평가를 다룹니다. 이번에는 무엇을 잴지(벤치마크 설계)를, 15강에서는 어떻게 채점할지(LLM 심판과 평가 인프라)를 봅니다.
 

@@ -43,6 +43,8 @@ Stanford가 공개한 원본 슬라이드와 영상입니다. 아래 글은 슬�
 
 제어 흐름이 어디에 있는지로 시스템을 나누면, 모델이 큰 시스템의 작은 부품인 경우(예: 그냥 GPT-6 Sol을 부르는 것), 로직이 프로그램에 있는 워크플로(이메일 분류기, 뉴스 요약기), 제어 흐름을 모델이 쥐는 에이전트(고객 상담, 코딩 에이전트)가 있습니다. 워크플로는 제어 흐름이 코드에 있어서 예측하기 쉽고, 에이전트는 LLM이 다음 단계를 고르므로 상황에 더 유연하게 대응합니다.
 
+<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=10" target="_blank" rel="noopener"><img src="/assets/img/cs329z/06/p010.jpg" alt="예측 가능성과 자율성의 맞교환: 워크플로는 예측 가능하고 에이전트는 유연하다 (원본 슬라이드 p.10)" loading="lazy"></a><figcaption>예측 가능성과 자율성의 맞교환: 워크플로는 예측 가능하고 에이전트는 유연하다 · 출처: Stanford CS 329Z 6강 슬라이드 p.10 (Diyi Yang, Michael Ryan, John Yang) · <a href="https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=10" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
+
 | | 워크플로 | 에이전트 |
 |---|---|---|
 | 제어 흐름 | 코드 | LLM |

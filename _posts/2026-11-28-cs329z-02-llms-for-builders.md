@@ -36,7 +36,7 @@ Stanford가 공개한 원본 슬라이드와 영상입니다. 아래 글은 슬�
 
 LLM 기술을 층으로 쌓아 보면 맨 아래에 GPU 커널, 분산 학습, 토크나이저가 있고, 그 위에 아키텍처, 사전학습, 스케일링 법칙이 있습니다(CS 336이 다루는 층). 그 위에 사후학습, RLHF와 DPO, LoRA, 증류, in-context learning이 있고(CS 224N), 맨 위에 RAG, 에이전트, 멀티 에이전트, 메모리, 평가가 있습니다. CS 329Z는 맨 위층에서 일합니다.
 
-<div class="slide-peek"><a class="peek-btn" href="https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=2" target="_blank" rel="noopener" data-src="https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=2&amp;view=FitH"><span class="peek-ic">▸</span><span class="peek-lb">원본 슬라이드 p.2–4</span><span class="peek-t">왜 에이전트 수업에서 모델 내부를 보나</span></a></div>
+<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=2" target="_blank" rel="noopener"><img src="/assets/img/cs329z/02/p002.jpg" alt="LLM 스택: 응용, 적응, 엔지니어링 층과 각 층을 다루는 수업 (원본 슬라이드 p.2)" loading="lazy"></a><figcaption>LLM 스택: 응용, 적응, 엔지니어링 층과 각 층을 다루는 수업 · 출처: Stanford CS 329Z 2강 슬라이드 p.2 (Diyi Yang, Michael Ryan, John Yang) · <a href="https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=2" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
 
 그래도 2강은 아래층을 한 번 훑습니다. 학습 목표는 두 가지입니다. 최신 LLM을 학습시키고 실행할 때 내리는 핵심 설계 결정을 이해하는 것, 그리고 그 결정이 애플리케이션 쪽에 어떤 제약을 만드는지 연결해 보는 것입니다. 예를 들어 어텐션 비용이 길이의 제곱에 비례한다는 사실은 긴 대화 기록을 그대로 들고 다니면 비싸다는 뜻이 됩니다. KV 캐시라는 구현 방식 때문에 컨텍스트 앞부분을 고치면 비용이 크게 늘어납니다. RLVR로 학습한 모델은 정답을 자동으로 확인할 수 있는 과제에 특히 강합니다.
 

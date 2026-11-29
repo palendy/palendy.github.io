@@ -35,7 +35,7 @@ Stanford가 공개한 원본 슬라이드와 영상입니다. 아래 글은 슬�
 
 11강에서 본 것처럼 에이전트 데이터를 만드는 방법은 이미 많습니다. 버그를 주입하고, 튜토리얼을 재생하고, 시뮬레이터를 돌리면 과제와 궤적이 쏟아집니다. Meta FAIR의 CWM은 3,150개 저장소에서 만든 Docker 이미지 1만 200개로 에이전트 궤적 300만 개를 만든 뒤, 그중 무엇을 남길지 정했습니다.
 
-<div class="slide-peek"><a class="peek-btn" href="https://web.stanford.edu/class/cs329z/slides/lecture12.pdf#page=6" target="_blank" rel="noopener" data-src="https://web.stanford.edu/class/cs329z/slides/lecture12.pdf#page=6&amp;view=FitH"><span class="peek-ic">▸</span><span class="peek-lb">원본 슬라이드 p.6–12</span><span class="peek-t">만들기는 싸고, 고르기는 어렵다 · 데이터가 나빠지는 세 가지 방식</span></a></div>
+<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture12.pdf#page=8" target="_blank" rel="noopener"><img src="/assets/img/cs329z/12/p008.jpg" alt="데이터 파이프라인의 단계마다 데이터를 버린다 (원본 슬라이드 p.8)" loading="lazy"></a><figcaption>데이터 파이프라인의 단계마다 데이터를 버린다 · 출처: Stanford CS 329Z 12강 슬라이드 p.8 (Diyi Yang, Michael Ryan, John Yang) · <a href="https://web.stanford.edu/class/cs329z/slides/lecture12.pdf#page=8" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
 
 CWM의 선택에는 목적이 드러납니다. 같은 저장소 안에서 서로 너무 비슷한 궤적(Jaccard 유사도 0.5 이상)은 지웠지만 실패한 시도는 남겼습니다. 목표가 문제를 푸는 에이전트가 아니라 코드 환경이 어떻게 반응하는지를 아는 세계 모델이었기 때문에 성공 여부로 거르지 않은 것입니다. 무엇을 남길지는 무엇을 가르치려는지에 따라 달라집니다.
 
@@ -49,7 +49,7 @@ CWM의 선택에는 목적이 드러납니다. 같은 저장소 안에서 서로
 
 강의는 과제 선택을 하나의 루프로 봅니다. 망가졌거나 믿을 수 없는 과제를 거르고(SWE-bench Verified), 실제로 돌려서 유효한지 확인하고(APIGen, CodeMidas), 모델이 가끔 푸는 과제를 남기고(DAPO, LEGO-RL), 모델이 나아지면 다시 고릅니다(WebRL).
 
-<div class="slide-peek"><a class="peek-btn" href="https://web.stanford.edu/class/cs329z/slides/lecture12.pdf#page=14" target="_blank" rel="noopener" data-src="https://web.stanford.edu/class/cs329z/slides/lecture12.pdf#page=14&amp;view=FitH"><span class="peek-ic">▸</span><span class="peek-lb">원본 슬라이드 p.14</span><span class="peek-t">과제 선택 루프</span></a></div>
+<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture12.pdf#page=14" target="_blank" rel="noopener"><img src="/assets/img/cs329z/12/p014.jpg" alt="과제 선택 루프: 거르고, 실행해 확인하고, 가끔 푸는 것을 남기고, 다시 고른다 (원본 슬라이드 p.14)" loading="lazy"></a><figcaption>과제 선택 루프: 거르고, 실행해 확인하고, 가끔 푸는 것을 남기고, 다시 고른다 · 출처: Stanford CS 329Z 12강 슬라이드 p.14 (Diyi Yang, Michael Ryan, John Yang) · <a href="https://web.stanford.edu/class/cs329z/slides/lecture12.pdf#page=14" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
 
 ### 2.1 망가진 과제 거르기
 
@@ -149,7 +149,7 @@ LIMI와 Orchard를 어떻게 맞출까요? The Verification Horizon의 표 하�
 
 ## 5. 실전 체크리스트
 
-<div class="slide-peek"><a class="peek-btn" href="https://web.stanford.edu/class/cs329z/slides/lecture12.pdf#page=68" target="_blank" rel="noopener" data-src="https://web.stanford.edu/class/cs329z/slides/lecture12.pdf#page=68&amp;view=FitH"><span class="peek-ic">▸</span><span class="peek-lb">원본 슬라이드 p.68–70</span><span class="peek-t">화해: 언제 무엇이 이기나</span></a></div>
+<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture12.pdf#page=69" target="_blank" rel="noopener"><img src="/assets/img/cs329z/12/p069.jpg" alt="에이전트 데이터 선택 체크리스트: 과제 검증, 난이도 거르기, 성공 궤적 점검, 실패 궤적 남기기, 다양한 출처로 늘리기 (원본 슬라이드 p.69)" loading="lazy"></a><figcaption>에이전트 데이터 선택 체크리스트: 과제 검증, 난이도 거르기, 성공 궤적 점검, 실패 궤적 남기기, 다양한 출처로 늘리기 · 출처: Stanford CS 329Z 12강 슬라이드 p.69 (Diyi Yang, Michael Ryan, John Yang) · <a href="https://web.stanford.edu/class/cs329z/slides/lecture12.pdf#page=69" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
 
 슬라이드가 제시하는 순서는 다섯 단계입니다. 과제를 돌려 보고 검증합니다(정답은 통과하고 시작 코드는 실패하는지). 모델이 가끔만 푸는 난이도의 과제를 고르고 주기적으로 갱신합니다. 성공한 궤적이 어떻게 통과했는지 감사합니다. 실패한 궤적은 표시를 달아 남깁니다. 다양한 출처로 규모를 키웁니다.
 
