@@ -35,8 +35,7 @@ Stanford가 공개한 원본을 그대로 띄웠습니다. 아래 해설은 이 
 
 Terminal-Bench를 만든 Alex Shaw와 Ryan Marten의 강연은 벤치마크 이야기보다 먼저 큰 그림을 그립니다. 1940년대 프로그래머는 CPU에 숫자 명령을 직접 넣었고, 1950년대 초에는 어셈블리를, 1950년대 말에는 고급 언어를 썼습니다. 각 단계마다 "이제 코딩과 디버깅은 거의 사라질 것"이라는 기대가 있었고(IBM의 1954년 FORTRAN 보고서), 프로그래밍은 "프로그램의 텍스트만으로 모든 성질을 연역할 수 있는 정밀 과학"이라는 관점(Hoare, 1969)이 지배했습니다.
 
-<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=14" target="_blank" rel="noopener"><img src="/assets/img/cs329z/10/p014.jpg" alt="소프트웨어의 짧은 역사 (원본 슬라이드 p.14)" loading="lazy"></a><figcaption>소프트웨어의 짧은 역사 · 출처: Stanford CS 329Z 10강 슬라이드 p.14 (Diyi Yang, Michael Ryan, John Yang) · <a href="https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=14" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
-
+<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=16" target="_blank" rel="noopener"><img src="/assets/img/cs329z/10/p016.jpg" alt="연역적 SWE 생명주기 vs. 귀납적 ML 생명주기 (원본 슬라이드 p.16)" loading="lazy"></a><figcaption>연역적 SWE 생명주기 vs. 귀납적 ML 생명주기 · 출처: Stanford CS 329Z 10강 슬라이드 p.16 (연사 Alex Shaw, Ryan Marten (Laude Institute)) · <a href="https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=16" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
 
 이 시대의 공통점은 **연역적 기술 생산**입니다. 사람이 규칙을 쓰고, 프로그램이 그 규칙을 새 입력에 적용합니다.
 
@@ -50,8 +49,7 @@ Terminal-Bench를 만든 Alex Shaw와 Ryan Marten의 강연은 벤치마크 이�
 
 그러면 "무엇이 맞는가"를 정하는 진실의 원천이 바뀝니다. 예전엔 코드(규칙)가 진실이었습니다. 이제는 **출력을 판정하는 평가**가 진실입니다. 명세를 쓰던 사람이 소프트웨어 엔지니어였다면, 이제 평가를 쓰는 사람이 그 자리에 섭니다. 연사들은 그 빈칸을 "평가자 = ?"로 남겨 둡니다.
 
-<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=25" target="_blank" rel="noopener"><img src="/assets/img/cs329z/10/p025.jpg" alt="명세 → 평가 (원본 슬라이드 p.25)" loading="lazy"></a><figcaption>명세 → 평가 · 출처: Stanford CS 329Z 10강 슬라이드 p.25 (Diyi Yang, Michael Ryan, John Yang) · <a href="https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=25" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
-
+<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=25" target="_blank" rel="noopener"><img src="/assets/img/cs329z/10/p025.jpg" alt="규칙(정규식) 대신 LLM 호출로 바꾼 함수: 진실의 원천이 코드에서 평가로 (원본 슬라이드 p.25)" loading="lazy"></a><figcaption>규칙(정규식) 대신 LLM 호출로 바꾼 함수: 진실의 원천이 코드에서 평가로 · 출처: Stanford CS 329Z 10강 슬라이드 p.25 (연사 Alex Shaw, Ryan Marten (Laude Institute)) · <a href="https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=25" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
 
 | | 전통 소프트웨어 | 에이전트 세계 |
 |---|---|---|
@@ -66,8 +64,7 @@ Harbor는 이 관점에서 나온 도구입니다. "우리가 벤치마크 하�
 
 출발점이 된 통찰은 단순합니다. 클라우드 인스턴스를 띄우는 복잡한 명령도 결국 터미널에서 실행됩니다. **bash는 모든 도구를 아우르는 하나의 도구**입니다. 그래서 터미널에서 할 수 있는 어렵고 현실적인 과제로 에이전트를 재면 범용 능력을 잴 수 있다는 겁니다.
 
-<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=36" target="_blank" rel="noopener"><img src="/assets/img/cs329z/10/p036.jpg" alt="Terminal-Bench (원본 슬라이드 p.36)" loading="lazy"></a><figcaption>Terminal-Bench · 출처: Stanford CS 329Z 10강 슬라이드 p.36 (Diyi Yang, Michael Ryan, John Yang) · <a href="https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=36" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
-
+<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=36" target="_blank" rel="noopener"><img src="/assets/img/cs329z/10/p036.jpg" alt="Terminal-Bench 누적 실행 700만 회 이상 (원본 슬라이드 p.36)" loading="lazy"></a><figcaption>Terminal-Bench 누적 실행 700만 회 이상 · 출처: Stanford CS 329Z 10강 슬라이드 p.36 (연사 Alex Shaw, Ryan Marten (Laude Institute)) · <a href="https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=36" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
 
 2025년 1월 첫 커밋 이후, 64개 모델 카드에 인용되고 기여자 171명, 벤치마크 실행 700만 회 이상으로 커졌습니다. 과제 예시가 그 난이도를 보여 줍니다. 2D 도면 이미지를 보고 3D CAD 형식(STEP) 파일을 만들라는 지시가 주어지고, 테스트는 파일 유효성, 밀폐성(watertight), 부피, 표면적, 주관성 모멘트, 볼록 껍질, 위상, 평균 곡률까지 검사합니다.
 
@@ -77,7 +74,6 @@ Anthropic의 *Demystifying evals for AI agents*에서 빌린 용어로 정리하
 
 <div class="slide-peek"><a class="peek-btn" href="https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=42" target="_blank" rel="noopener" data-src="https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=42&amp;view=FitH"><span class="peek-ic">▸</span><span class="peek-lb">원본 슬라이드 p.42–43</span><span class="peek-t">용어 정리 · 과제의 구조</span></a></div>
 
-
 Terminal-Bench 과제는 폴더 하나입니다. 지시문(`instruction.md`), 설정(`task.toml`), 환경(`Dockerfile`), 정답 풀이(`solve.sh`), 테스트(`test.sh`). 어떤 에이전트로도 돌릴 수 있고, 정의하기 쉽고, 어디서나 실행되고, 거의 무엇이든 표현할 수 있습니다.
 
 ### 4.1 좋은 과제의 조건
@@ -85,7 +81,6 @@ Terminal-Bench 과제는 폴더 하나입니다. 지시문(`instruction.md`), �
 두 질문이 출발점입니다. **무엇을 재는가? 그걸 제대로 재는가?**
 
 <div class="slide-peek"><a class="peek-btn" href="https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=44" target="_blank" rel="noopener" data-src="https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=44&amp;view=FitH"><span class="peek-ic">▸</span><span class="peek-lb">원본 슬라이드 p.44–49</span><span class="peek-t">좋은 과제 쓰기</span></a></div>
-
 
 | 부분 | 원칙 |
 |---|---|
@@ -100,15 +95,13 @@ Terminal-Bench 과제는 폴더 하나입니다. 지시문(`instruction.md`), �
 
 에이전트가 테스트 파일을 고치거나 채점기를 속이면 점수는 의미를 잃습니다. 그래서 에이전트 환경을 잠그고, **검증기는 별도 환경에서** 돌리며, 에이전트가 남긴 **산출물만** 검증기 쪽으로 옮겨 테스트합니다. 11강에서 볼 실제 보상 해킹 사례(`.git` 기록 훔쳐보기, `sys.exit(0)`로 테스트 통과 위장)를 생각하면 이 격리가 왜 필요한지 분명해집니다.
 
-<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=52" target="_blank" rel="noopener"><img src="/assets/img/cs329z/10/p052.jpg" alt="보상 해킹 막기 (원본 슬라이드 p.52)" loading="lazy"></a><figcaption>보상 해킹 막기 · 출처: Stanford CS 329Z 10강 슬라이드 p.52 (Diyi Yang, Michael Ryan, John Yang) · <a href="https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=52" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
-
+<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=52" target="_blank" rel="noopener"><img src="/assets/img/cs329z/10/p052.jpg" alt="실제 보상 해킹 시도: Lean 커널 버그로 채점기 통과 (원본 슬라이드 p.52)" loading="lazy"></a><figcaption>실제 보상 해킹 시도: Lean 커널 버그로 채점기 통과 · 출처: Stanford CS 329Z 10강 슬라이드 p.52 (연사 Alex Shaw, Ryan Marten (Laude Institute)) · 원 그림: X @langstonnashold · <a href="https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=52" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
 
 ## 5. 과제도 소프트웨어다
 
 강연의 후반부 메시지는 이것입니다. **과제는 소프트웨어고, 소프트웨어에는 버그가 있다.** 과제는 미묘한 방식으로 망가집니다. 그래서 과제 품질 보증 파이프라인이 필요합니다.
 
-<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=58" target="_blank" rel="noopener"><img src="/assets/img/cs329z/10/p058.jpg" alt="과제는 미묘하게 망가진다 (원본 슬라이드 p.58)" loading="lazy"></a><figcaption>과제는 미묘하게 망가진다 · 출처: Stanford CS 329Z 10강 슬라이드 p.58 (Diyi Yang, Michael Ryan, John Yang) · <a href="https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=58" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
-
+<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=58" target="_blank" rel="noopener"><img src="/assets/img/cs329z/10/p058.jpg" alt="좋은 평가를 만드는 로드맵 (원본 슬라이드 p.58)" loading="lazy"></a><figcaption>좋은 평가를 만드는 로드맵 · 출처: Stanford CS 329Z 10강 슬라이드 p.58 (연사 Alex Shaw, Ryan Marten (Laude Institute)) · 원 그림: Anthropic, Demystifying evals for AI agents · <a href="https://web.stanford.edu/class/cs329z/slides/lecture10.pdf#page=58" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
 
 - 정적 검사와 에이전트 심판으로 과제 자체를 검토
 - **오라클 에이전트**: 정답 풀이가 실제로 테스트를 통과하는가
@@ -156,4 +149,4 @@ Terminal-Bench 과제는 폴더 하나입니다. 지시문(`instruction.md`), �
 2. Merrill et al. (2026), *Terminal-Bench: Benchmarking Agents on Hard, Realistic Tasks in Command Line Interfaces*, ICLR.
 3. Diyi Yang, Michael Ryan, John Yang (2026). *CS 329Z: Engineering AI Agents*, L10: Guest Lecture: Terminal-Bench, Stanford University. <https://cs329z.stanford.edu/>
 
-<p class="small muted">이 글은 공개된 강의 일정과 슬라이드를 바탕으로 공부하며 다시 쓴 비공식 노트입니다. 원 슬라이드의 그림과 문장은 옮기지 않았고, 해설자가 덧붙인 예시나 정리는 본문에 그렇게 표시했습니다.</p>
+<p class="small muted">이 글은 공개된 강의 일정과 슬라이드를 바탕으로 공부하며 다시 쓴 비공식 노트입니다. 본문 그림은 원 슬라이드에서 잘라 왔고, 캡션에 슬라이드 쪽수와 원 그림의 출처를 적었습니다. 그 밖의 문장은 옮기지 않았고, 해설자가 덧붙인 예시나 정리는 본문에 그렇게 표시했습니다.</p>

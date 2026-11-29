@@ -38,15 +38,13 @@ Stanford가 공개한 원본을 그대로 띄웠습니다. 아래 해설은 이 
 
 <div class="slide-peek"><a class="peek-btn" href="https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=3" target="_blank" rel="noopener" data-src="https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=3&amp;view=FitH"><span class="peek-ic">▸</span><span class="peek-lb">원본 슬라이드 p.3</span><span class="peek-t">어느 프롬프트가 가장 좋을까?</span></a></div>
 
-
 마지막 문구는 사람이 쓴 게 아닙니다. OPRO라는 최적화 알고리즘이 찾아낸 것입니다. 이런 차이는 사람이 직관으로 예측하기 어렵습니다. 그렇다면 찾는 일을 기계에 맡기면 됩니다. 그게 이번 강의의 주제입니다.
 
 ## 2. 최적화가 값을 하는 조건
 
 5강의 세 기둥이 다시 나옵니다. 데이터, 시스템, 평가+지표. 최적화를 하려면 **셋 다** 있어야 합니다. 데이터 없이는 무엇을 보고 배울지 없고, 평가 없이는 무엇이 나아졌는지 알 수 없습니다.
 
-<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=9" target="_blank" rel="noopener"><img src="/assets/img/cs329z/09/p009.jpg" alt="언제 최적화하나 (원본 슬라이드 p.9)" loading="lazy"></a><figcaption>언제 최적화하나 · 출처: Stanford CS 329Z 9강 슬라이드 p.9 (Diyi Yang, Michael Ryan, John Yang) · <a href="https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=9" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
-
+<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=9" target="_blank" rel="noopener"><img src="/assets/img/cs329z/09/p009.jpg" alt="컨텍스트 최적화는 &#x27;마지막 1마일&#x27; 적응 (원본 슬라이드 p.9)" loading="lazy"></a><figcaption>컨텍스트 최적화는 &#x27;마지막 1마일&#x27; 적응 · 출처: Stanford CS 329Z 9강 슬라이드 p.9 (Diyi Yang, Michael Ryan, John Yang) · 원 그림: msukhareva.substack.com · <a href="https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=9" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
 
 "모델이 계속 좋아지는데 프롬프트를 아직도 만져야 하나요?"라는 질문에 강의는 **라스트 마일 적응**이라고 답합니다. 범용 모델은 훌륭한 일반 해법이고, 최적화는 그걸 내 정확한 환경에 맞춥니다. 다음 상황이면 최적화를 고려할 만합니다.
 
@@ -62,8 +60,7 @@ Stanford가 공개한 원본을 그대로 띄웠습니다. 아래 해설은 이 
 
 few-shot 예시는 어떤 걸, 어떤 순서로 넣느냐에 따라 성능이 크게 흔들립니다. Lu 등(2022)은 순서를 고르는 영리한 방법을 제안했습니다. 라벨이 필요 없는 "탐침 세트"를 만들고, 각 순서로 예측했을 때 **전체 예측 라벨이 한쪽으로 쏠리지 않고(전역 엔트로피 높음), 개별 예측은 확신에 차 있는(국소 엔트로피 낮음)** 순서를 고릅니다. 이 방법은 모든 순서를 dev 세트로 시험해 본 오라클에 근접했습니다.
 
-<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=20" target="_blank" rel="noopener"><img src="/assets/img/cs329z/09/p020.jpg" alt="컨텍스트 최적화 ①: few-shot 고르기 (원본 슬라이드 p.20)" loading="lazy"></a><figcaption>컨텍스트 최적화 ①: few-shot 고르기 · 출처: Stanford CS 329Z 9강 슬라이드 p.20 (Diyi Yang, Michael Ryan, John Yang) · <a href="https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=20" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
-
+<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=20" target="_blank" rel="noopener"><img src="/assets/img/cs329z/09/p020.jpg" alt="STaR: 거부 샘플링으로 추론 예시를 부트스트랩 (원본 슬라이드 p.20)" loading="lazy"></a><figcaption>STaR: 거부 샘플링으로 추론 예시를 부트스트랩 · 출처: Stanford CS 329Z 9강 슬라이드 p.20 (Diyi Yang, Michael Ryan, John Yang) · 원 그림: Zelikman et al. (2022) · <a href="https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=20" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
 
 더 큰 문제는 라벨 데이터에 **추론 과정이 없다**는 것입니다. CoT가 중요하다는 건 알지만, 정답 라벨만 있는 데이터로는 추론 예시를 만들 수 없습니다. STaR와 DSPy의 답은 **부트스트랩**입니다.
 
@@ -81,8 +78,7 @@ STaR는 이렇게 모은 추론으로 파인튜닝하고, DSPy는 파인튜닝 �
 
 **OPRO**(LLM as Optimizers)는 지금까지 시도한 지시문과 각각의 점수를 LLM에게 보여 주고 "더 좋은 지시문을 써 보라"고 합니다. 이 단순한 루프가 "심호흡"을 찾아냈습니다.
 
-<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=25" target="_blank" rel="noopener"><img src="/assets/img/cs329z/09/p025.jpg" alt="컨텍스트 최적화 ②: 반성하며 지시문 고치기 (원본 슬라이드 p.25)" loading="lazy"></a><figcaption>컨텍스트 최적화 ②: 반성하며 지시문 고치기 · 출처: Stanford CS 329Z 9강 슬라이드 p.25 (Diyi Yang, Michael Ryan, John Yang) · <a href="https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=25" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
-
+<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=25" target="_blank" rel="noopener"><img src="/assets/img/cs329z/09/p025.jpg" alt="OPRO: LLM을 최적화기로 (&quot;심호흡&quot; 지시문 발견) (원본 슬라이드 p.25)" loading="lazy"></a><figcaption>OPRO: LLM을 최적화기로 (&quot;심호흡&quot; 지시문 발견) · 출처: Stanford CS 329Z 9강 슬라이드 p.25 (Diyi Yang, Michael Ryan, John Yang) · 원 그림: Yang et al. (2024) · <a href="https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=25" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
 
 **MIPROv2**는 이 아이디어를 다단계 프로그램으로 확장합니다. 강의는 붓꽃 분류 예시로 세 단계를 따라갑니다.
 
@@ -102,15 +98,13 @@ STaR는 이렇게 모은 추론으로 파인튜닝하고, DSPy는 파인튜닝 �
 
 가장 직관적인 방법입니다. 강한 교사 모델이 에이전트 과제를 수행하고, 그 궤적으로 학생을 학습합니다. 가능하면 결과를 검증해 성공 궤적만 남깁니다(거부 샘플링). 2강의 교차 엔트로피 손실 그대로입니다. 핵심은 **과제와 환경의 다양성**입니다. FireAct는 GPT-4가 여러 추론 패턴(ReAct, CoT, Reflexion)으로 푼 궤적으로 Llama-2-13B를 학습해, 프롬프트만 쓴 GPT-3.5보다 나은 에이전트를 만들었습니다.
 
-<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=76" target="_blank" rel="noopener"><img src="/assets/img/cs329z/09/p076.jpg" alt="가중치 최적화 ①: 에이전트를 위한 SFT (원본 슬라이드 p.76)" loading="lazy"></a><figcaption>가중치 최적화 ①: 에이전트를 위한 SFT · 출처: Stanford CS 329Z 9강 슬라이드 p.76 (Diyi Yang, Michael Ryan, John Yang) · <a href="https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=76" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
-
+<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=76" target="_blank" rel="noopener"><img src="/assets/img/cs329z/09/p076.jpg" alt="OpenThoughts-Agent의 6단계 SFT 데이터 파이프라인 (원본 슬라이드 p.76)" loading="lazy"></a><figcaption>OpenThoughts-Agent의 6단계 SFT 데이터 파이프라인 · 출처: Stanford CS 329Z 9강 슬라이드 p.76 (Diyi Yang, Michael Ryan, John Yang) · 원 그림: Raoof et al. (2026) · <a href="https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=76" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
 
 ### 4.2 RL: PPO에서 GRPO로
 
 RL은 학생이 **직접** 과제를 수행하고, 성공하면 보상을 받습니다. 에이전트에서는 **검증 가능성**이 핵심입니다(2강의 RLVR).
 
-<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=81" target="_blank" rel="noopener"><img src="/assets/img/cs329z/09/p081.jpg" alt="가중치 최적화 ②: RL — PPO에서 GRPO로 (원본 슬라이드 p.81)" loading="lazy"></a><figcaption>가중치 최적화 ②: RL — PPO에서 GRPO로 · 출처: Stanford CS 329Z 9강 슬라이드 p.81 (Diyi Yang, Michael Ryan, John Yang) · <a href="https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=81" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
-
+<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=81" target="_blank" rel="noopener"><img src="/assets/img/cs329z/09/p081.jpg" alt="에이전트 RL: 롤아웃 → 궤적 → 보상 → 가중치 갱신 (원본 슬라이드 p.81)" loading="lazy"></a><figcaption>에이전트 RL: 롤아웃 → 궤적 → 보상 → 가중치 갱신 · 출처: Stanford CS 329Z 9강 슬라이드 p.81 (Diyi Yang, Michael Ryan, John Yang) · <a href="https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=81" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
 
 | | PPO | GRPO |
 |---|---|---|
@@ -125,15 +119,13 @@ GRPO 목적 함수를 말로 풀면 이렇습니다. 데이터셋의 프롬프�
 
 Thinking Machines의 비유가 좋습니다. 체스를 배울 때 고수의 판을 구경하는 것(SFT, off-policy)보다 **내가 실제로 둔 판에 대해 코칭받는 것**이 더 도움이 됩니다. On-policy 증류는 학생이 응답을 직접 생성하고, 그 응답의 **모든 토큰에서** 학생의 로그 확률과 교사의 로그 확률 차이(역 KL)를 줄이도록 학습합니다.
 
-<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=97" target="_blank" rel="noopener"><img src="/assets/img/cs329z/09/p097.jpg" alt="가중치 최적화 ③: on-policy 증류 (원본 슬라이드 p.97)" loading="lazy"></a><figcaption>가중치 최적화 ③: on-policy 증류 · 출처: Stanford CS 329Z 9강 슬라이드 p.97 (Diyi Yang, Michael Ryan, John Yang) · <a href="https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=97" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
-
+<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=97" target="_blank" rel="noopener"><img src="/assets/img/cs329z/09/p097.jpg" alt="On-policy 증류의 비유: 내가 둔 판을 코칭받기 (원본 슬라이드 p.97)" loading="lazy"></a><figcaption>On-policy 증류의 비유: 내가 둔 판을 코칭받기 · 출처: Stanford CS 329Z 9강 슬라이드 p.97 (Diyi Yang, Michael Ryan, John Yang) · 원 그림: Thinking Machines 블로그 · <a href="https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=97" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
 
 RL처럼 학생 자신의 분포에서 배우므로 "학습 때는 본 적 없는 자기 실수"에 대처하는 법을 익히고, SFT처럼 신호가 토큰마다 촘촘합니다. RL의 보상이 "맞았다/틀렸다" 한 비트라면, on-policy 증류는 토큰마다 "교사라면 여기서 이렇게 했을 것"을 알려 줍니다. 결과적으로 RL보다 효율적이고 더 좋은 모델이 나왔습니다.
 
 ## 5. 에이전트가 최적화를 한다면
 
-<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=108" target="_blank" rel="noopener"><img src="/assets/img/cs329z/09/p108.jpg" alt="최적화자로서의 에이전트 (원본 슬라이드 p.108)" loading="lazy"></a><figcaption>최적화자로서의 에이전트 · 출처: Stanford CS 329Z 9강 슬라이드 p.108 (Diyi Yang, Michael Ryan, John Yang) · <a href="https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=108" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
-
+<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=108" target="_blank" rel="noopener"><img src="/assets/img/cs329z/09/p108.jpg" alt="Darwin Gödel Machine: 자기 코드를 고치며 진화하는 에이전트 (원본 슬라이드 p.108)" loading="lazy"></a><figcaption>Darwin Gödel Machine: 자기 코드를 고치며 진화하는 에이전트 · 출처: Stanford CS 329Z 9강 슬라이드 p.108 (Diyi Yang, Michael Ryan, John Yang) · 원 그림: Zhang et al. (2026) · <a href="https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=108" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
 
 - **Darwin Gödel Machine**: 코딩 에이전트가 **자기 코드를 수정**해 진화합니다. 부모는 성능에 비례하고 자식 수에 반비례하는 확률로 고릅니다. 실험에서 자기 수정(메타 에이전트가 아니라 부모가 직접 수정)과 **열린 탐색**(항상 최신 버전이 아니라 과거 부모로 돌아가기) 둘 다 결정적이었습니다.
 - **Meta-Harness**: 메타 에이전트가 지금까지의 **모든** 하네스 버전과 결과를 보고 다음에 무엇을 고칠지 정합니다. 시간이 지날수록 도메인에 맞는 하네스가 만들어집니다.
@@ -143,8 +135,7 @@ RL처럼 학생 자신의 분포에서 배우므로 "학습 때는 본 적 없�
 
 ## 6. 무엇을 고를까
 
-<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=118" target="_blank" rel="noopener"><img src="/assets/img/cs329z/09/p118.jpg" alt="무엇을 고를까 (원본 슬라이드 p.118)" loading="lazy"></a><figcaption>무엇을 고를까 · 출처: Stanford CS 329Z 9강 슬라이드 p.118 (Diyi Yang, Michael Ryan, John Yang) · <a href="https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=118" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
-
+<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=118" target="_blank" rel="noopener"><img src="/assets/img/cs329z/09/p118.jpg" alt="BetterTogether: 프롬프트와 가중치를 번갈아 최적화 (원본 슬라이드 p.118)" loading="lazy"></a><figcaption>BetterTogether: 프롬프트와 가중치를 번갈아 최적화 · 출처: Stanford CS 329Z 9강 슬라이드 p.118 (Diyi Yang, Michael Ryan, John Yang) · 원 그림: Soylu et al. (2024) · <a href="https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=118" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
 
 | 상황 | 추천 |
 |---|---|
@@ -194,4 +185,4 @@ RL처럼 학생 자신의 분포에서 배우므로 "학습 때는 본 적 없�
 3. Shao et al. (2024), *DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models*, arXiv.
 4. Diyi Yang, Michael Ryan, John Yang (2026). *CS 329Z: Engineering AI Agents*, L09: Optimization, Stanford University. <https://cs329z.stanford.edu/>
 
-<p class="small muted">이 글은 공개된 강의 일정과 슬라이드를 바탕으로 공부하며 다시 쓴 비공식 노트입니다. 원 슬라이드의 그림과 문장은 옮기지 않았고, 해설자가 덧붙인 예시나 정리는 본문에 그렇게 표시했습니다.</p>
+<p class="small muted">이 글은 공개된 강의 일정과 슬라이드를 바탕으로 공부하며 다시 쓴 비공식 노트입니다. 본문 그림은 원 슬라이드에서 잘라 왔고, 캡션에 슬라이드 쪽수와 원 그림의 출처를 적었습니다. 그 밖의 문장은 옮기지 않았고, 해설자가 덧붙인 예시나 정리는 본문에 그렇게 표시했습니다.</p>

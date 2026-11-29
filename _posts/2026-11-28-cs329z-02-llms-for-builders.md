@@ -38,15 +38,13 @@ LLM 스택을 층으로 그리면 맨 아래에 GPU 커널과 분산 학습, 그
 
 <div class="slide-peek"><a class="peek-btn" href="https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=2" target="_blank" rel="noopener" data-src="https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=2&amp;view=FitH"><span class="peek-ic">▸</span><span class="peek-lb">원본 슬라이드 p.2–4</span><span class="peek-t">왜 에이전트 수업에서 모델 내부를 보나</span></a></div>
 
-
 이유는 단순합니다. **모델의 설계 결정이 곧 에이전트의 제약 조건**이기 때문입니다. 어텐션이 O(n²)이라는 사실은 "긴 대화 기록을 그대로 두면 비싸다"로, KV 캐시라는 구현은 "컨텍스트 앞부분을 고치면 캐시가 깨진다"로, RLVR이라는 학습법은 "검증 가능한 과제에서 특히 강하다"로 이어집니다.
 
 ## 2. 언어 모델은 분포다
 
 언어 모델은 토큰 시퀀스에 확률을 매기는 함수입니다. 문장의 확률은 각 토큰이 앞 토큰들 다음에 나올 조건부 확률을 모두 곱한 값이고, 실제 계산에서는 아주 작은 수가 되므로 로그를 취해 더합니다.
 
-<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=11" target="_blank" rel="noopener"><img src="/assets/img/cs329z/02/p011.jpg" alt="언어 모델 = 시퀀스의 확률 (원본 슬라이드 p.11)" loading="lazy"></a><figcaption>언어 모델 = 시퀀스의 확률 · 출처: Stanford CS 329Z 2강 슬라이드 p.11 (Diyi Yang, Michael Ryan, John Yang) · <a href="https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=11" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
-
+<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=11" target="_blank" rel="noopener"><img src="/assets/img/cs329z/02/p011.jpg" alt="판별 모델 vs. 생성 모델: 생성 모델은 데이터의 분포를 배운다 (원본 슬라이드 p.11)" loading="lazy"></a><figcaption>판별 모델 vs. 생성 모델: 생성 모델은 데이터의 분포를 배운다 · 출처: Stanford CS 329Z 2강 슬라이드 p.11 (Diyi Yang, Michael Ryan, John Yang) · 원 그림: Akanksha Malhotra (Medium) · <a href="https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=11" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
 
 강의의 "지식 점검" 질문이 재미있습니다. "LM은 생성 모델일까, 판별 모델일까?" 다음 토큰을 분류하는 것처럼 보여서 헷갈리지만, LM은 **데이터의 분포 자체를 모델링**하므로 생성 모델입니다. 그래서 샘플링이 가능합니다.
 
@@ -57,7 +55,6 @@ LLM 스택을 층으로 그리면 맨 아래에 GPU 커널과 분산 학습, 그
 강의는 "여기서 놓치면 나머지가 다 어려워진다"며 어텐션 층을 한 단계씩 쌓아 올립니다. 핵심만 따라가면 이렇습니다.
 
 <div class="slide-peek"><a class="peek-btn" href="https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=28" target="_blank" rel="noopener" data-src="https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=28&amp;view=FitH"><span class="peek-ic">▸</span><span class="peek-lb">원본 슬라이드 p.28–40</span><span class="peek-t">디코더 전용 트랜스포머 한 바퀴</span></a></div>
-
 
 ```text
 x = 임베딩(토큰) + 위치 임베딩
@@ -76,8 +73,7 @@ p(다음 토큰) = softmax(LMHead(LayerNorm(x)))
 
 softmax를 빼면 식 전체가 선형이 되어 곱셈 순서를 바꿀 수 있습니다. (QKᵀ)V 대신 Q(KᵀV)를 계산하면, KᵀV를 토큰이 들어올 때마다 고정 크기 행렬 S에 누적하는 **순환 구조**가 됩니다. 사실상 RNN으로 돌아간 셈이죠. 여기에 "덜 중요한 기억을 지우는" 업데이트 규칙을 넣은 것이 DeltaNet 같은 최신 변형입니다.
 
-<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=61" target="_blank" rel="noopener"><img src="/assets/img/cs329z/02/p061.jpg" alt="어텐션 vs. 순환, 그리고 선형 어텐션 (원본 슬라이드 p.61)" loading="lazy"></a><figcaption>어텐션 vs. 순환, 그리고 선형 어텐션 · 출처: Stanford CS 329Z 2강 슬라이드 p.61 (Diyi Yang, Michael Ryan, John Yang) · <a href="https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=61" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
-
+<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=61" target="_blank" rel="noopener"><img src="/assets/img/cs329z/02/p061.jpg" alt="어텐션 vs. 순환: 층당 계산량과 순차 연산 수 (원본 슬라이드 p.61)" loading="lazy"></a><figcaption>어텐션 vs. 순환: 층당 계산량과 순차 연산 수 · 출처: Stanford CS 329Z 2강 슬라이드 p.61 (Diyi Yang, Michael Ryan, John Yang) · 원 그림: Vaswani et al. (2017), Attention Is All You Need · <a href="https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=61" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
 
 | | 풀 softmax 어텐션 | 선형 어텐션 |
 |---|---|---|
@@ -94,8 +90,7 @@ softmax를 빼면 식 전체가 선형이 되어 곱셈 순서를 바꿀 수 있
 
 ## 4. 학습: 네 단계로 보는 파이프라인
 
-<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=104" target="_blank" rel="noopener"><img src="/assets/img/cs329z/02/p104.jpg" alt="학습 파이프라인 (원본 슬라이드 p.104)" loading="lazy"></a><figcaption>학습 파이프라인 · 출처: Stanford CS 329Z 2강 슬라이드 p.104 (Diyi Yang, Michael Ryan, John Yang) · <a href="https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=104" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
-
+<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=104" target="_blank" rel="noopener"><img src="/assets/img/cs329z/02/p104.jpg" alt="사전학습 데이터 파이프라인의 예: Nemotron-CC-Math (원본 슬라이드 p.104)" loading="lazy"></a><figcaption>사전학습 데이터 파이프라인의 예: Nemotron-CC-Math · 출처: Stanford CS 329Z 2강 슬라이드 p.104 (Diyi Yang, Michael Ryan, John Yang) · 원 그림: Nemotron-CC-Math (arXiv:2508.15096) · <a href="https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=104" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
 
 | 단계 | 하는 일 | 에이전트 관점의 함의 |
 |---|---|---|
@@ -110,8 +105,7 @@ RLVR에서 강의가 강조하는 한 줄은 **"검증기 설계에 주의하라
 
 추론은 두 국면입니다. **Prefill**은 프롬프트 전체를 한 번에 처리하므로 계산량이 크지만 병렬화가 잘 됩니다. **Decode**는 토큰을 하나씩 만들며, 매번 지금까지의 K·V를 메모리에서 읽어야 하므로 메모리 대역폭이 병목입니다. Roofline 모델로 보면 prefill은 계산 한계 쪽, decode는 메모리 한계 쪽에 놓입니다.
 
-<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=123" target="_blank" rel="noopener"><img src="/assets/img/cs329z/02/p123.jpg" alt="추론: prefill과 decode (원본 슬라이드 p.123)" loading="lazy"></a><figcaption>추론: prefill과 decode · 출처: Stanford CS 329Z 2강 슬라이드 p.123 (Diyi Yang, Michael Ryan, John Yang) · <a href="https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=123" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
-
+<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=123" target="_blank" rel="noopener"><img src="/assets/img/cs329z/02/p123.jpg" alt="Prefill과 Decode: 프롬프트는 한 번에, 출력은 한 토큰씩 (원본 슬라이드 p.123)" loading="lazy"></a><figcaption>Prefill과 Decode: 프롬프트는 한 번에, 출력은 한 토큰씩 · 출처: Stanford CS 329Z 2강 슬라이드 p.123 (Diyi Yang, Michael Ryan, John Yang) · 원 그림: Hugging Face 블로그 (tngtech) · <a href="https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=123" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
 
 KV 캐시는 이미 계산한 K·V를 저장해 두는 장치입니다. 에이전트 설계에서 이게 왜 중요할까요? 컨텍스트 **중간**을 수정하면 그 뒤 모든 토큰의 위치와 어텐션 값이 바뀌어 캐시가 무효화됩니다. 그래서 강의의 실전 팁이 "**새 정보는 뒤에 덧붙여라**"입니다. 시스템 프롬프트에 매번 현재 시각을 넣는 식의 설계가 비용을 크게 늘리는 이유입니다.
 
@@ -121,8 +115,7 @@ Speculative decoding은 작은 초안 모델이 여러 토큰을 먼저 제안�
 
 학습을 더 하지 않고 **추론에 계산을 더 써서** 성능을 올리는 방법들입니다.
 
-<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=147" target="_blank" rel="noopener"><img src="/assets/img/cs329z/02/p147.jpg" alt="테스트 시간 스케일링 (원본 슬라이드 p.147)" loading="lazy"></a><figcaption>테스트 시간 스케일링 · 출처: Stanford CS 329Z 2강 슬라이드 p.147 (Diyi Yang, Michael Ryan, John Yang) · <a href="https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=147" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
-
+<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=147" target="_blank" rel="noopener"><img src="/assets/img/cs329z/02/p147.jpg" alt="검증기가 없을 때: Self-Consistency (원본 슬라이드 p.147)" loading="lazy"></a><figcaption>검증기가 없을 때: Self-Consistency · 출처: Stanford CS 329Z 2강 슬라이드 p.147 (Diyi Yang, Michael Ryan, John Yang) · 원 그림: Wang et al. (2022), arXiv:2203.11171 · <a href="https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=147" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
 
 - **추론(reasoning) 모델**: 25% 인상 후 25% 할인 문제처럼, "잠깐, 기준 금액이 다르잖아"라며 스스로 검산하는 긴 사고를 합니다.
 - **노력 수준 조절**: 시스템 프롬프트에 `Reasoning: low/medium/high`를 넣거나(GPT-OSS), 길이 패널티 계수를 조절하거나, 예산을 넘기면 −1 보상을 주거나(Kimi K3), 노력 수준별 교사 모델에서 증류합니다.
@@ -135,8 +128,7 @@ Speculative decoding은 작은 초안 모델이 여러 토큰을 먼저 제안�
 
 복합 AI 시스템에서 LLM 출력은 다른 부품의 입력이 됩니다. 그러니 형식이 깨지면 시스템 전체가 멈춥니다. 방법은 강도 순으로 이렇습니다.
 
-<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=155" target="_blank" rel="noopener"><img src="/assets/img/cs329z/02/p155.jpg" alt="구조화 입출력 (원본 슬라이드 p.155)" loading="lazy"></a><figcaption>구조화 입출력 · 출처: Stanford CS 329Z 2강 슬라이드 p.155 (Diyi Yang, Michael Ryan, John Yang) · <a href="https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=155" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
-
+<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=155" target="_blank" rel="noopener"><img src="/assets/img/cs329z/02/p155.jpg" alt="DSPy Signature: 필드와 타입으로 출력 형식을 선언 (원본 슬라이드 p.155)" loading="lazy"></a><figcaption>DSPy Signature: 필드와 타입으로 출력 형식을 선언 · 출처: Stanford CS 329Z 2강 슬라이드 p.155 (Diyi Yang, Michael Ryan, John Yang) · 원 그림: dspy.ai · <a href="https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=155" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
 
 1. **프롬프트로 요청** — DSPy Signature처럼 필드와 타입을 선언하면 프레임워크가 형식 지시문을 만들어 줍니다.
 2. **제약 디코딩** — 문법이나 유한 상태 기계(FSM)로 허용되지 않는 토큰을 아예 막습니다(SGLang 등).
@@ -148,8 +140,7 @@ Speculative decoding은 작은 초안 모델이 여러 토큰을 먼저 제안�
 
 에이전트의 컨텍스트에는 시스템 프롬프트, 대화 기록, 메모리, 도구 결과, 첨부 파일이 쌓입니다. "그냥 다 넣으면 안 되나?" 안 됩니다. OOLONG 벤치마크가 보여 주듯 컨텍스트가 길어질수록 추론과 집계 능력이 떨어지는 **context rot**이 있습니다.
 
-<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=161" target="_blank" rel="noopener"><img src="/assets/img/cs329z/02/p161.jpg" alt="컨텍스트 엔지니어링 (원본 슬라이드 p.161)" loading="lazy"></a><figcaption>컨텍스트 엔지니어링 · 출처: Stanford CS 329Z 2강 슬라이드 p.161 (Diyi Yang, Michael Ryan, John Yang) · <a href="https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=161" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
-
+<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=161" target="_blank" rel="noopener"><img src="/assets/img/cs329z/02/p161.jpg" alt="프롬프트 엔지니어링 vs. 컨텍스트 엔지니어링 (원본 슬라이드 p.161)" loading="lazy"></a><figcaption>프롬프트 엔지니어링 vs. 컨텍스트 엔지니어링 · 출처: Stanford CS 329Z 2강 슬라이드 p.161 (Diyi Yang, Michael Ryan, John Yang) · 원 그림: Anthropic, Effective context engineering for AI agents · <a href="https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=161" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
 
 강의는 정답 대신 실전 원칙을 줍니다.
 
@@ -199,4 +190,4 @@ Speculative decoding은 작은 초안 모델이 여러 토큰을 먼저 제안�
 3. Rajasekaran et al. (2025), *Effective Context Engineering for AI Agents*, Anthropic.
 4. Diyi Yang, Michael Ryan, John Yang (2026). *CS 329Z: Engineering AI Agents*, L02: LLMs for Builders, Stanford University. <https://cs329z.stanford.edu/>
 
-<p class="small muted">이 글은 공개된 강의 일정과 슬라이드를 바탕으로 공부하며 다시 쓴 비공식 노트입니다. 원 슬라이드의 그림과 문장은 옮기지 않았고, 해설자가 덧붙인 예시나 정리는 본문에 그렇게 표시했습니다.</p>
+<p class="small muted">이 글은 공개된 강의 일정과 슬라이드를 바탕으로 공부하며 다시 쓴 비공식 노트입니다. 본문 그림은 원 슬라이드에서 잘라 왔고, 캡션에 슬라이드 쪽수와 원 그림의 출처를 적었습니다. 그 밖의 문장은 옮기지 않았고, 해설자가 덧붙인 예시나 정리는 본문에 그렇게 표시했습니다.</p>
