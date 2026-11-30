@@ -68,3 +68,51 @@ document.addEventListener('click', function (e) {
   });
   show(i);
 })();
+
+// 깊이 보기 안의 슬라이드 단계 넘기기. JS가 없으면 모든 단계가 위아래로 펼쳐져 보입니다.
+(function () {
+  Array.prototype.forEach.call(document.querySelectorAll('.stepper'), function (box) {
+    var steps = box.querySelectorAll('.step');
+    if (steps.length < 2) return;
+    box.classList.add('js'); box.tabIndex = 0;
+    var i = 0, ctrl = document.createElement('div');
+    ctrl.className = 'step-ctrl';
+    ctrl.innerHTML = '<button type="button" data-d="-1">← 이전</button><span class="step-count"></span>' +
+      '<button type="button" data-d="1">다음 →</button><span class="step-dots"></span>';
+    box.insertBefore(ctrl, box.firstChild);
+    var count = ctrl.querySelector('.step-count'), dots = ctrl.querySelector('.step-dots');
+    var prev = ctrl.querySelector('[data-d="-1"]'), next = ctrl.querySelector('[data-d="1"]');
+    Array.prototype.forEach.call(steps, function (s, k) {
+      var b = document.createElement('button'); b.type = 'button';
+      b.title = (k + 1) + '단계'; b.setAttribute('aria-label', b.title);
+      b.addEventListener('click', function () { show(k); });
+      dots.appendChild(b);
+    });
+    function show(n) {
+      i = Math.max(0, Math.min(steps.length - 1, n));
+      Array.prototype.forEach.call(steps, function (s, k) { s.classList.toggle('on', k === i); dots.children[k].classList.toggle('on', k === i); });
+      count.textContent = (i + 1) + ' / ' + steps.length;
+      prev.disabled = i === 0; next.disabled = i === steps.length - 1;
+      var nx = steps[i + 1] && steps[i + 1].querySelector('img');   // 다음 장을 미리 받아 둡니다
+      if (nx) nx.loading = 'eager';
+    }
+    ctrl.addEventListener('click', function (e) { var d = e.target.getAttribute('data-d'); if (d) show(i + +d); });
+    box.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight') { show(i + 1); e.preventDefault(); }
+      if (e.key === 'ArrowLeft') { show(i - 1); e.preventDefault(); }
+    });
+    var x0 = null;
+    box.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });
+    box.addEventListener('touchend', function (e) {
+      if (x0 === null) return; var dx = e.changedTouches[0].clientX - x0;
+      if (Math.abs(dx) > 50) show(dx < 0 ? i + 1 : i - 1); x0 = null;
+    });
+    show(0);
+  });
+  // 긴 펼침 맨 아래의 "접기" 버튼: 접고 나서 요약 줄로 돌아갑니다
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('.deep-close');
+    if (!b) return;
+    var d = b.closest('details'); d.open = false; d.scrollIntoView({ block: 'nearest' });
+  });
+})();

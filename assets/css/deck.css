@@ -96,3 +96,46 @@
 .prose .slide-fig img { display: block; width: 100%; height: auto; max-height: 560px; object-fit: contain; background: #fff;
   border: 1px solid var(--line); border-radius: 10px; }
 .prose .slide-fig figcaption { font-size: 13px; color: var(--muted); margin-top: 6px; line-height: 1.55; }
+
+/* 깊이 보기: 본문 흐름은 그대로 두고, 슬라이드 단계별 설명과 긴 풀이는 접어 둡니다 */
+.prose .deep { border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--surface);
+  margin: 22px 0 28px; padding: 0 18px; }
+.prose .deep > summary { cursor: pointer; list-style: none; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 13px 0; line-height: 1.5; }
+.prose .deep > summary::-webkit-details-marker { display: none; }
+.prose .deep > summary::before { content: "▸"; color: var(--accent); transition: transform .15s; display: inline-block; }
+.prose .deep[open] > summary::before { transform: rotate(90deg); }
+.prose .deep-tag { font-size: 12px; font-weight: 800; letter-spacing: .04em; color: var(--accent); background: var(--accent-soft); border-radius: 6px; padding: 2px 7px; }
+.prose .deep-t { font-weight: 700; }
+.prose .deep-m { color: var(--muted); font-size: 13px; }
+.prose .deep[open] > summary { border-bottom: 1px dashed var(--line); margin-bottom: 14px; }
+.prose .deep-body { padding-bottom: 8px; font-size: 16.5px; }
+.prose .deep-body > :first-child { margin-top: 0; }
+.prose .deep-close { display: block; margin: 4px 0 12px auto; background: none; border: 0; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; }
+.prose .deep-close:hover { color: var(--accent); }
+
+/* 슬라이드 단계 넘기기: 원본의 빌드 애니메이션을 한 장씩 */
+.prose .stepper { margin: 18px 0 22px; }
+.prose .stepper .step { margin: 0 0 18px; }
+.prose .stepper.js .step { display: none; margin: 0; }
+.prose .stepper.js .step.on { display: block; }
+.prose .stepper .step img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #fff; border: 1px solid var(--line); border-radius: 10px; }
+.prose .stepper .step figcaption { text-align: left; margin-top: 10px; font-size: 15.5px; line-height: 1.75; }
+.prose .stepper .step figcaption b { color: var(--accent); }
+.prose .stepper .step figcaption .src { display: block; font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+.prose .step-ctrl { display: flex; align-items: center; gap: 8px; margin: 10px 0 6px; }
+.prose .step-ctrl button { border: 1px solid var(--line); background: var(--bg); color: var(--text); border-radius: 8px; padding: 5px 12px; font: inherit; font-size: 14px; cursor: pointer; }
+.prose .step-ctrl button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+.prose .step-ctrl button:disabled { opacity: .4; cursor: default; }
+.prose .step-count { font-family: var(--mono); font-size: 13px; color: var(--muted); min-width: 4.5em; text-align: center; }
+.prose .step-dots { display: flex; flex-wrap: wrap; gap: 5px; margin-left: auto; }
+.prose .step-dots button { width: 10px; height: 10px; padding: 0; border-radius: 50%; border: 0; background: var(--line); }
+.prose .step-dots button.on { background: var(--accent); }
+@media (max-width: 600px) { .prose .step-dots { display: none; } .prose .deep { padding: 0 12px; } }
+
+/* 숫자로 따라가기 표 */
+.prose .calc { font-family: var(--mono); font-size: 14px; }
+.prose .stepper .step figcaption .step-t { display: block; font-size: 16.5px; margin-bottom: 6px; }
+.prose .stepper .step figcaption .cap-row { display: block; margin: 0 0 8px; }
+.prose .stepper .step figcaption .lbl { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .02em; color: var(--muted);
+  border: 1px solid var(--line); border-radius: 6px; padding: 0 6px; margin-right: 8px; vertical-align: 1px; }
+.prose .stepper .step figcaption .lbl-easy { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
