@@ -11,3 +11,25 @@
   part: "9부 · 코딩 에이전트와 개인 에이전트"
   title: "개인 에이전트 (Personal Agents)"
   date: "2026-12-02 (수)"
+# CS224N 2026 겨울: 강의는 열렸지만 슬라이드가 공개되지 않은 초청 강연. 공개되면 글을 쓰고 지우세요.
+- series: "Stanford CS224N 딥러닝 자연어 처리"
+  lecture_no: 15
+  part: "6부 · 초청 강연과 더 넓은 질문"
+  title: "해석 가능성 (초청 강연: Been Kim)"
+  date: "2026-02-24 (화)"
+  badge: "자료 미공개"
+  note: "강의는 열렸지만 슬라이드가 공개되지 않았습니다. 공개되면 정리합니다"
+- series: "Stanford CS224N 딥러닝 자연어 처리"
+  lecture_no: 17
+  part: "6부 · 초청 강연과 더 넓은 질문"
+  title: "멀티모달 (초청 강연: Luke Zettlemoyer)"
+  date: "2026-03-03 (화)"
+  badge: "자료 미공개"
+  note: "강의는 열렸지만 슬라이드가 공개되지 않았습니다. 공개되면 정리합니다"
+- series: "Stanford CS224N 딥러닝 자연어 처리"
+  lecture_no: 18
+  part: "6부 · 초청 강연과 더 넓은 질문"
+  title: "Tinker와 LoRA Without Regret (초청 강연: John Schulman)"
+  date: "2026-03-05 (목)"
+  badge: "자료 미공개"
+  note: "강의는 열렸지만 슬라이드가 공개되지 않았습니다. 공개되면 정리합니다"

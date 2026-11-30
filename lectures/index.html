@@ -20,27 +20,38 @@ permalink: /lectures/
     {% if intro %}<p class="course-intro"><a href="{{ intro.url | relative_url }}">{{ intro.title }}</a> — 시리즈 개요부터 읽으세요.</p>{% endif %}
     {% assign lecs = s.items | where_exp: "p", "p.lecture_no > 0" | sort: "lecture_no" %}
     {% assign parts = lecs | group_by: "part" %}
+    {% assign soon = site.data.upcoming | where: "series", s.name | sort: "lecture_no" %}
+    {% assign post_part_names = parts | map: "name" %}
     {% for g in parts %}
     <h3 class="part-h">{{ g.name }}</h3>
+    {% assign g_soon = soon | where: "part", g.name %}
+    {% assign g_items = g.items | concat: g_soon | sort: "lecture_no" %}
     <ol class="lec-list">
-      {% for p in g.items %}
+      {% for p in g_items %}
+      {% if p.url %}
       <li><span class="lec-no">L{% if p.lecture_no < 10 %}0{% endif %}{{ p.lecture_no }}</span>
         <a href="{{ p.url | relative_url }}">{{ p.title }}</a>
         <span class="lec-sub">{{ p.subtitle }} · <a class="topic" href="{{ '/categories/' | relative_url }}#{{ p.categories[1] | slugify }}">{{ p.categories[1] }}</a></span></li>
+      {% else %}
+      <li class="soon"><span class="lec-no">L{% if p.lecture_no < 10 %}0{% endif %}{{ p.lecture_no }}</span>
+        <span class="soon-title">{{ p.title }}</span> <span class="soon-badge">{{ p.badge | default: "오픈 예정" }}</span>
+        <span class="lec-sub">{{ p.date }} 강의 · {{ p.note | default: "강의가 열리고 자료가 공개되면 정리합니다" }}</span></li>
+      {% endif %}
       {% endfor %}
     </ol>
     {% endfor %}
-    {% assign soon = site.data.upcoming | where: "series", s.name | sort: "lecture_no" %}
     {% assign soon_parts = soon | group_by: "part" %}
     {% for g in soon_parts %}
+    {% unless post_part_names contains g.name %}
     <h3 class="part-h">{{ g.name }}</h3>
     <ol class="lec-list">
       {% for u in g.items %}
       <li class="soon"><span class="lec-no">L{% if u.lecture_no < 10 %}0{% endif %}{{ u.lecture_no }}</span>
-        <span class="soon-title">{{ u.title }}</span> <span class="soon-badge">오픈 예정</span>
-        <span class="lec-sub">{{ u.date }} 강의 · 강의가 열리고 자료가 공개되면 정리합니다</span></li>
+        <span class="soon-title">{{ u.title }}</span> <span class="soon-badge">{{ u.badge | default: "오픈 예정" }}</span>
+        <span class="lec-sub">{{ u.date }} 강의 · {{ u.note | default: "강의가 열리고 자료가 공개되면 정리합니다" }}</span></li>
       {% endfor %}
     </ol>
+    {% endunless %}
     {% endfor %}
   </section>
   {% endfor %}
