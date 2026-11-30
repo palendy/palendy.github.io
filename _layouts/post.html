@@ -41,7 +41,7 @@ layout: default
       {% assign series_posts = site.posts | where: "series", page.series | sort: "date" %}
       <details class="series-box"{% if series_posts.size <= 6 %} open{% endif %}>
         <summary class="series-label">시리즈 · {{ page.series }} <span class="muted">({% for p in series_posts %}{% if p.url == page.url %}{{ forloop.index }}{% endif %}{% endfor %}/{{ series_posts.size }})</span></summary>
-        <ol>{% for p in series_posts %}<li>{% if p.url == page.url %}<strong>{{ p.title }}</strong>{% else %}<a href="{{ p.url | relative_url }}">{{ p.title }}</a>{% endif %}</li>{% endfor %}</ol>
+        <ol>{% for p in series_posts %}<li>{% if p.url == page.url %}<strong>{{ p.title }}</strong>{% else %}<a href="{{ p.url | relative_url }}">{{ p.title }}</a>{% endif %}</li>{% endfor %}{% assign soon = site.data.upcoming | where: "series", page.series %}{% for u in soon %}<li class="soon">{{ u.lecture_no }}강 {{ u.title }} <span class="soon-badge">오픈 예정</span></li>{% endfor %}</ol>
       </details>
       {% endif %}
       {{ content }}
