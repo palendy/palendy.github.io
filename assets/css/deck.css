@@ -119,7 +119,7 @@
 .prose .stepper.js .step { display: none; margin: 0; }
 .prose .stepper.js .step.on { display: block; }
 .prose .stepper .step img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #fff; border: 1px solid var(--line); border-radius: 10px; }
-.prose .stepper .step figcaption { text-align: left; margin-top: 10px; font-size: 15.5px; line-height: 1.7; min-height: 5.2em; }
+.prose .stepper .step figcaption { text-align: left; margin-top: 10px; font-size: 15.5px; line-height: 1.75; }
 .prose .stepper .step figcaption b { color: var(--accent); }
 .prose .stepper .step figcaption .src { display: block; font-size: 12.5px; color: var(--muted); margin-top: 4px; }
 .prose .step-ctrl { display: flex; align-items: center; gap: 8px; margin: 10px 0 6px; }
@@ -134,3 +134,8 @@
 
 /* 숫자로 따라가기 표 */
 .prose .calc { font-family: var(--mono); font-size: 14px; }
+.prose .stepper .step figcaption .step-t { display: block; font-size: 16.5px; margin-bottom: 6px; }
+.prose .stepper .step figcaption .cap-row { display: block; margin: 0 0 8px; }
+.prose .stepper .step figcaption .lbl { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .02em; color: var(--muted);
+  border: 1px solid var(--line); border-radius: 6px; padding: 0 6px; margin-right: 8px; vertical-align: 1px; }
+.prose .stepper .step figcaption .lbl-easy { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
