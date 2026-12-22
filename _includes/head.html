@@ -22,6 +22,9 @@
 <link rel="stylesheet" href="{{ '/assets/css/deck.css' | relative_url }}">
 <script defer src="{{ '/assets/js/deck.js' | relative_url }}"></script>
 {% endif %}
+{% if page.lesson %}
+<link rel="stylesheet" href="{{ '/assets/css/lesson.css' | relative_url }}">
+{% endif %}
 {% if page.math %}
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
