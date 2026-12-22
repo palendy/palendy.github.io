@@ -1,0 +1,16 @@
+<details class="concept" id="c-trace"><summary><span class="qn">Q</span><span class="cq">트레이스가 뭔가요?</span></summary>
+<div class="concept-b">
+<p class="one">에이전트가 한 일을 단계마다 남긴 기록입니다.</p>
+<p><b class="ch">왜 필요한가</b> 보통 프로그램은 같은 값을 넣으면 같은 결과가 나와, 다시 돌려 보면 원인을 찾을 수 있습니다. 에이전트는 매번 다르게 움직입니다. 그때 무슨 일이 있었는지 알려면 <b>그때의 기록</b>밖에 없습니다.</p>
+<figure class="pic">
+<div class="trace">
+<div class="c-plan"><i>생각</i><span>메일에 "금요일 10시"가 있다</span></div>
+<div class="c-tool"><i>도구</i><span>add_event(date=10-09, start=10:00)</span></div>
+<div class="c-env"><i>결과</i><span>오류: 시간대가 없음</span></div>
+<div class="c-plan"><i>생각</i><span>시간대를 UTC로 넣자 ← 여기서 틀림</span></div>
+</div>
+<figcaption>해설용 예시. 결과만 보면 "시간이 틀렸다"이지만, 기록을 보면 왜 틀렸는지 보입니다.</figcaption>
+</figure>
+<p><b class="ch">남길 것</b> 넣은 글 전체, 나온 글, 도구와 값, 걸린 시간과 비용, 오류입니다.</p>
+</div>
+</details>
