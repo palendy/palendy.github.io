@@ -4,7 +4,7 @@
   (function () {
     try {
       var t = localStorage.getItem('theme');
-      if (t) document.documentElement.setAttribute('data-theme', t);
+      {% if page.lesson %}t = t || 'light'; {% endif %}if (t) document.documentElement.setAttribute('data-theme', t);
     } catch (e) {}
   })();
 </script>

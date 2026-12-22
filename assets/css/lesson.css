@@ -1,6 +1,5 @@
 /* 그림 중심 강의 노트(page.lesson: true)용 그림 부품. 색은 main.css 토큰을 따르고, 다섯 부품 색만 여기서 정합니다. */
-:root { --p-llm: #2a6fdb; --p-plan: #b45309; --p-mem: #7c4dbd; --p-tool: #12947f; --p-env: #a3224f; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --p-llm: #5b95ea; --p-plan: #c98a2b; --p-mem: #a583e0; --p-tool: #1fb09a; --p-env: #cf3f78; } }
+:root { --p-llm: #1f5eff; --p-plan: #d96500; --p-mem: #8b3dff; --p-tool: #00a383; --p-env: #c2105a; }
 :root[data-theme="dark"] { --p-llm: #5b95ea; --p-plan: #c98a2b; --p-mem: #a583e0; --p-tool: #1fb09a; --p-env: #cf3f78; }
 .c-llm { --c: var(--p-llm); } .c-plan { --c: var(--p-plan); } .c-mem { --c: var(--p-mem); } .c-tool { --c: var(--p-tool); } .c-env { --c: var(--p-env); }
 
@@ -66,3 +65,30 @@
 .prose .work ul { margin: 0; }
 .prose a.pg { font-size: 13px; color: var(--muted); white-space: nowrap; }
 .prose .deep-body table { font-size: 14.5px; }
+
+/* 밝고 선명한 테마: 흰 바탕, 선명한 파랑, 부품마다 또렷한 색면 */
+:root:not([data-theme="dark"]) { --bg: #ffffff; --surface: #ffffff; --text: #0f172a; --muted: #4a5568; --line: #d5dff0;
+  --accent: #1f5eff; --accent-soft: #e6eeff; --code-bg: #f0f5ff; --mark: #ffe45c; }
+.post-head { background: #1f5eff; color: #fff; box-shadow: 0 0 0 100vmax #1f5eff; clip-path: inset(0 -100vmax); padding-bottom: 28px; }
+.post-head .post-subtitle, .post-head .post-meta, .post-head .crumbs, .post-head a { color: #fff; }
+.prose h2 { border-bottom: 3px solid var(--accent); padding-bottom: 8px; }
+.prose .timeline { border-left-color: var(--accent); }
+.prose blockquote { color: var(--text); font-weight: 500; border-left-width: 5px; }
+.prose .pic { padding: 20px; border: 0; background: color-mix(in srgb, var(--accent) 6%, var(--bg)); }
+.box, .flow > .st { border-width: 1.5px; }
+.box, .flow > .st, .box .flow > .st { background: var(--surface); }
+.box[class*="c-"] { border-color: var(--c); background: color-mix(in srgb, var(--c) 9%, var(--surface)); }
+.flow > .st[class*="c-"], .box .flow > .st[class*="c-"] { border-color: var(--c); background: color-mix(in srgb, var(--c) 14%, var(--surface)); }
+.flow > .st.hot, .box .flow > .st.hot { background: var(--accent); border-color: var(--accent); color: #fff; }
+.flow > .st.hot small { color: #fff; } .flow > .st.hot code { background: rgba(255,255,255,.2); }
+.pic svg .bx[class*="c-"] { fill: color-mix(in srgb, var(--c) 14%, var(--surface)); }
+.trace > div > i { background: var(--c); color: #fff; }
+.trace > div { background: var(--surface); border-radius: 9px; padding: 7px 10px; }
+.bars .tr > span { background: #8fa3c4; opacity: 1; }
+.bars > div { font-weight: 500; }
+.prose .work { background: #ffe45c; color: #0f172a; }
+.prose .work > .wt { color: #0f172a; font-size: 15px; }
+.prose th { background: var(--accent-soft); }
+:root[data-theme="dark"] .post-head { background: #1b3fa8; box-shadow: 0 0 0 100vmax #1b3fa8; }
+:root[data-theme="dark"] .flow > .st.hot { color: #08211e; } :root[data-theme="dark"] .flow > .st.hot small { color: #08211e; }
+.prose .flow > .st.hot a { color: inherit; text-decoration: underline; }
