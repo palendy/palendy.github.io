@@ -1,0 +1,16 @@
+<details class="concept" id="c-rerank"><summary><span class="qn">Q</span><span class="cq">리랭킹이 뭔가요?</span></summary>
+<div class="concept-b">
+<p class="one">빠르게 추린 후보를 더 꼼꼼한 모델로 다시 줄 세우는 것입니다.</p>
+<p><b class="ch">왜 나왔나</b> 정확한 방법은 느리고, 빠른 방법은 거칩니다. 서류 심사로 100명을 추리고 면접으로 5명을 고르듯, 둘을 이어 붙입니다(해설용 비유).</p>
+<figure class="pic">
+<div class="flow">
+<div class="st"><b>조각 100만 개</b></div>
+<div class="st c-tool"><b>빠른 검색</b>100개로 추리기<br><small>미리 만든 숫자 목록끼리 비교</small></div>
+<div class="st c-env"><b>꼼꼼한 모델</b>질문과 글을 함께 읽고 점수<br><small>크로스 인코더</small></div>
+<div class="st hot"><b>상위 5개</b>LLM에게</div>
+</div>
+<figcaption>개수는 해설용입니다.</figcaption>
+</figure>
+<p><b class="ch">한계</b> 처음 추릴 때 빠진 글은 되살릴 수 없습니다. 그래서 첫 단계는 넉넉히 뽑습니다.</p>
+</div>
+</details>

@@ -1,0 +1,14 @@
+<details class="concept" id="c-hnsw"><summary><span class="qn">Q</span><span class="cq">HNSW가 뭔가요?</span></summary>
+<div class="concept-b">
+<p class="one">수많은 숫자 목록 중 가까운 것을 층층이 뛰어가며 빨리 찾는 지도입니다.</p>
+<p><b class="ch">왜 나왔나</b> 하나하나 비교하면 확실하지만, 조각이 백만 개면 질문마다 백만 번 계산해야 합니다. 2016년 무렵 나온 HNSW는 모두 비교하지 않고도 거의 같은 답을 찾습니다.</p>
+<figure class="pic">
+<div class="flow">
+<div class="st"><b>맨 위층</b>점이 몇 개뿐. 크게 뛰어 근처로<br><small>고속도로</small></div>
+<div class="st"><b>가운데층</b>조금 더 촘촘하게<br><small>큰길</small></div>
+<div class="st hot"><b>맨 아래층</b>모든 점. 가장 가까운 이웃으로<br><small>골목길</small></div>
+</div>
+</figure>
+<p><b class="ch">대가</b> 가끔 진짜 1등을 놓칩니다. 그리고 지도를 메모리에 올려 둬야 해서 공간이 듭니다. 벡터 데이터베이스가 속에서 하는 일이 대개 이런 것입니다.</p>
+</div>
+</details>

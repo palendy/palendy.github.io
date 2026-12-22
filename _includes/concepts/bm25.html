@@ -1,0 +1,17 @@
+<details class="concept" id="c-bm25"><summary><span class="qn">Q</span><span class="cq">BM25가 뭔가요?</span></summary>
+<div class="concept-b">
+<p class="one">질문의 단어가 문서에 얼마나 의미 있게 겹치는지 점수를 매기는 방법입니다.</p>
+<p><b class="ch">왜 나왔나</b> 단순히 겹친 단어 수를 세면 "그리고", "하는" 같은 흔한 말이 많은 긴 문서가 늘 이깁니다. 1990년대 정보 검색 연구가 이 문제를 고친 식이 BM25입니다. 학습이 필요 없고 빨라서 지금도 검색 엔진의 기본입니다.</p>
+<figure class="pic">
+<p class="lab">"출장비 반려 사유"를 찾을 때 단어의 무게 (해설용 숫자)</p>
+<div class="bars">
+<div class="hot"><span>반려</span><span class="tr"><span style="width:88.0%"></span></span><span class="v">큼</span></div>
+<div><span>출장비</span><span class="tr"><span style="width:70.0%"></span></span><span class="v">큼</span></div>
+<div><span>사유</span><span class="tr"><span style="width:45.0%"></span></span><span class="v">보통</span></div>
+<div><span>를, 이, 그</span><span class="tr"><span style="width:4.0%"></span></span><span class="v">거의 0</span></div>
+</div>
+</figure>
+<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=42" target="_blank" rel="noopener"><img src="/assets/img/cs329z/03/slides/p042.jpg" width="1280" height="721" alt="왼쪽은 흔한 단어일수록 무게가 줄어드는 모습, 오른쪽은 같은 단어가 여러 번 나와도 점수가 곧 멈추는 모습입니다" loading="lazy"></a><figcaption>왼쪽은 흔한 단어일수록 무게가 줄어드는 모습, 오른쪽은 같은 단어가 여러 번 나와도 점수가 곧 멈추는 모습입니다 · 3강 슬라이드 p.42</figcaption></figure>
+<p><b class="ch">약점</b> 같은 뜻을 다른 말로 쓰면 못 찾습니다. 그 약점을 메우는 것이 <a class="term" href="#c-embedding">임베딩 검색</a>입니다.</p>
+</div>
+</details>

@@ -1,0 +1,8 @@
+<details class="concept" id="c-ctxretr"><summary><span class="qn">Q</span><span class="cq">Contextual Retrieval이 뭔가요?</span></summary>
+<div class="concept-b">
+<p class="one">조각마다 "이건 어디 이야기"라는 한두 문장을 붙여 찾기 쉽게 만드는 방법입니다.</p>
+<p><b class="ch">왜 나왔나</b> 문서를 자르면 "이 회사", "지난 분기"가 무엇을 가리키는지 사라집니다. 2024년 Anthropic은 문서 전체와 조각을 LLM에게 함께 보여 주고, 조각의 자리를 설명하는 짧은 글(50~100토큰)을 쓰게 했습니다.</p>
+<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture03.pdf#page=28" target="_blank" rel="noopener"><img src="/assets/img/cs329z/03/slides/p028.jpg" width="1280" height="721" alt="파란 말풍선이 실제 부탁하는 글입니다. &quot;이 조각이 문서 어디에 있는지 짧게 설명해 줘. 설명만 써&quot;라고 합니다" loading="lazy"></a><figcaption>파란 말풍선이 실제 부탁하는 글입니다. "이 조각이 문서 어디에 있는지 짧게 설명해 줘. 설명만 써"라고 합니다 · 3강 슬라이드 p.28</figcaption></figure>
+<p><b class="ch">대가</b> 조각마다 LLM을 한 번씩 부릅니다. 준비할 때 한 번만 하면 되고, 문서 부분이 매번 같아서 <a class="term" href="#c-kvcache">캐시</a>로 비용을 줄일 수 있습니다.</p>
+</div>
+</details>

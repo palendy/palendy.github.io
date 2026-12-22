@@ -110,3 +110,5 @@
 body:has(.concept-dlg[open]) { overflow: hidden; }
 @media (max-width: 640px) { .concept-dlg { padding: 0 16px 16px; } }
 .prose .slide-fig figcaption { text-align: left; }
+.prose .flow > .st.hot a.term { background: rgba(255, 255, 255, .22); border-bottom-color: currentColor; text-decoration: none; }
+.prose .flow > .st.hot a.term::after { background: #fff; color: #1f5eff; }
