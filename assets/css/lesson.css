@@ -52,7 +52,7 @@
 
 /* 막대 */
 .bars { display: grid; gap: 9px; }
-.bars > div { display: grid; grid-template-columns: minmax(84px, 27%) minmax(0, 1fr) 50px; gap: 10px; align-items: center; font-size: 14.5px; line-height: 1.4; }
+.bars > div { display: grid; grid-template-columns: minmax(84px, 27%) minmax(0, 1fr) minmax(50px, auto); gap: 10px; align-items: center; font-size: 14.5px; line-height: 1.4; }
 .bars .tr { height: 16px; border-left: 1.5px solid var(--line); }
 .bars .tr > span { display: block; height: 100%; background: var(--muted); opacity: .55; border-radius: 0 4px 4px 0; }
 .bars .hot .tr > span { background: var(--accent); opacity: 1; }
@@ -112,3 +112,6 @@ body:has(.concept-dlg[open]) { overflow: hidden; }
 .prose .slide-fig figcaption { text-align: left; }
 .prose .flow > .st.hot a.term { background: rgba(255, 255, 255, .22); border-bottom-color: currentColor; text-decoration: none; }
 .prose .flow > .st.hot a.term::after { background: #fff; color: #1f5eff; }
+
+/* 막대 끝 숫자(36,884처럼 긴 것)가 줄바꿈되지 않게 */
+.bars .v { white-space: nowrap; }
