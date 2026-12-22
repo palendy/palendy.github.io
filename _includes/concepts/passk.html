@@ -1,0 +1,15 @@
+<details class="concept" id="c-passk"><summary><span class="qn">Q</span><span class="cq">pass@k와 pass^k는 어떻게 다른가요?</span></summary>
+<div class="concept-b">
+<p class="one">pass@k는 k번 중 한 번이라도, pass^k는 k번 모두 성공할 확률입니다.</p>
+<p><b class="ch">왜 나왔나</b> 코드 문제는 여러 번 풀어 맞는 것 하나를 고르면 되니 pass@k로 충분했습니다. 하지만 상담원은 손님마다 한 번에 잘해야 합니다. 2024년 τ-bench가 "매번 되는가"를 재려고 pass^k를 내놓았습니다.</p>
+<p><b class="ch">숫자로 보면</b> 한 번 성공률이 80%인 에이전트를 다섯 번 시켰습니다. 매번 서로 영향을 주지 않는다고 본 해설용 계산입니다.</p>
+<figure class="pic">
+<div class="bars">
+<div><span>한 번</span><span class="tr"><span style="width:80.0%"></span></span><span class="v">80%</span></div>
+<div><span>다섯 번 중 한 번이라도 (pass@5)</span><span class="tr"><span style="width:100.0%"></span></span><span class="v">99.97%</span></div>
+<div class="hot"><span>다섯 번 모두 (pass^5)</span><span class="tr"><span style="width:32.8%"></span></span><span class="v">33%</span></div>
+</div>
+</figure>
+<p><b class="ch">읽는 법</b> 두 숫자의 사이가 멀수록 들쭉날쭉한 에이전트입니다.</p>
+</div>
+</details>
