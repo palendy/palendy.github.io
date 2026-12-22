@@ -15,7 +15,7 @@ layout: default
       <span>{{ page.author | default: site.author.name }}</span>
       <time datetime="{{ page.date | date_to_xmlschema }}">{{ page.date | date: "%Y년 %-m월 %-d일" }}</time>
       {% if page.last_modified_at %}<span>수정 {{ page.last_modified_at | date: "%Y.%m.%d" }}</span>{% endif %}
-      <span>읽는 데 약 {{ chars | divided_by: 500 | plus: 1 }}분</span>
+      <span>읽는 데 약 {% if page.read_min %}{{ page.read_min }}{% else %}{{ chars | divided_by: 500 | plus: 1 }}{% endif %}분</span>
       {% if page.translation %}<a href="{{ page.translation | relative_url }}">Read in English →</a>{% endif %}
     </div>
     {% if page.tags.size > 0 %}

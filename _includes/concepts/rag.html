@@ -1,0 +1,11 @@
+<details class="concept" id="c-rag"><summary><span class="qn">Q</span><span class="cq">RAG(검색 증강 생성)가 뭔가요?</span></summary>
+<div class="concept-b">
+<p class="one">질문과 관련된 문서를 찾아 프롬프트에 붙인 다음 답하게 하는 방법입니다.</p>
+<p><b class="ch">왜 나왔나</b> LLM은 학습이 끝난 뒤의 일이나 회사 안의 문서를 모릅니다. 그때마다 다시 학습시킬 수도 없습니다. 그래서 <b>외우게 하지 말고 찾아보게</b> 합니다. 이름은 2020년 Lewis 등의 논문에서 왔습니다.</p>
+<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture01.pdf#page=57" target="_blank" rel="noopener"><img src="/assets/img/cs329z/01/slides/p057.jpg" width="1280" height="721" alt="찾기(Retrieve), 붙이기(Augment), 답하기(Generate) 세 단계입니다" loading="lazy"></a><figcaption>찾기(Retrieve), 붙이기(Augment), 답하기(Generate) 세 단계입니다 · 1강 슬라이드 p.57</figcaption></figure>
+<p><b class="ch">예</b></p>
+<figure class="pic"><div class="trace"><div><i>질문</i><span>출장비 반려되면 언제까지 다시 내야 해?</span></div><div class="c-tool"><i>찾기</i><span>여비 규정 제12조 "반려일부터 14일 안에 재신청"</span></div><div class="c-mem"><i>붙이기</i><span>"다음 자료만 근거로 답하라: 여비 규정 제12조 …"</span></div><div class="c-llm"><i>답</i><span>14일 안에 다시 신청하시면 됩니다. (여비 규정 제12조)</span></div></div><figcaption>해설용 예시</figcaption></figure>
+<p><b class="ch">헷갈리기 쉬운 점</b> 틀린 문서를 찾으면 틀린 답이 나옵니다. RAG가 잘 안 될 때는 LLM보다 <b>찾기 단계</b>를 먼저 의심하세요.</p>
+<div class="work"><p class="wt">사내 에이전트라면</p><p>문서마다 볼 수 있는 사람이 다르다면, 찾기 단계에서 그 사용자가 볼 수 있는 문서만 걸러야 합니다. 찾은 뒤에 "말하지 마"라고 시키는 것으로는 부족합니다.</p></div>
+</div>
+</details>

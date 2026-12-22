@@ -1,0 +1,10 @@
+<details class="concept" id="c-reflexion"><summary><span class="qn">Q</span><span class="cq">Reflexion이 뭔가요?</span></summary>
+<div class="concept-b">
+<p class="one">실패한 이유를 글로 정리해 두고, 다음 시도 때 그 글을 다시 읽게 하는 방법입니다.</p>
+<figure class="pic"><div class="flow"><div class="st c-tool"><b>시도</b>1번 화구에서 팬을 집으려 함</div><div class="st c-env"><b>평가</b>실패</div><div class="st c-plan"><b>반성문</b>"팬은 1번 화구에 없었다"</div><div class="st c-mem"><b>저장</b>다음 시도에 넣기</div><div class="st c-tool"><b>재시도</b>2번 화구에서 성공</div></div><figcaption>강의의 예시(<a href="https://web.stanford.edu/class/cs329z/slides/lecture01.pdf#page=39">p.39</a>)를 줄였습니다.</figcaption></figure>
+<p><b class="ch">왜 나왔나</b> <a class="term" href="#c-react">ReAct</a>는 한 번의 시도 안에서는 계획을 고치지만, 다음에 같은 일을 하면 같은 실수를 반복합니다. 그렇다고 실패할 때마다 모델을 다시 학습시키기는 비쌉니다. Reflexion은 모델을 그대로 두고 <b>글로 된 교훈</b>만 남깁니다.</p>
+<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture01.pdf#page=40" target="_blank" rel="noopener"><img src="/assets/img/cs329z/01/slides/p040.jpg" width="1280" height="721" alt="왼쪽 그래프의 회색 점선이 ReAct만 쓴 경우로 0.75 근처에서 멈춥니다. 파랑과 초록은 반성을 붙인 경우로 계속 올라갑니다" loading="lazy"></a><figcaption>왼쪽 그래프의 회색 점선이 ReAct만 쓴 경우로 0.75 근처에서 멈춥니다. 파랑과 초록은 반성을 붙인 경우로 계속 올라갑니다 · 1강 슬라이드 p.40</figcaption></figure>
+<p><b class="ch">조건</b> 실패했다는 것을 <b>알려 주는 신호</b>가 있어야 합니다. 테스트 통과 여부처럼 분명한 신호가 있을 때 잘 통하고, 채점이 틀리면 엉뚱한 교훈을 외웁니다.</p>
+<div class="work"><p class="wt">사내 에이전트라면</p><p>사용자가 "틀렸어요"를 누른 건을 모아 교훈을 한 줄씩 적어 두는 것부터 시작할 수 있습니다. 단, 저장하기 전에 사람이 한 번 확인하는 편이 안전합니다.</p></div>
+</div>
+</details>

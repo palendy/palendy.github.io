@@ -1,0 +1,10 @@
+<details class="concept" id="c-llm"><summary><span class="qn">Q</span><span class="cq">LLM(대규모 언어 모델)이 뭔가요?</span></summary>
+<div class="concept-b">
+<p class="one">앞의 글을 보고 다음에 올 말을 하나씩 이어 쓰는 모델입니다.</p>
+<p><b class="ch">어떻게</b> LLM은 글을 <b>토큰</b>(단어나 단어 조각)으로 쪼개 읽고, 다음에 올 토큰마다 확률을 매깁니다. 그중 하나를 골라 붙이고, 늘어난 글을 다시 읽어 또 다음을 고릅니다.</p>
+<figure class="pic"><p class="lab">"출장비를 다시 ___" 다음에 올 말 (해설용 숫자)</p><div class="bars"><div class="hot"><span>신청</span><span class="tr"><span style="width:62%"></span></span><span class="v">62%</span></div><div><span>확인</span><span class="tr"><span style="width:21%"></span></span><span class="v">21%</span></div><div><span>계산</span><span class="tr"><span style="width:9%"></span></span><span class="v">9%</span></div></div></figure>
+<p><b class="ch">어디서 배웠나</b> 엄청난 양의 글로 "다음 말 맞히기"를 연습합니다. 이것이 사전학습입니다. 그 뒤 지시를 잘 따르도록 다시 다듬습니다.</p>
+<p><b class="ch">헷갈리기 쉬운 점</b> LLM은 사실을 찾아보는 검색기가 아닙니다. <b>그럴듯한 다음 말</b>을 고를 뿐이라, 모르는 것도 자신 있게 씁니다. 이것이 <a class="term" href="#c-hallucination">환각</a>입니다. 또 요청이 끝나면 아무것도 기억하지 못합니다. 이전 대화를 기억하는 것처럼 보이는 건, 앱이 지난 대화를 매번 다시 넣어 주기 때문입니다.</p>
+<div class="work"><p class="wt">사내 에이전트라면</p><p>회사 규정이나 오늘의 정산 상태는 LLM이 알 수 없습니다. 답에 필요한 사실은 매번 우리가 넣어 줘야 합니다. LLM의 속은 2강에서 다룹니다.</p></div>
+</div>
+</details>

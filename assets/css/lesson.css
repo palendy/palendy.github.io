@@ -82,7 +82,7 @@
 .flow > .st.hot, .box .flow > .st.hot { background: var(--accent); border-color: var(--accent); color: #fff; }
 .flow > .st.hot small { color: #fff; } .flow > .st.hot code { background: rgba(255,255,255,.2); }
 .pic svg .bx[class*="c-"] { fill: color-mix(in srgb, var(--c) 14%, var(--surface)); }
-.trace > div > i { background: var(--c); color: #fff; }
+.trace > div > i { background: var(--c, var(--muted)); color: #fff; }
 .trace > div { background: var(--surface); border-radius: 9px; padding: 7px 10px; }
 .bars .tr > span { background: #8fa3c4; opacity: 1; }
 .bars > div { font-weight: 500; }
@@ -92,3 +92,27 @@
 :root[data-theme="dark"] .post-head { background: #1b3fa8; box-shadow: 0 0 0 100vmax #1b3fa8; }
 :root[data-theme="dark"] .flow > .st.hot { color: #08211e; } :root[data-theme="dark"] .flow > .st.hot small { color: #08211e; }
 .prose .flow > .st.hot a { color: inherit; text-decoration: underline; }
+
+/* 눌러서 여는 용어 설명 */
+.prose a.term { color: inherit; font-weight: 700; text-decoration: none; border-bottom: 2px solid var(--accent); background: var(--accent-soft); padding: 0 2px; border-radius: 3px 3px 0 0; }
+.prose a.term::after { content: "?"; display: inline-block; width: 15px; height: 15px; margin-left: 3px; border-radius: 50%; background: var(--accent); color: var(--bg); font-size: 11px; line-height: 15px; text-align: center; vertical-align: 2px; font-weight: 800; }
+.prose a.term:hover { background: var(--accent); color: var(--bg); }
+.prose .concept { border: 1.5px solid var(--line); border-radius: 12px; margin: 10px 0; padding: 0 16px; }
+.prose .concept > summary { cursor: pointer; padding: 12px 0; font-weight: 700; list-style: none; line-height: 1.6; }
+.prose .concept > summary::-webkit-details-marker { display: none; }
+.prose .concept .qn { font-family: var(--mono); color: var(--accent); margin-right: 8px; }
+.prose .concept[open] > summary { border-bottom: 1px dashed var(--line); margin-bottom: 14px; }
+.prose .concept-b { font-size: 16px; line-height: 1.75; }
+.prose .concept-b > p { margin: 0 0 14px; }
+.prose .concept-b .one { font-size: 17px; font-weight: 700; padding: 10px 14px; border-radius: 10px; background: var(--accent-soft); }
+.prose .ch { display: block; color: var(--accent); font-size: 15px; }
+.concept-dlg { width: min(720px, calc(100vw - 24px)); max-height: 88vh; max-height: 88dvh; padding: 0 22px 20px; border: 0; border-radius: 16px; background: var(--bg); color: var(--text); overflow-y: auto; overscroll-behavior: contain; }
+.concept-dlg::backdrop { background: rgba(10, 20, 50, .55); }
+.cd-bar { position: sticky; top: 0; z-index: 1; display: flex; gap: 8px; padding: 12px 0; background: var(--bg); }
+.cd-bar button { font: inherit; font-size: 14px; font-weight: 700; min-height: 40px; padding: 0 14px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--bg); color: var(--text); cursor: pointer; }
+.cd-bar .cd-close { margin-left: auto; background: var(--accent); border-color: var(--accent); color: var(--bg); }
+.cd-body { outline: none; }
+.prose .cd-title { font-size: 23px; font-weight: 800; line-height: 1.4; letter-spacing: -.02em; margin: 4px 0 12px; }
+body:has(.concept-dlg[open]) { overflow: hidden; }
+@media (max-width: 640px) { .concept-dlg { padding: 0 16px 16px; } }
+.prose .slide-fig figcaption { text-align: left; }

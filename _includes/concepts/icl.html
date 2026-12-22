@@ -1,0 +1,11 @@
+<details class="concept" id="c-icl"><summary><span class="qn">Q</span><span class="cq">in-context learning이 뭔가요?</span></summary>
+<div class="concept-b">
+<p class="one">모델을 다시 학습시키지 않고, 프롬프트에 예시를 넣어 새 일을 시키는 방법입니다.</p>
+<p><b class="ch">왜 나왔나</b> 예전에는 번역기, 스팸 분류기, 요약기를 일마다 따로 학습시켰습니다. 새 일을 시키려면 정답 데이터를 모으고 모델을 다시 학습시켜야 했습니다. 2020년 GPT-3는 <b>글로 시키고 예시 몇 개만 보여 줘도</b> 따라 한다는 것을 보여 줬습니다.</p>
+<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture01.pdf#page=23" target="_blank" rel="noopener"><img src="/assets/img/cs329z/01/slides/p023.jpg" width="1280" height="721" alt="오른쪽이 GPT-3의 예시입니다. 1줄은 시킬 일(영어를 프랑스어로), 2~4줄은 예시 세 개, 5줄은 빈칸입니다. 모델은 앞의 규칙을 눈치채고 cheese의 프랑스어를 이어 씁니다. 왼쪽은 LLM의 뼈대인 트랜스포머 구조로, 2강에서 배웁니다" loading="lazy"></a><figcaption>오른쪽이 GPT-3의 예시입니다. 1줄은 시킬 일(영어를 프랑스어로), 2~4줄은 예시 세 개, 5줄은 빈칸입니다. 모델은 앞의 규칙을 눈치채고 cheese의 프랑스어를 이어 씁니다. 왼쪽은 LLM의 뼈대인 트랜스포머 구조로, 2강에서 배웁니다 · 1강 슬라이드 p.23</figcaption></figure>
+<p><b class="ch">예시 개수로 부르는 이름</b></p>
+<figure class="pic"><div class="cols three"><div class="box"><span class="bt">zero-shot</span>예시 없이 지시만<br><small>"문의를 분류해 줘"</small></div><div class="box"><span class="bt">one-shot</span>예시 하나<br><small>"환불해 주세요 → 환불"</small></div><div class="box c-llm"><span class="bt">few-shot</span>예시 몇 개<br><small>"환불해 주세요 → 환불<br>언제 와요? → 배송<br>비밀번호를 잊었어요 → 계정"</small></div></div><figcaption>해설용 예시</figcaption></figure>
+<p><b class="ch">"배운다"는 말의 함정</b> 이름은 learning이지만 모델 속 숫자(가중치)는 <b>하나도 바뀌지 않습니다.</b> 그 요청이 끝나면 예시도 잊습니다. 그래서 매번 예시를 다시 넣어야 합니다. 모델 자체를 바꾸는 것은 <a class="term" href="#c-finetune">파인튜닝</a>입니다.</p>
+<div class="work"><p class="wt">사내 에이전트라면</p><p>원하는 답의 형식을 길게 설명하기보다 <b>잘 된 예시 2~3개</b>를 넣어 보세요. 예시가 한쪽으로 치우치면 답도 그쪽으로 쏠리니, 종류가 다른 예시를 섞는 편이 좋습니다.</p></div>
+</div>
+</details>

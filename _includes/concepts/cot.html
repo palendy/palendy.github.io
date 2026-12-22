@@ -1,0 +1,12 @@
+<details class="concept" id="c-cot"><summary><span class="qn">Q</span><span class="cq">Chain-of-Thought(CoT)가 뭔가요?</span></summary>
+<div class="concept-b">
+<p class="one">답을 바로 내지 않고, 풀이 과정을 먼저 글로 쓰게 하는 방법입니다.</p>
+<p><b class="ch">왜 나왔나</b> LLM은 말은 잘하는데 여러 단계를 거치는 계산이나 추리에 약했습니다. 2022년 Wei 등의 연구는 예시에 <b>답만 말고 풀이까지</b> 써 주면 모델도 풀이를 쓰며 답하고, 더 잘 맞힌다는 것을 보여 줬습니다.</p>
+<figure class="pic"><p class="lab">문제: 사과가 23개 있었다. 20개를 점심에 쓰고 6개를 더 샀다. 지금 몇 개?</p><div class="cols"><div class="box"><span class="bt">바로 답하기</span><div class="flow"><div class="st">문제</div><div class="st bad">답<br><small>중간 계산 없이 한 번에 찍어야 함</small></div></div></div><div class="box c-plan"><span class="bt">CoT</span><div class="flow"><div class="st">문제</div><div class="st c-plan">23 − 20 = 3개 남음</div><div class="st c-plan">3 + 6 = 9</div><div class="st">답: 9개</div></div></div></div></figure>
+<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture01.pdf#page=24" target="_blank" rel="noopener"><img src="/assets/img/cs329z/01/slides/p024.jpg" width="1280" height="721" alt="왼쪽 아래 초록 상자가 CoT로 쓴 답입니다. 가운데 WebGPT와 오른쪽 MRKL은 도구를 쓰는 능력의 시작입니다" loading="lazy"></a><figcaption>왼쪽 아래 초록 상자가 CoT로 쓴 답입니다. 가운데 WebGPT와 오른쪽 MRKL은 도구를 쓰는 능력의 시작입니다 · 1강 슬라이드 p.24</figcaption></figure>
+<p><b class="ch">왜 효과가 있나</b> <a class="term" href="#c-llm">LLM</a>은 앞에 쓴 글을 보고 다음 말을 고릅니다. "3개 남음"이라고 써 두면, 다음 계산은 그 글을 보고 할 수 있습니다. 종이에 적으며 푸는 것과 같습니다.</p>
+<p><b class="ch">쓰는 법</b> 풀이가 담긴 예시를 넣거나, "단계별로 생각해 보자"처럼 지시합니다. 요즘 나오는 추론 모델은 시키지 않아도 답하기 전에 이런 과정을 거칩니다.</p>
+<p><b class="ch">한계</b> ① 바깥 사실을 확인하지 않아 <b>첫 단계가 틀리면 그럴듯하게 틀립니다</b>(<a class="term" href="#c-hallucination">환각</a>). 그래서 행동을 붙인 <a class="term" href="#c-react">ReAct</a>가 나왔습니다. ② 글이 길어져 비용과 시간이 늘어납니다. ③ 적힌 풀이가 모델이 답을 고른 진짜 이유와 다를 수 있다는 연구도 있습니다(Turpin et al., 2023).</p>
+<div class="work"><p class="wt">사내 에이전트라면</p><p>"문의 3개 중 어느 부서로 보낼까?"처럼 여러 조건을 따지는 판단에 붙여 보세요. 단순 조회에는 필요 없습니다.</p></div>
+</div>
+</details>
