@@ -1,0 +1,17 @@
+<details class="concept" id="c-grpo"><summary><span class="qn">Q</span><span class="cq">PPO와 GRPO는 무엇이 다른가요?</span></summary>
+<div class="concept-b">
+<p class="one">둘 다 강화학습 방법입니다. GRPO는 같은 문제의 답끼리 비교해, 모델 하나를 덜 씁니다.</p>
+<p><b class="ch">왜 비교가 필요한가</b> 어려운 문제에서 50점은 잘한 것이고, 쉬운 문제에서 50점은 못한 것입니다. "기대보다 잘했나"를 알아야 합니다. PPO는 기대 점수를 짐작하는 모델을 <b>따로 훈련</b>합니다. GRPO는 그냥 <b>여러 번 풀어 평균</b>을 냅니다.</p>
+<figure class="pic">
+<div class="trace">
+<div class="c-tool"><i>답 1</i><span>1점 · 평균 0.25보다 <b>높음</b> → 더 자주</span></div>
+<div class="c-env"><i>답 2</i><span>0점 · 평균보다 낮음 → 덜</span></div>
+<div class="c-env"><i>답 3</i><span>0점 → 덜</span></div>
+<div class="c-env"><i>답 4</i><span>0점 → 덜</span></div>
+</div>
+<figcaption>해설용 예시. 넷 중 하나만 맞았다면, 그 하나가 큰 칭찬을 받습니다.</figcaption>
+</figure>
+<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture09.pdf#page=84" target="_blank" rel="noopener"><img src="/assets/img/cs329z/09/slides/p084.jpg" width="1280" height="720" alt="비교용으로 본 PPO입니다. 노란 두 모델을 함께 훈련하고, 글자마다 값을 계산합니다. 본문의 GRPO 그림과 견주면 노란 상자가 하나 줄었습니다" loading="lazy"></a><figcaption>비교용으로 본 PPO입니다. 노란 두 모델을 함께 훈련하고, 글자마다 값을 계산합니다. 본문의 GRPO 그림과 견주면 노란 상자가 하나 줄었습니다 · 9강 슬라이드 p.84</figcaption></figure>
+<p><b class="ch">원래 답에서 너무 멀어지지 않게</b> 두 방법 모두 처음 모델과 너무 달라지면 벌점을 줍니다(KL이라고 적힌 화살표). 점수만 좇다 말투가 망가지는 것을 막습니다.</p>
+</div>
+</details>
