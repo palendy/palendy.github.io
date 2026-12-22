@@ -123,7 +123,8 @@ body:has(.concept-dlg[open]) { overflow: hidden; }
 .fx-i i { position: absolute; transform: translate(-50%, -50%); width: 24px; height: 24px; border-radius: 50%; background: #e11d48; color: #fff; font: 800 14px/21px var(--sans, sans-serif); text-align: center; border: 1.5px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.35); }
 .prose .fx figcaption { margin: 0; padding: 16px 18px 12px; font-size: 16px; line-height: 1.7; color: var(--text); }
 .prose .fx figcaption p { margin: 0; }
-.prose .fx .fx-o { font-weight: 700; font-size: 16.5px; }
+.prose .fx .fx-o { font-weight: 600; font-size: 17px; line-height: 1.6; }
+.prose .fx figcaption .fx-q { margin-top: 8px; }
 .prose .fx .fx-s { list-style: none; counter-reset: fx; margin: 12px 0 0; padding: 0; }
 .prose .fx .fx-s li { counter-increment: fx; position: relative; padding: 0 0 0 34px; margin: 0 0 10px; }
 .prose .fx .fx-s li::before { content: counter(fx); position: absolute; left: 0; top: 2px; width: 24px; height: 24px; border-radius: 50%; background: #e11d48; color: #fff; font: 800 14px/24px var(--sans, sans-serif); text-align: center; }
@@ -147,3 +148,17 @@ a.fx-i::after { content: "크게 보기"; position: absolute; right: 8px; bottom
 .fig-pan .fx-i { position: relative; min-width: 920px; }
 .fig-pan img { display: block; width: 100%; height: auto; }
 .fig-close { display: block; margin: 6px 8px 6px auto; padding: 6px 14px; border: 0; border-radius: 99px; background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: 14px; cursor: pointer; }
+
+/* 그림 위: 하려는 말과 먼저 알 것 */
+.prose .fx .fx-h { padding: 14px 18px 14px; font-size: 16px; line-height: 1.7; border-bottom: 1.5px solid var(--line); }
+.prose .fx .fx-h p { margin: 0; }
+.fx-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0 0; }
+.fx-two > div { border: 1.5px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 14.5px; line-height: 1.5; }
+.fx-two small { display: block; margin: 8px 0 4px; font-size: 13px; color: var(--muted); }
+.prose .fx .fx-two p { margin: 0 0 4px; padding: 4px 8px; border-radius: 7px; }
+.fx-two .ex { background: #fff3c4; }
+.fx-two .qq { background: #cfe3b4; }
+.fx-two .aa { background: #dcfce7; font-weight: 800; }
+.fx-two .bad { background: #ffe0e4; }
+.prose .fx .fx-h .fx-n { margin-top: 8px; font-size: 13.5px; color: var(--muted); }
+@media (max-width: 560px) { .prose .fx .fx-h { padding: 12px 14px; } .fx-two { gap: 6px; } .fx-two > div { padding: 8px; font-size: 13.5px; } }
