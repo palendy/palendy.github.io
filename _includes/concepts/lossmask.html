@@ -1,0 +1,15 @@
+<details class="concept" id="c-lossmask"><summary><span class="qn">Q</span><span class="cq">로스 마스크가 뭔가요?</span></summary>
+<div class="concept-b">
+<p class="one">훈련할 때 "이 부분은 따라 쓰지 않아도 된다"고 가려 두는 표시입니다.</p>
+<p><b class="ch">왜 필요한가</b> 모델 훈련은 다음 글자를 맞히는 연습입니다. 기록 전체를 맞히게 하면 사용자의 질문과 도구의 결과까지 <b>흉내 내게</b> 됩니다.</p>
+<figure class="pic">
+<div class="trace">
+<div class="c-env"><i>가림</i><span>문제: 로그인이 안 돼요</span></div>
+<div class="c-tool"><i>배움</i><span><code>grep login src/</code> 를 실행하자</span></div>
+<div class="c-env"><i>가림</i><span>결과: auth.py 12줄</span></div>
+<div class="c-tool"><i>배움</i><span>12줄을 고치자</span></div>
+</div>
+<figcaption>해설용 예시. 가린 줄도 <b>읽기는</b> 합니다. 맞히는 점수에 넣지 않을 뿐입니다.</figcaption>
+</figure>
+</div>
+</details>
