@@ -1,11 +1,11 @@
 <details class="concept" id="c-hallucination"><summary><span class="qn">Q</span><span class="cq">환각이 뭔가요?</span></summary>
 <div class="concept-b">
 <p class="one">LLM이 사실이 아닌 말을 사실처럼 지어내는 것입니다.</p>
+<p><b class="ch">어디서 왔나</b> LLM 이전에도 번역이나 요약 모델이 원문에 없는 말을 만드는 일을 환각이라고 불렀습니다. ChatGPT(2022) 이후 많은 사람이 LLM에게 사실을 묻기 시작하면서 누구나 겪는 문제가 됐습니다.</p>
 <p><b class="ch">왜 생기나</b> <a class="term" href="#c-llm">LLM</a>은 "맞는 말"이 아니라 "이어질 법한 말"을 고르도록 배웠습니다. 모르는 것을 물어도 형식이 그럴듯한 답을 만듭니다. 말투는 똑같이 자신 있어서 사람이 구분하기 어렵습니다.</p>
 <p><b class="ch">강의에 나온 두 가지</b></p>
 <figure class="pic"><div class="cols"><div class="box c-env"><span class="bt">사실을 지어냄</span>생각만 하는 CoT는 실패의 <b>56%</b>가 환각이었습니다.</div><div class="box c-env"><span class="bt">없는 도구를 지어냄</span>API가 많아지면 없는 함수 이름이나 값을 만들어 부릅니다. Gorilla가 이 문제를 다뤘습니다.</div></div></figure>
 <figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture01.pdf#page=37" target="_blank" rel="noopener"><img src="/assets/img/cs329z/01/slides/p037.jpg" width="1280" height="721" alt="아래 표의 Hallucination 줄을 보세요. 실패 원인 중 ReAct 0%, CoT 56%입니다" loading="lazy"></a><figcaption>아래 표의 Hallucination 줄을 보세요. 실패 원인 중 ReAct 0%, CoT 56%입니다 · 1강 슬라이드 p.37</figcaption></figure>
 <p><b class="ch">줄이는 법</b> 근거를 찾아 넣기(<a class="term" href="#c-rag">RAG</a>), 도구로 확인하기(<a class="term" href="#c-react">ReAct</a>), "자료에 없으면 모른다고 답하라"고 지시하기, 출처를 함께 쓰게 하기. 줄어들 뿐 없어지지는 않습니다.</p>
-<div class="work"><p class="wt">사내 에이전트라면</p><p>답마다 근거 문서 링크를 붙이게 하면, 사용자가 직접 확인할 수 있고 지어낸 답도 빨리 드러납니다.</p></div>
 </div>
 </details>

@@ -1,6 +1,7 @@
 <details class="concept" id="c-toolcall"><summary><span class="qn">Q</span><span class="cq">도구 호출(함수 호출)은 어떻게 되나요?</span></summary>
 <div class="concept-b">
 <p class="one">LLM이 "이 도구를 이 값으로 불러 줘"라고 정해진 형식으로 쓰고, 우리 코드가 그대로 실행하는 것입니다.</p>
+<p><b class="ch">어디서 왔나</b> ReAct(2022) 때는 LLM이 쓴 글에서 도구 이름과 값을 직접 잘라 내야 해서, 형식이 조금만 어긋나도 멈췄습니다. 2023년 6월 OpenAI가 정해진 형식으로 도구를 부르는 기능을 API에 넣었고, 이후 다른 회사들도 비슷한 기능을 내놓았습니다.</p>
 <p><b class="ch">① 도구 설명을 미리 준다</b> 이름, 하는 일, 받을 값을 적어 둡니다. 이 형식을 <b>스키마</b>라고 합니다.</p>
 <pre><code>{ "name": "get_expense",
   "description": "출장비 정산 상태를 조회한다",
@@ -11,6 +12,5 @@
 <p><b class="ch">③ 우리 코드가 검사하고 실행한다</b> 결과를 기록에 붙여 다시 LLM에게 보여 줍니다.</p>
 <figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture01.pdf#page=58" target="_blank" rel="noopener"><img src="/assets/img/cs329z/01/slides/p058.jpg" width="1280" height="721" alt="고르기 → 값 채우기 → 검사 → 실행. 아래 줄은 test.py를 읽는 예시입니다" loading="lazy"></a><figcaption>고르기 → 값 채우기 → 검사 → 실행. 아래 줄은 test.py를 읽는 예시입니다 · 1강 슬라이드 p.58</figcaption></figure>
 <p><b class="ch">제약 디코딩이란</b> LLM이 다음 말을 고를 때, <b>형식에 어긋나는 후보를 아예 못 고르게</b> 막는 기법입니다. 숫자가 와야 할 자리라면 숫자만 남기는 식입니다. 형식은 지켜 주지만, 값이 맞는지까지 보장하지는 않습니다.</p>
-<div class="work"><p class="wt">사내 에이전트라면</p><p>형식이 맞는 것과 해도 되는 일인 것은 다릅니다. 검사 단계에서 권한과 금액 한도까지 함께 확인하세요.</p></div>
 </div>
 </details>

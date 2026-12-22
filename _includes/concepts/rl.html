@@ -1,10 +1,10 @@
 <details class="concept" id="c-rl"><summary><span class="qn">Q</span><span class="cq">강화학습이 뭔가요?</span></summary>
 <div class="concept-b">
 <p class="one">행동해 보고 받은 점수로, 점수가 높아지는 행동을 익히는 학습 방법입니다.</p>
+<p><b class="ch">어디서 왔나</b> 정답을 일일이 알려 주기 어려운 일이 있습니다. 바둑의 좋은 수를 모두 적어 줄 수는 없지만, 이겼는지는 알려 줄 수 있습니다. 이 생각을 정리한 교과서가 Sutton과 Barto(1998)이고, 2015년 DQN이 신경망과 결합해 Atari 게임을 익혔습니다.</p>
 <figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture01.pdf#page=22" target="_blank" rel="noopener"><img src="/assets/img/cs329z/01/slides/p022.jpg" width="1280" height="721" alt="왼쪽 위 그림이 핵심입니다. 에이전트가 행동(action)하면 환경이 다음 상태(state)와 점수(reward)를 돌려줍니다. 오른쪽은 게임 화면을 보고 버튼을 고르는 신경망 DQN입니다" loading="lazy"></a><figcaption>왼쪽 위 그림이 핵심입니다. 에이전트가 행동(action)하면 환경이 다음 상태(state)와 점수(reward)를 돌려줍니다. 오른쪽은 게임 화면을 보고 버튼을 고르는 신경망 DQN입니다 · 1강 슬라이드 p.22</figcaption></figure>
 <p><b class="ch">쉽게 말하면</b> 강아지에게 "앉아"를 가르치는 것과 비슷합니다(해설용 비유). 정답을 설명하지 않고, 잘했을 때 간식을 줍니다. 수없이 해 보면서 간식이 나오는 행동을 찾습니다.</p>
 <p><b class="ch">용어 세 개</b> <b>상태</b>는 지금 보이는 것, <b>보상</b>은 점수, <b>정책</b>은 "이럴 땐 이렇게 한다"는 행동 규칙입니다. LLM 에이전트에서는 이 정책 자리에 LLM이 들어갑니다.</p>
 <p><b class="ch">에이전트 학습이 어려운 이유</b> ① 50단계를 하고 마지막에 점수 하나만 받으면 어느 단계가 잘못인지 모릅니다(드문 보상). ② 일이 깁니다. ③ 한 번 해 보는 데 시간과 돈이 듭니다. 5절의 "학습" 난제가 이것입니다.</p>
-<div class="work"><p class="wt">사내 에이전트라면</p><p>사내 에이전트를 만들 때 직접 강화학습을 할 일은 드뭅니다. 다만 요즘 LLM이 이런 방식으로도 훈련된다는 것을 알면, 채점 기준의 빈틈을 파고드는 <a class="term" href="#c-rewardhack">보상 해킹</a>이 왜 생기는지 이해됩니다. 9강에서 자세히 다룹니다.</p></div>
 </div>
 </details>

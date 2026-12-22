@@ -1,9 +1,9 @@
 <details class="concept" id="c-finetune"><summary><span class="qn">Q</span><span class="cq">파인튜닝은 무엇이 다른가요?</span></summary>
 <div class="concept-b">
 <p class="one">이미 학습된 모델에 우리 데이터를 더 가르쳐, 모델 자체를 바꾸는 것입니다.</p>
+<p><b class="ch">어디서 왔나</b> 예전에는 번역이면 번역, 분류면 분류, 일마다 모델을 처음부터 가르쳤습니다. 2018년 BERT 무렵부터 많은 글로 한 번 배운 모델을 일에 맞게 조금만 더 가르치는 방식이 자리 잡았습니다. 2020년 GPT-3는 그마저 없이 예시만으로 되는 일이 많다는 것을 보였습니다.</p>
 <figure class="pic"><div class="cols"><div class="box c-llm"><span class="bt">in-context learning</span>시험장에 <b>참고 자료</b>를 들고 들어가기<br><small>바로 가능 · 모델은 그대로 · 매번 넣어야 함</small></div><div class="box c-mem"><span class="bt">파인튜닝</span>시험 전에 <b>따로 공부</b>시키기<br><small>데이터와 학습 비용 필요 · 모델이 바뀜 · 매번 안 넣어도 됨</small></div></div><figcaption>해설용 비유</figcaption></figure>
 <p><b class="ch">순서로 보면</b> 사전학습(엄청난 글로 말 배우기) → 파인튜닝(특정한 일이나 말투 익히기) → 실제 사용. 강의는 이 말들을 안다고 보고 넘어갑니다.</p>
 <p><b class="ch">헷갈리기 쉬운 점</b> 파인튜닝은 최신 사실을 넣는 데는 잘 맞지 않습니다. 규정이 바뀔 때마다 다시 학습시켜야 하기 때문입니다. 바뀌는 사실은 <a class="term" href="#c-rag">RAG</a>로 찾아 넣는 쪽이 낫습니다.</p>
-<div class="work"><p class="wt">사내 에이전트라면</p><p>프롬프트와 예시로 먼저 해 보고, 그걸로 안 되는 반복 업무가 분명해졌을 때 생각해도 늦지 않습니다. 9강에서 비교합니다.</p></div>
 </div>
 </details>

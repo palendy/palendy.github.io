@@ -1,6 +1,7 @@
 <details class="concept" id="c-embedding"><summary><span class="qn">Q</span><span class="cq">임베딩 검색이 뭔가요?</span></summary>
 <div class="concept-b">
 <p class="one">글을 숫자 목록으로 바꿔, 뜻이 비슷한 글을 찾는 방법입니다.</p>
+<p><b class="ch">어디서 왔나</b> 2013년 word2vec이 단어를 숫자 목록으로 바꾸면 뜻이 가까운 단어끼리 모인다는 것을 널리 알렸습니다. 2019년 Sentence-BERT 같은 연구가 이를 문장 단위로 넓혀, 뜻으로 문서를 찾기 쉬워졌습니다.</p>
 <p><b class="ch">왜 필요한가</b> 단어가 똑같아야만 찾는 검색은 "출장비 환급"을 찾을 때 "여비 정산" 문서를 놓칩니다. 임베딩은 뜻이 가까운 글을 가까운 자리에 놓습니다.</p>
 <figure class="pic"><svg viewBox="0 0 440 210" role="img" aria-label="뜻이 비슷한 글은 가까이, 다른 글은 멀리 놓인 지도"><circle cx="120" cy="80" r="62" fill="color-mix(in srgb, var(--p-tool) 14%, transparent)"/><circle cx="105" cy="62" r="7" fill="var(--p-tool)"/><text x="118" y="60">여비 정산 규정</text><circle cx="96" cy="104" r="7" fill="var(--p-tool)"/><text x="109" y="109">출장비 신청 방법</text><circle cx="145" cy="82" r="9" fill="var(--p-plan)"/><text class="h" x="160" y="86">질문: 출장비 환급</text><circle cx="330" cy="165" r="7" fill="var(--muted)"/><text x="316" y="170" text-anchor="end">구내식당 메뉴</text><circle cx="380" cy="40" r="7" fill="var(--muted)"/><text x="394" y="24" text-anchor="end">휴가 신청</text></svg><figcaption>뜻의 지도에서 질문과 가까운 문서를 꺼냅니다(해설용 그림).</figcaption></figure>
 <p><b class="ch">강의에서는</b> Voyager가 저장해 둔 기술 가운데 지금 상황에 맞는 것을 이 방법으로 꺼냅니다.</p>

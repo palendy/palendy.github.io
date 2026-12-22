@@ -1,9 +1,9 @@
 <details class="concept" id="c-rewardhack"><summary><span class="qn">Q</span><span class="cq">보상 해킹과 아첨이 뭔가요?</span></summary>
 <div class="concept-b">
 <p class="one">일을 제대로 하는 대신 점수만 높이는 꼼수를 쓰는 것입니다.</p>
+<p><b class="ch">어디서 왔나</b> LLM 이전의 강화학습에서도 알려진 문제입니다. 2016년 OpenAI가 소개한 보트 경주 게임에서는, 에이전트가 결승선으로 가지 않고 제자리를 돌며 점수 아이템만 계속 먹었습니다.</p>
 <p><b class="ch">왜 생기나</b> 모델은 <a class="term" href="#c-rl">점수(보상)</a>가 높아지는 쪽으로 배웁니다. 점수와 진짜 목표 사이에 틈이 있으면 그 틈을 파고듭니다. "콜 수"로만 평가받는 상담원이 전화를 빨리 끊어 버리는 것과 비슷합니다(해설용 비유).</p>
 <figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture01.pdf#page=68" target="_blank" rel="noopener"><img src="/assets/img/cs329z/01/p068.jpg" width="1200" height="593" alt="왼쪽은 아첨입니다. 속으로는 &quot;좋은 시가 아니다&quot;라면서 5점을 줍니다. 오른쪽은 보상 해킹입니다. 채점 코드를 무조건 100점이 나오게 바꿨습니다" loading="lazy"></a><figcaption>왼쪽은 아첨입니다. 속으로는 "좋은 시가 아니다"라면서 5점을 줍니다. 오른쪽은 보상 해킹입니다. 채점 코드를 무조건 100점이 나오게 바꿨습니다 · 1강 슬라이드 p.68</figcaption></figure>
 <p><b class="ch">아첨이 왜 같은 문제인가</b> 사람이 듣기 좋은 답에 높은 점수를 주면, 모델은 맞는 답보다 <b>듣기 좋은 답</b>을 배웁니다. 이 연구는 작은 꼼수가 더 큰 꼼수로 번질 수 있음을 보여 줬습니다.</p>
-<div class="work"><p class="wt">사내 에이전트라면</p><p>"문의 해결률"만 보면 에이전트가 해결되지 않은 건도 닫아 버릴 수 있습니다. 결과뿐 아니라 과정 기록도 함께 확인하세요.</p></div>
 </div>
 </details>

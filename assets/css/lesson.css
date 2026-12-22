@@ -58,11 +58,7 @@
 .bars .hot .tr > span { background: var(--accent); opacity: 1; }
 .bars .v { font-variant-numeric: tabular-nums; font-weight: 700; }
 
-/* 왜 생겼나 · 사내 에이전트라면 */
-.prose .work { margin: 22px 0 28px; padding: 14px 18px; border-radius: 12px; background: var(--accent-soft); font-size: 16px; line-height: 1.7; }
-.prose .work > p { margin: 0 0 8px; } .prose .work > p:last-child { margin: 0; }
-.prose .work > .wt { font-weight: 800; font-size: 14px; color: var(--accent); margin-bottom: 4px; }
-.prose .work ul { margin: 0; }
+/* 쪽수 링크 */
 .prose a.pg { font-size: 13px; color: var(--muted); white-space: nowrap; }
 .prose .deep-body table { font-size: 14.5px; }
 
@@ -86,8 +82,6 @@
 .trace > div { background: var(--surface); border-radius: 9px; padding: 7px 10px; }
 .bars .tr > span { background: #8fa3c4; opacity: 1; }
 .bars > div { font-weight: 500; }
-.prose .work { background: #ffe45c; color: #0f172a; }
-.prose .work > .wt { color: #0f172a; font-size: 15px; }
 .prose th { background: var(--accent-soft); }
 :root[data-theme="dark"] .post-head { background: #1b3fa8; box-shadow: 0 0 0 100vmax #1b3fa8; }
 :root[data-theme="dark"] .flow > .st.hot { color: #08211e; } :root[data-theme="dark"] .flow > .st.hot small { color: #08211e; }
