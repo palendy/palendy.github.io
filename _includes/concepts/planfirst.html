@@ -1,0 +1,17 @@
+<details class="concept" id="c-planfirst"><summary><span class="qn">Q</span><span class="cq">계획 먼저 세우기(ReWOO, LLMCompiler)가 뭔가요?</span></summary>
+<div class="concept-b">
+<p class="one">결과를 보기 전에 도구 부를 순서를 모두 적고, 한꺼번에 실행하는 방법입니다.</p>
+<p><b class="ch">왜 나왔나</b> ReAct는 도구를 부를 때마다 LLM이 지난 기록을 전부 다시 읽습니다. 다섯 번 부르면 앞부분을 다섯 번 읽는 셈입니다. 2023년 ReWOO는 "결과를 안 봐도 계획은 세울 수 있지 않나?"라고 물었습니다.</p>
+<figure class="pic">
+<div class="trace">
+<div class="c-plan"><i>계획</i><span>$1 = 마이크로소프트 시가총액 찾기</span></div>
+<div class="c-plan"><i>계획</i><span>$2 = 애플 시가총액 찾기</span></div>
+<div class="c-plan"><i>계획</i><span>$3 = $1과 $2로 계산하기</span></div>
+<div class="c-tool"><i>실행</i><span>$1과 $2는 <b>동시에</b>, $3은 그다음</span></div>
+</div>
+<figcaption><code>$1</code>은 "첫 번째 결과가 들어갈 자리"입니다.</figcaption>
+</figure>
+<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture06.pdf#page=50" target="_blank" rel="noopener"><img src="/assets/img/cs329z/06/slides/p050.jpg" width="1280" height="720" alt="LLMCompiler는 두 가지를 더했습니다. 상관없는 일은 나란히 하고, 결과가 예상과 다르면 계획을 다시 세웁니다" loading="lazy"></a><figcaption>LLMCompiler는 두 가지를 더했습니다. 상관없는 일은 나란히 하고, 결과가 예상과 다르면 계획을 다시 세웁니다 · 6강 슬라이드 p.50</figcaption></figure>
+<p><b class="ch">언제 안 맞나</b> 앞 결과를 봐야 다음에 무엇을 할지 알 수 있는 일, 예를 들어 버그 찾기에는 맞지 않습니다.</p>
+</div>
+</details>

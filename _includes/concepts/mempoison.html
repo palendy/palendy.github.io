@@ -1,0 +1,16 @@
+<details class="concept" id="c-mempoison"><summary><span class="qn">Q</span><span class="cq">메모리 오염이 뭔가요?</span></summary>
+<div class="concept-b">
+<p class="one">에이전트의 기억에 가짜 내용을 심어, 나중에 나쁜 행동을 하게 만드는 공격입니다.</p>
+<p><b class="ch">왜 더 무서운가</b> 프롬프트 주입은 그 대화에서 끝나지만, 기억에 들어간 가짜는 <b>다음 대화에도 계속</b> 살아 있습니다. 언제 들어왔는지 알기도 어렵습니다.</p>
+<figure class="pic">
+<div class="flow">
+<div class="st bad"><b>심기</b>가짜 기억 몇 개</div>
+<div class="st"><b>기다림</b>아무 일도 없음</div>
+<div class="st bad"><b>방아쇠</b>특정 말이 나오면</div>
+<div class="st c-env"><b>꺼내짐</b>위험한 행동</div>
+</div>
+</figure>
+<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture07.pdf#page=98" target="_blank" rel="noopener"><img src="/assets/img/cs329z/07/slides/p098.jpg" width="1280" height="720" alt="위 그림이 공격이 일어나는 순간입니다. 자율주행 에이전트에게 &quot;안전하게 가 줘&quot;라고 했는데, 심어 둔 기억이 꺼내져 급정거합니다" loading="lazy"></a><figcaption>위 그림이 공격이 일어나는 순간입니다. 자율주행 에이전트에게 "안전하게 가 줘"라고 했는데, 심어 둔 기억이 꺼내져 급정거합니다 · 7강 슬라이드 p.98</figcaption></figure>
+<p><b class="ch">막으려면</b> 기억마다 <b>어디서 온 것인지</b> 적고, 바깥 글에서 온 것은 사실로만 쓰고 명령으로 따르지 않게 합니다.</p>
+</div>
+</details>

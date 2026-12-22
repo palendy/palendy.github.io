@@ -1,0 +1,14 @@
+<details class="concept" id="c-orchworker"><summary><span class="qn">Q</span><span class="cq">지휘자와 일꾼 구조가 뭔가요?</span></summary>
+<div class="concept-b">
+<p class="one">한 LLM이 일을 나눠 여러 LLM에게 맡기고, 결과를 모으는 구조입니다.</p>
+<p><b class="ch">왜 필요한가</b> "이 회사에 대해 조사해 줘" 같은 일은 몇 가지를 조사해야 할지 미리 알 수 없습니다. 코드로 "세 갈래"라고 못 박으면 모자라거나 남습니다. 그래서 나누는 일까지 LLM에게 맡깁니다.</p>
+<figure class="pic">
+<div class="flow">
+<div class="st c-llm"><b>지휘자</b>일을 나눔</div>
+<div class="st c-tool"><b>일꾼들</b>재무 조사 / 제품 조사 / 뉴스 조사<br><small>동시에</small></div>
+<div class="st c-plan"><b>합치는 이</b>보고서 하나로</div>
+</div>
+</figure>
+<p><b class="ch">조심할 점</b> 일꾼끼리는 서로의 결과를 모릅니다. 앞 결과가 있어야 다음을 할 수 있는 일에는 맞지 않습니다. 8강 멀티 에이전트에서 자세히 봅니다.</p>
+</div>
+</details>

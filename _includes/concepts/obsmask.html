@@ -1,0 +1,15 @@
+<details class="concept" id="c-obsmask"><summary><span class="qn">Q</span><span class="cq">관찰 마스킹이 뭔가요?</span></summary>
+<div class="concept-b">
+<p class="one">오래된 도구 결과를 지우고 "생략됨"이라는 표시만 남기는 방법입니다.</p>
+<p><b class="ch">왜 나왔나</b> 기록이 길어지면 보통 LLM에게 요약을 시켰습니다. 요약에도 LLM 비용이 들고, 중요한 것을 빠뜨릴 수 있습니다. 2025년 연구가 "그냥 가리면 어떨까?"를 재 봤고, 비용은 비슷하게 줄면서 성적도 밀리지 않았습니다.</p>
+<figure class="pic">
+<div class="trace">
+<div class="c-plan"><i>생각 1</i><span>main.py를 열어 보자</span></div>
+<div class="c-env"><i>결과 1</i><span>~~코드 800줄~~ → [오래된 결과 생략]</span></div>
+<div class="c-plan"><i>생각 2</i><span>12번째 줄이 이상하다. 테스트를 돌리자</span></div>
+<div class="c-env"><i>결과 2</i><span>테스트 3개 중 1개 실패 (그대로 둠)</span></div>
+</div>
+<figcaption>해설용 예시. 생각과 행동은 남기 때문에 무엇을 하던 중인지는 잊지 않습니다.</figcaption>
+</figure>
+</div>
+</details>
