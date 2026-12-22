@@ -31,3 +31,21 @@
   dlg.querySelector('.cd-close').addEventListener('click', function () { dlg.close(); });
   dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
 })();
+
+// 강의 그림을 누르면 크게 봅니다. 작은 화면에서는 옆으로 밀어 가며 볼 수 있습니다.
+(function () {
+  if (!window.HTMLDialogElement) return;
+  var dlg = document.createElement('dialog');
+  dlg.className = 'fig-dlg';
+  dlg.setAttribute('aria-label', '강의 그림 크게 보기');
+  dlg.innerHTML = '<button type="button" class="fig-close">닫기 ✕</button><div class="fig-pan"><div class="fx-i"></div></div>';
+  document.body.appendChild(dlg);
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a.fx-i');
+    if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault();
+    dlg.querySelector('.fx-i').innerHTML = a.innerHTML;
+    dlg.showModal();
+  });
+  dlg.addEventListener('click', function (e) { if (!e.target.closest('.fx-i')) dlg.close(); });
+})();
