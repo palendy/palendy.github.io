@@ -1,0 +1,14 @@
+<details class="concept" id="c-decoding"><summary><span class="qn">Q</span><span class="cq">디코딩과 온도가 뭔가요?</span></summary>
+<div class="concept-b">
+<p class="one">확률표에서 다음 토큰을 어떤 규칙으로 뽑을지 정하는 것입니다.</p>
+<p><b class="ch">왜 나왔나</b> 늘 1등만 고르면 글이 밋밋하고 같은 말을 되풀이하기 쉽습니다. 아무거나 뽑으면 엉뚱한 말이 나옵니다. 그 사이를 조절하려고 여러 규칙이 나왔습니다.</p>
+<figure class="pic">
+<div class="cols three">
+<div class="box c-llm"><span class="bt">온도</span>낮추면 1등에 몰리고, 높이면 고르게 퍼집니다.</div>
+<div class="box c-plan"><span class="bt">top-k</span>앞에서 k개만 남깁니다.<small>k=3이면 3등까지</small></div>
+<div class="box c-mem"><span class="bt">top-p</span>확률의 합이 p가 될 때까지만 남깁니다.<small>확신이 있으면 후보가 적고, 없으면 많아짐</small></div>
+</div>
+</figure>
+<p><b class="ch">헷갈리기 쉬운 점</b> 온도를 0으로 해도 늘 <b>맞는</b> 답이 나오는 것은 아닙니다. 늘 비슷한 답이 나올 뿐입니다. 틀린 답도 똑같이 되풀이할 수 있습니다.</p>
+</div>
+</details>

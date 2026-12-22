@@ -1,0 +1,15 @@
+<details class="concept" id="c-kvcache"><summary><span class="qn">Q</span><span class="cq">KV 캐시가 뭔가요?</span></summary>
+<div class="concept-b">
+<p class="one">이미 읽은 글의 계산 결과를 적어 두었다가 다시 쓰는 것입니다.</p>
+<p><b class="ch">왜 나왔나</b> LLM은 한 토큰씩 씁니다. 쓸 때마다 앞의 글을 처음부터 다시 계산하면 같은 일을 수천 번 되풀이하게 됩니다. 앞 토큰의 이름표(K)와 내용(V)은 바뀌지 않으니 적어 둡니다.</p>
+<figure class="pic">
+<div class="flow">
+<div class="st"><b>1번째 토큰</b>계산해서 적어 둠</div>
+<div class="st"><b>2번째 토큰</b>자기 것만 계산 + 앞의 메모 읽기</div>
+<div class="st"><b>1,000번째 토큰</b>자기 것만 계산 + 메모 999줄 읽기</div>
+</div>
+</figure>
+<p><b class="ch">규칙 하나</b> <b>앞에서부터 똑같은 데까지만</b> 다시 쓸 수 있습니다. 맨 앞 글자가 바뀌면 전부 새로 계산합니다. 그래서 날짜나 시각처럼 매번 바뀌는 글을 맨 앞에 두면 손해입니다.</p>
+<p><b class="ch">헷갈리기 쉬운 점</b> 답을 저장해 두는 캐시가 아닙니다. 답은 매번 새로 만들고, <b>읽은 흔적</b>만 다시 씁니다. API 회사들이 말하는 "프롬프트 캐싱"은 이 메모를 요청이 끝난 뒤에도 잠시 남겨 두는 것입니다.</p>
+</div>
+</details>

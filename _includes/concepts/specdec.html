@@ -1,0 +1,15 @@
+<details class="concept" id="c-specdec"><summary><span class="qn">Q</span><span class="cq">추측 디코딩이 뭔가요?</span></summary>
+<div class="concept-b">
+<p class="one">작은 모델이 먼저 쓴 초안을 큰 모델이 한꺼번에 검사해 속도를 높이는 방법입니다.</p>
+<p><b class="ch">왜 나왔나</b> 큰 모델은 한 토큰을 쓸 때마다 모델 전체를 메모리에서 읽어야 해서 느립니다. 그런데 "옛날 옛적" 다음의 "에"처럼 뻔한 토큰도 많습니다. 쉬운 것은 작은 모델에 맡기자는 생각입니다.</p>
+<figure class="pic">
+<div class="flow">
+<div class="st c-tool"><b>작은 모델</b>upon → a → time → there<br><small>빠르게 네 개</small></div>
+<div class="st hot"><b>큰 모델</b>upon ✓ a ✓ time ✓ there ✕<br><small>한 번에 검사</small></div>
+<div class="st"><b>결과</b>맞은 데까지 쓰고, 틀린 자리는 큰 모델이 고침</div>
+</div>
+</figure>
+<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=137" target="_blank" rel="noopener"><img src="/assets/img/cs329z/02/slides/p137.jpg" width="1280" height="720" alt="가운데 그래프가 초안이 받아들여진 비율입니다. 코드(파랑)가 요약 글(노랑)보다 천천히 떨어집니다. 코드가 더 뻔하기 때문입니다" loading="lazy"></a><figcaption>가운데 그래프가 초안이 받아들여진 비율입니다. 코드(파랑)가 요약 글(노랑)보다 천천히 떨어집니다. 코드가 더 뻔하기 때문입니다 · 2강 슬라이드 p.137</figcaption></figure>
+<p><b class="ch">품질은</b> 큰 모델이 혼자 쓴 것과 같은 결과가 나오도록 설계되어 있습니다. 빨라질 뿐 나빠지지 않는 것이 핵심입니다.</p>
+</div>
+</details>

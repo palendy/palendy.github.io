@@ -1,0 +1,15 @@
+<details class="concept" id="c-linattn"><summary><span class="qn">Q</span><span class="cq">선형 어텐션이 뭔가요?</span></summary>
+<div class="concept-b">
+<p class="one">앞의 글을 전부 다시 보는 대신, 크기가 정해진 요약표를 고쳐 가며 보는 방법입니다.</p>
+<p><b class="ch">왜 나왔나</b> 보통 <a class="term" href="#c-attention">어텐션</a>은 길이의 제곱으로 비싸집니다. 2020년 연구가 계산 순서를 바꾸면 비용이 길이만큼만 늘어난다는 것을 보였습니다.</p>
+<figure class="pic">
+<div class="cols">
+<div class="box c-llm"><span class="bt">보통 어텐션</span>회의 때마다 <b>지난 회의록 전부</b>를 다시 읽습니다.<small>정확하지만 점점 오래 걸림</small></div>
+<div class="box c-tool"><span class="bt">선형 어텐션</span><b>한 장짜리 요약</b>을 계속 고쳐 씁니다.<small>늘 빠르지만 세부가 사라짐</small></div>
+</div>
+<figcaption>해설용 비유</figcaption>
+</figure>
+<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs329z/slides/lecture02.pdf#page=84" target="_blank" rel="noopener"><img src="/assets/img/cs329z/02/slides/p084.jpg" width="1280" height="720" alt="오른쪽 그래프는 긴 글에서 숨겨 둔 숫자를 찾는 시험입니다. 요약하는 방식인 RWKV와 Mamba(파랑, 초록)가 길어질수록 더 빨리 떨어집니다" loading="lazy"></a><figcaption>오른쪽 그래프는 긴 글에서 숨겨 둔 숫자를 찾는 시험입니다. 요약하는 방식인 RWKV와 Mamba(파랑, 초록)가 길어질수록 더 빨리 떨어집니다 · 2강 슬라이드 p.84</figcaption></figure>
+<p><b class="ch">그래서</b> 요즘 모델은 둘을 섞습니다. 대부분은 요약하는 층으로 하고, 몇 층마다 전부 다시 보는 층을 둡니다.</p>
+</div>
+</details>
