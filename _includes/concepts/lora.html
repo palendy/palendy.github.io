@@ -1,0 +1,13 @@
+<details class="concept" id="c-lora"><summary><span class="qn">Q</span><span class="cq">LoRA(low-rank adaptation)가 뭔가요?</span></summary>
+<div class="concept-b">
+<p class="one">원래 숫자는 얼려 두고, 바뀐 양만 작은 표 두 개로 배우는 방법입니다.</p>
+<p><b class="ch">왜 나왔나</b> 1,750억 개를 다 고치면 메모리도 저장 공간도 감당할 수 없습니다. 어댑터는 가볍지만 층이 늘어 답이 느려졌습니다.</p>
+<p><b class="ch">원리</b> 1,000칸짜리 정사각 표에는 숫자가 백만 개 있습니다. 그런데 1,000×4 표와 4×1,000 표를 곱해도 같은 크기의 표가 나옵니다. 배울 것은 8천 개뿐입니다(해설용 예시).</p>
+<figure class="pic">
+<div class="eq"><div class="box c-llm"><b>얼린 표</b><small>백만 개</small></div><i>+</i><div class="box c-tool"><b>B</b><small>1,000×4</small></div><i>×</i><div class="box c-tool"><b>A</b><small>4×1,000</small></div></div>
+</figure>
+<p><b class="ch">좋은 점</b> 다 배우면 원래 표에 더해 버릴 수 있어 속도가 그대로입니다. 일마다 작은 파일 하나만 갈아 끼우면 됩니다.</p>
+<p><b class="ch">어디서 왔나</b> 2021년 마이크로소프트 연구자들이 냈습니다. 지금은 공개 모델을 다듬는 기본 방법이고, 그림을 그리는 모델에 화풍을 가르칠 때도 씁니다.</p>
+<p><b class="ch">조심할 점</b> 새로 외울 지식이 아주 많으면 작은 표에 다 담기지 않습니다.</p>
+</div>
+</details>

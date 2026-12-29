@@ -1,0 +1,17 @@
+<details class="concept" id="c-quant"><summary><span class="qn">Q</span><span class="cq">양자화(quantization)와 QLoRA가 뭔가요?</span></summary>
+<div class="concept-b">
+<p class="one">숫자를 덜 정밀하게 적어 메모리를 아끼는 것이 양자화이고, 그 위에서 LoRA로 배우는 것이 QLoRA입니다.</p>
+<p><b class="ch">비유</b> 키를 172.3846cm라고 적는 대신 172cm라고 적는 것과 같습니다. 쓸모는 거의 같고 자리는 덜 듭니다(해설용 비유).</p>
+<figure class="pic">
+<p class="lab">숫자 700억 개를 담는 데 드는 메모리</p>
+<div class="bars">
+<div><span>16비트</span><span class="tr"><span style="width:100.0%"></span></span><span class="v">140GB</span></div>
+<div><span>8비트</span><span class="tr"><span style="width:50.0%"></span></span><span class="v">70GB</span></div>
+<div class="hot"><span>4비트</span><span class="tr"><span style="width:25.0%"></span></span><span class="v">35GB</span></div>
+</div>
+<figcaption>1바이트는 8비트입니다. 숫자 하나에 2바이트, 1바이트, 0.5바이트가 듭니다.</figcaption>
+</figure>
+<p><b class="ch">어떻게 덜 거칠게 하나</b> 4비트로는 값을 16가지밖에 못 적습니다. 모델 속 숫자는 0 근처에 몰려 있으니, QLoRA는 <b>0 근처에 눈금을 더 촘촘히</b> 둡니다(NF4).</p>
+<p><b class="ch">어디서 왔나</b> QLoRA는 2023년 워싱턴대 연구입니다. 650억 개짜리 모델을 GPU 한 대에서 다듬을 수 있게 했습니다.</p>
+</div>
+</details>

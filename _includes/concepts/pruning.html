@@ -1,0 +1,16 @@
+<details class="concept" id="c-pruning"><summary><span class="qn">Q</span><span class="cq">가지치기(pruning)가 뭔가요?</span></summary>
+<div class="concept-b">
+<p class="one">모델 속 숫자 가운데 결과에 거의 영향이 없는 것을 잘라 내어 가볍게 만드는 일입니다.</p>
+<p><b class="ch">어떻게 고르나</b> 보통 0에 가까운 숫자부터 자릅니다. 0에 무엇을 곱해도 거의 0이니까요.</p>
+<figure class="pic">
+<div class="flow">
+<div class="st c-llm"><b>가르치기</b></div>
+<div class="st bad"><b>약한 선 자르기</b></div>
+<div class="st c-tool"><b>남은 것으로 다시 가르치기</b></div>
+<div class="st c-plan"><b>되풀이</b></div>
+</div>
+</figure>
+<p><b class="ch">복권 가설(lottery ticket hypothesis)</b> 2019년의 연구입니다. 큰 그물 안에는 처음부터 잘될 작은 그물이 숨어 있다고 봅니다. 복권을 많이 사면 당첨될 확률이 오르듯, 그물이 크면 좋은 조각이 들어 있을 확률이 오릅니다.</p>
+<p><b class="ch">조심할 점</b> 숫자를 0으로 만든다고 저절로 빨라지지는 않습니다. GPU는 꽉 찬 표를 곱하는 데 맞춰져 있어서, 줄 전체를 덜어 내야 빨라집니다.</p>
+</div>
+</details>
