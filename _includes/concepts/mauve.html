@@ -1,0 +1,16 @@
+<details class="concept" id="c-mauve"><summary><span class="qn">Q</span><span class="cq">KL 발산(KL divergence)과 MAUVE가 뭔가요?</span></summary>
+<div class="concept-b">
+<p class="one">KL 발산은 두 가지 확률이 얼마나 다른지 재는 값이고, MAUVE는 이것으로 모델의 글이 사람의 글과 얼마나 가까운지 매기는 점수입니다.</p>
+<p><b class="ch">KL 발산을 쉽게</b> 주사위가 고르다고 믿는데 실제로는 6만 자주 나온다면 계속 놀라게 됩니다. <b>잘못 믿어서 더 놀라는 만큼</b>이 KL 발산입니다(해설용 비유).</p>
+<p><b class="ch">왜 그대로 못 쓰나</b> 글은 종류가 끝이 없어서 "이 글이 나올 확률"을 하나하나 견줄 수 없습니다.</p>
+<figure class="pic">
+<div class="flow">
+<div class="st c-llm"><b>글을 숫자로 바꿈</b></div>
+<div class="st c-plan"><b>가까운 것끼리 묶음</b>칸 수백 개</div>
+<div class="st c-tool"><b>칸마다 비율을 견줌</b></div>
+</div>
+</figure>
+<p><b class="ch">어디에 쓰나</b> 글을 뽑는 방법(<a class="term" href="#c-decoding">디코딩</a>)을 바꿨을 때 더 사람 같아졌는지 봅니다. 2021년에 나와 그해 학회의 뛰어난 논문으로 뽑혔습니다.</p>
+<p><b class="ch">CS224N 8강에서는</b> 같은 KL 발산이 "원래 모델에서 너무 멀어지지 않게" 묶는 줄로 쓰였습니다.</p>
+</div>
+</details>
