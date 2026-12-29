@@ -1,0 +1,16 @@
+<details class="concept" id="c-graddesc"><summary><span class="qn">Q</span><span class="cq">경사하강법이 뭔가요?</span></summary>
+<div class="concept-b">
+<p class="one">손실이 줄어드는 쪽으로 숫자를 조금씩 옮기는 일을 되풀이하는 방법입니다.</p>
+<p><b class="ch">비유</b> 안개 낀 산에서 발밑의 기울기만 느끼며 내려오는 것과 같습니다.</p>
+<p><b class="ch">한 걸음의 식</b> 새 숫자 = 옛 숫자 − <b>학습률</b> × 기울기. 기울기는 "이 숫자를 조금 늘리면 손실이 얼마나 느는가"입니다.</p>
+<figure class="pic">
+<div class="cols three">
+<div class="box c-mem"><span class="bt">걸음이 너무 작다</span>오래 걸립니다</div>
+<div class="box c-tool"><span class="bt">알맞다</span>골짜기로 내려갑니다</div>
+<div class="box c-bad"><span class="bt">너무 크다</span>골짜기를 건너뛰며 튕깁니다</div>
+</div>
+</figure>
+<p><b class="ch">SGD</b> 자료를 다 보고 한 걸음 떼는 대신 <b>조금 뽑아 보고</b> 한 걸음 뗍니다. 묶음으로 뽑으면 미니배치입니다. 요즘은 걸음 크기를 숫자마다 알아서 맞추는 Adam 계열을 많이 씁니다.</p>
+<p><b class="ch">어디서 왔나</b> 1847년 수학자 코시가 쓴 방법입니다. 확률적으로 뽑아 보는 방식은 1951년 로빈스와 먼로에서 비롯됐습니다.</p>
+</div>
+</details>

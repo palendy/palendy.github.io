@@ -1,249 +1,306 @@
 ---
-title: "단어 벡터 — 단어의 의미를 숫자 몇백 개에 담는 법"
-subtitle: "CS224N 2강 · word2vec, 네거티브 샘플링, GloVe, 그리고 단어 벡터 평가"
+title: "단어 벡터 — 낱말의 뜻을 숫자 몇백 개에 담는 법"
+subtitle: "CS224N 2강 · 이웃한 낱말만 보고 뜻을 배우는 word2vec과 GloVe"
 date: 2026-11-30 00:02:00 +0900
+last_modified_at: 2026-12-29
 categories: [lectures, nlp-foundations]
 tags: [Word Vectors, word2vec, Skip-gram, Negative Sampling, GloVe, Embeddings]
-summary: "원-핫 벡터와 WordNet이 왜 단어 의미를 담지 못하는지에서 출발해, '주변 단어가 의미를 정한다'는 분포 가설로 word2vec을 유도하고, 소프트맥스와 경사 하강법, 네거티브 샘플링, 동시 출현 행렬과 GloVe, 단어 벡터 평가까지 따라갑니다."
 series: "Stanford CS224N 딥러닝 자연어 처리"
 lecture_no: 2
 lecture_date: "2026-01-08 (목)"
 part: "1부 · 기초: 단어 벡터에서 RNN까지"
 deck: true
+summary: "컴퓨터에게 \"모텔\"과 \"호텔\"이 비슷하다는 것을 어떻게 알려 줄까요? 낱말의 뜻을 이웃 낱말에서 배워 숫자 목록에 담는 word2vec을 처음부터 따라가고, 세어서 만드는 GloVe와 잘 됐는지 재는 법까지 봅니다."
+lesson: true
+read_min: 24
 ---
 
-<aside class="source-box"><p class="source-h">이 글은</p><p>Stanford CS224N 2강을 공부하며 한국어로 정리한 비공식 노트입니다. 원본 슬라이드와 영상은 아래에 그대로 띄워 두었고, 이 글은 그 내용을 풀어 쓴 해설입니다. 본문 그림은 원본 슬라이드 페이지를 옮겨 온 것으로, 캡션에 쪽수와 출처를 적었습니다.</p><table><tr><th>강의</th><td>Stanford <a href="https://web.stanford.edu/class/cs224n/" rel="noopener">CS224N: Natural Language Processing with Deep Learning</a> (2026 겨울) · Diyi Yang</td></tr><tr><th>회차</th><td>2강 · Word Vectors · 2026-01-08 (목) · 1주차</td></tr><tr><th>원본 슬라이드</th><td><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf" rel="noopener">PDF 열기</a></td></tr><tr><th>강의 영상</th><td><a href="https://youtu.be/nBor4jfWetQ" rel="noopener">YouTube에서 보기</a> · <span class="muted">2026 겨울 학기 영상은 수강생에게만 공개되어, 같은 주제를 다룬 공개 영상(2024 봄 2강 · Word Vectors and Language Models)으로 대신합니다.</span></td></tr></table></aside>
+<aside class="source-box"><p class="source-h">이 글은</p><p>Stanford CS224N 2강을 처음 배우는 사람의 눈높이로 다시 쓴 비공식 노트입니다. <a class="term" href="#c-llm">이렇게 표시된 용어</a>를 누르면 자세한 설명이 열리고, 닫으면 읽던 자리로 돌아옵니다. 옆에 붙인 쪽수를 누르면 원본 슬라이드가 열립니다.</p><table><tr><th>강의</th><td>Stanford <a href="https://web.stanford.edu/class/cs224n/" rel="noopener">CS224N: Natural Language Processing with Deep Learning</a> (2026 겨울) · 2강 Word Vectors</td></tr><tr><th>원본</th><td><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf" rel="noopener">2강 슬라이드 PDF</a></td></tr><tr><th>영상</th><td><a href="https://youtu.be/nBor4jfWetQ" rel="noopener">비슷한 내용의 공개 영상</a> · 2026 겨울 학기 영상은 수강생에게만 공개됩니다. 링크는 비슷한 내용을 다룬 지난 학기 2강입니다.</td></tr></table></aside>
 
 <div class="tldr" markdown="1">
-TL;DR
+먼저 결론만
 
-- 단어를 원-핫 벡터로 표현하면 **모든 단어 쌍이 직교**합니다. motel과 hotel의 유사도가 0입니다. WordNet 같은 사전은 사람이 만들어야 하고 새 의미를 따라가지 못합니다.
-- 해법은 **분포 가설**입니다. "단어는 어울리는 친구들을 보면 안다." 주변 단어를 잘 예측하도록 단어마다 **수백 차원의 밀집 벡터**를 학습합니다. 이것이 word2vec입니다.
-- word2vec(skip-gram)은 중심 단어 벡터와 주변 단어 벡터의 **내적을 소프트맥스**에 넣어 확률을 만들고, 경사 하강법으로 벡터를 조금씩 고칩니다. 어휘 전체에 대한 합이 비싸서 실제로는 **네거티브 샘플링**을 씁니다.
-- 동시 출현 횟수를 직접 세서 SVD로 줄이는 방법도 있습니다. GloVe는 두 흐름을 합쳐 **동시 출현 확률의 비율**을 벡터의 차이로 담습니다.
-- 평가는 내재적(유추, 사람 판단과의 상관)과 외재적(개체명 인식 같은 실제 과제) 두 가지입니다.
+- 컴퓨터는 낱말의 뜻을 모릅니다. 그래서 낱말마다 **숫자 수백 개로 된 목록**을 주고, 뜻이 비슷하면 숫자도 비슷하게 만듭니다. 이것이 단어 벡터입니다.
+- 숫자는 사람이 정하지 않습니다. 많은 글을 읽으며 **"이 낱말 옆에는 어떤 낱말이 올까?"** 맞히기를 하다 보면 저절로 정해집니다.
+- 틀릴 때마다 숫자를 조금씩 고칩니다. 이 고치는 방법(**경사하강법**)은 LLM을 가르칠 때도 똑같이 씁니다.
+- 그렇게 만든 숫자로 "왕 − 남자 + 여자 ≈ 여왕" 같은 계산이 됩니다.
 </div>
 
-## 원본 슬라이드와 영상
+1강에서 신경망의 시대는 **낱말을 숫자로 바꾸는 일**에서 시작했다고 했습니다. 오늘은 그 숫자가 어디서 오는지 처음부터 끝까지 봅니다. 수식이 몇 개 나오지만, 하는 일은 모두 "비슷한 것끼리 가까이 두기"입니다.
 
-Stanford가 공개한 2026 겨울 학기 원본 슬라이드입니다. 영상은 2026 학기 것이 공개되지 않아, 같은 주제를 다룬 2024 봄 학기 2강을 걸어 두었습니다.
+## 1. 컴퓨터에게 뜻을 어떻게 알려 줄까
 
-<div class="orig-block"><div class="orig-pdf-wrap"><iframe class="orig-pdf" data-src="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#view=FitH" title="CS224N 2강 원본 슬라이드"></iframe><button class="orig-load" type="button">원본 슬라이드 펼치기<small>PDF 3MB · Stanford 서버에서 불러옵니다</small></button></div><p class="orig-cap">원본 슬라이드 · Stanford CS224N · <a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf" rel="noopener">새 탭에서 열기</a></p></div>
+### 1.1 사전을 만들어 주기
 
-<div class="orig-block"><div class="orig-video"><iframe src="https://www.youtube-nocookie.com/embed/nBor4jfWetQ" loading="lazy" title="CS224N 2024 봄 2강 · Word Vectors and Language Models" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div><p class="orig-cap">공개 강의 영상 · 2024 봄 2강 · Word Vectors and Language Models · <a href="https://youtu.be/nBor4jfWetQ" rel="noopener">YouTube에서 보기</a> (2026 겨울 강의와 내용·순서가 다를 수 있습니다)</p></div>
+우리에게 "나무"의 뜻은 머릿속에 떠오르는 나무들입니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=4">p.4</a> 컴퓨터에는 떠오를 것이 없습니다. 그래서 예전에는 **낱말끼리의 관계를 적은 사전**을 만들어 줬습니다. 가장 유명한 것이 워드넷(WordNet)입니다. 비슷한 말끼리 묶고, "판다는 곰의 한 종류"처럼 위아래 관계를 적었습니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=5">p.5</a>
 
-## 1. 컴퓨터에게 "의미"란 무엇인가
+막힌 곳은 셋입니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=6">p.6</a>
 
-웹스터 사전은 의미(meaning)를 "단어나 구가 나타내는 생각"이라고 정의합니다. 언어학의 가장 흔한 관점도 비슷합니다. 기호(signifier)와 그것이 가리키는 대상(signified)의 짝. "tree"라는 기호가 세상의 온갖 나무를 가리키는 식입니다. 이를 **지시 의미론(denotational semantics)**이라고 부릅니다.
+<figure class="pic">
+<div class="cols three">
+<div class="box c-env"><span class="bt">말맛이 없다</span>"능숙한"이 "좋은"의 비슷한 말로 적혀 있습니다. 하지만 "능숙한 날씨"라고는 하지 않습니다.</div>
+<div class="box c-mem"><span class="bt">늘 늦다</span>"대박"의 새 쓰임처럼 말은 날마다 바뀌는데, 사람이 손으로 고쳐야 합니다.</div>
+<div class="box c-plan"><span class="bt">얼마나 비슷한지 모른다</span>"비슷하다, 아니다"만 있고 <b>몇 점</b>만큼 비슷한지는 없습니다.</div>
+</div>
+</figure>
 
-그런데 이걸 컴퓨터에 어떻게 넣을까요?
+### 1.2 번호표 붙이기
 
-예전 NLP의 답은 **WordNet**이었습니다. 동의어 집합(synset)과 상위어("~은 ~이다" 관계)를 사람이 정리한 거대한 시소러스입니다. panda를 찾으면 procyonid → carnivore → placental → mammal → … → entity로 이어지는 사슬이 나옵니다.
+통계의 시대에는 더 간단하게 했습니다. 낱말마다 자리를 하나씩 주고, 그 자리만 1로 켭니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=7">p.7</a>
 
-쓸모는 있지만 문제가 많습니다.
+<figure class="pic">
+<svg viewBox="0 0 440 150" role="img" aria-label="모텔은 여덟째 칸만, 호텔은 다섯째 칸만 1이라 겹치는 칸이 없다"><text x="8" y="42">모텔</text><rect class="bx" x="56" y="20" width="30" height="34" rx="4"/><text x="71" y="42" text-anchor="middle" class="s">0</text><rect class="bx" x="90" y="20" width="30" height="34" rx="4"/><text x="105" y="42" text-anchor="middle" class="s">0</text><rect class="bx" x="124" y="20" width="30" height="34" rx="4"/><text x="139" y="42" text-anchor="middle" class="s">0</text><rect class="bx" x="158" y="20" width="30" height="34" rx="4"/><text x="173" y="42" text-anchor="middle" class="s">0</text><rect class="bx" x="192" y="20" width="30" height="34" rx="4"/><text x="207" y="42" text-anchor="middle" class="s">0</text><rect class="bx" x="226" y="20" width="30" height="34" rx="4"/><text x="241" y="42" text-anchor="middle" class="s">0</text><rect class="bx" x="260" y="20" width="30" height="34" rx="4"/><text x="275" y="42" text-anchor="middle" class="s">0</text><rect class="bx" x="294" y="20" width="30" height="34" rx="4" style="fill:#1f5eff;stroke:#1f5eff"/><text x="309" y="42" text-anchor="middle" style="fill:#fff">1</text><rect class="bx" x="328" y="20" width="30" height="34" rx="4"/><text x="343" y="42" text-anchor="middle" class="s">0</text><rect class="bx" x="362" y="20" width="30" height="34" rx="4"/><text x="377" y="42" text-anchor="middle" class="s">0</text><text x="402" y="42">…</text><text x="8" y="106">호텔</text><rect class="bx" x="56" y="84" width="30" height="34" rx="4"/><text x="71" y="106" text-anchor="middle" class="s">0</text><rect class="bx" x="90" y="84" width="30" height="34" rx="4"/><text x="105" y="106" text-anchor="middle" class="s">0</text><rect class="bx" x="124" y="84" width="30" height="34" rx="4"/><text x="139" y="106" text-anchor="middle" class="s">0</text><rect class="bx" x="158" y="84" width="30" height="34" rx="4"/><text x="173" y="106" text-anchor="middle" class="s">0</text><rect class="bx" x="192" y="84" width="30" height="34" rx="4" style="fill:#d96500;stroke:#d96500"/><text x="207" y="106" text-anchor="middle" style="fill:#fff">1</text><rect class="bx" x="226" y="84" width="30" height="34" rx="4"/><text x="241" y="106" text-anchor="middle" class="s">0</text><rect class="bx" x="260" y="84" width="30" height="34" rx="4"/><text x="275" y="106" text-anchor="middle" class="s">0</text><rect class="bx" x="294" y="84" width="30" height="34" rx="4"/><text x="309" y="106" text-anchor="middle" class="s">0</text><rect class="bx" x="328" y="84" width="30" height="34" rx="4"/><text x="343" y="106" text-anchor="middle" class="s">0</text><rect class="bx" x="362" y="84" width="30" height="34" rx="4"/><text x="377" y="106" text-anchor="middle" class="s">0</text><text x="402" y="106">…</text><text class="s" x="225" y="142" text-anchor="middle">둘 다 1인 칸이 하나도 없습니다</text></svg>
+<figcaption>해설용 그림입니다. 진짜로는 칸이 아는 낱말 수만큼, 50만 개도 됩니다.</figcaption>
+</figure>
 
-- **뉘앙스가 없습니다.** "proficient"가 "good"의 동의어로 올라 있는데, 맞는 건 특정 문맥에서뿐입니다.
-- **새 의미를 놓칩니다.** wicked, badass, nifty, wizard, genius, ninja 같은 말의 새로운 쓰임은 사전에 늦게 들어갑니다. 따라잡는 게 불가능합니다.
-- **주관적이고, 사람 손이 듭니다.**
-- **단어 유사도를 정확히 계산할 수 없습니다.**
+이런 표시를 <a class="term" href="#c-onehot">원핫 벡터</a>라고 합니다. 문제는 **모든 낱말이 서로 똑같이 남남**이라는 것입니다. "시애틀 모텔"을 찾는 사람에게 "시애틀 호텔"을 보여 주고 싶어도, 컴퓨터 눈에 모텔과 호텔은 모텔과 바나나만큼 다릅니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=8">p.8</a>
 
-마지막 문제가 특히 아픕니다. 왜 그런지는 단어를 벡터로 바꿔 보면 바로 보입니다.
+필요한 것은 분명합니다. **비슷함이 숫자 안에 들어 있어야** 합니다.
 
-## 2. 원-핫 벡터는 왜 실패하나
+## 2. 이웃을 보면 뜻을 안다
 
-전통적인 NLP는 단어를 **이산 기호**로 다뤘습니다. 어휘가 50만 개라면 50만 차원 벡터를 만들고, 그 단어 자리에만 1, 나머지는 0을 넣습니다. **원-핫 벡터(one-hot vector)**입니다.
+### 2.1 퍼스의 한마디
 
-<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=8" target="_blank" rel="noopener"><img src="/assets/img/cs224n/02/p008.jpg" alt="원-핫 벡터에서 motel과 hotel은 직교한다. 유사도라는 개념이 없다 (원본 슬라이드 p.8)" loading="lazy"></a><figcaption>원-핫 벡터에서 motel과 hotel은 직교한다. 유사도라는 개념이 없다 · 출처: Stanford CS224N 2강 슬라이드 p.8 (Diyi Yang) · <a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=8" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
-사용자가 "Seattle motel"을 검색했습니다. "Seattle hotel"이 들어간 문서도 찾아 주면 좋겠습니다. 그런데 motel 벡터와 hotel 벡터의 내적은 **0**입니다. 1이 서로 다른 자리에 있으니까요. 원-핫 벡터에서는 **모든 단어가 모든 단어와 똑같이 다릅니다.** motel과 hotel의 거리나 motel과 banana의 거리나 같습니다.
+모르는 낱말 하나를 보겠습니다(해설용 예시).
 
-WordNet의 동의어 목록에 기대 볼 수도 있지만, 앞서 본 대로 빠진 게 너무 많습니다. 강의가 내놓는 방향은 이렇습니다. **유사도를 벡터 자체에 담도록 학습하자.**
+- 식탁 위에 **텀블룩**이 놓여 있다.
+- **텀블룩**에 물을 따라 마셨다.
+- **텀블룩**을 떨어뜨려 깨뜨렸다.
 
-## 3. 분포 가설 — 단어는 친구를 보면 안다
+텀블룩은 제가 지어낸 말입니다. 그런데 벌써 컵 비슷한 것이라고 짐작하셨을 겁니다. **뜻을 이웃 낱말에서 배운 것**입니다. 1957년 언어학자 퍼스는 이를 "낱말은 함께 다니는 친구를 보면 안다"라고 했습니다.
 
-1957년 언어학자 **J. R. Firth**는 이렇게 썼습니다. **"단어는 그 단어가 어울리는 친구들을 보면 안다(You shall know a word by the company it keeps)."** 슬라이드는 이 생각을 "현대 통계적 NLP의 가장 성공적인 아이디어 중 하나"라고 부릅니다.
+<figure class="slide-fig fx"><div class="fx-h"><p class="fx-p">낱말 하나를 놓고, 실제 글에서 그 낱말이 나온 자리를 여럿 모아 봅니다. 앞뒤에 놓인 낱말들을 그 낱말의 <b>문맥</b>이라고 합니다.</p></div><a class="fx-i" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=9" target="_blank" rel="noopener"><img src="/assets/img/cs224n/02/slides/p009.jpg" width="1280" height="721" alt="&quot;banking&quot;의 뜻은 어디에 있을까요" loading="lazy"><i style="left:9.4%;top:69%">1</i><i style="left:9.4%;top:74%">2</i><i style="left:9.4%;top:79%">3</i><i style="left:23.4%;top:93%">4</i></a><figcaption><p class="fx-o">한 낱말의 뜻을 <b>그 낱말 앞뒤에 온 낱말들</b>로 나타낸다는 그림입니다.</p><p class="fx-q">아래의 회색 상자에 신문 문장 세 개가 있습니다. 가운데 분홍 칸을 가려도 무슨 낱말일지 짐작해 보세요.</p><ol class="fx-s"><li><b>첫 문장</b> "정부의 빚 문제가 <b>은행</b> 위기로 번지며"입니다.</li><li><b>둘째 문장</b> "유럽에는 하나로 된 <b>은행</b> 규제가 필요하다"입니다.</li><li><b>셋째 문장</b> "인도가 <b>은행</b> 제도에 활력을 줬다"입니다.</li><li><b>양옆의 낱말</b> 빚, 위기, 규제, 제도. 이런 이웃들이 모여 banking을 설명합니다.</li></ol><dl class="fx-w"><div><dt>Distributional semantics</dt><dd>이웃에서 뜻을 찾는 생각</dd></div><div><dt>context</dt><dd>문맥, 앞뒤 낱말</dd></div><div><dt>window</dt><dd>앞뒤로 볼 범위</dd></div><div><dt>banking</dt><dd>은행업의</dd></div></dl><p class="fx-g"><b>그래서</b> 이웃을 모두 적어 둘 수는 없으니, 이 정보를 <b>숫자 목록 하나로 눌러 담는</b> 것이 다음 할 일입니다.</p><p class="fx-src"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=9" target="_blank" rel="noopener">2강 슬라이드 p.9</a></p></figcaption></figure>
 
-<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=9" target="_blank" rel="noopener"><img src="/assets/img/cs224n/02/p009.jpg" alt="banking 주변에 나타나는 단어들이 banking의 의미를 나타낸다 (원본 슬라이드 p.9)" loading="lazy"></a><figcaption>banking 주변에 나타나는 단어들이 banking의 의미를 나타낸다 · 출처: Stanford CS224N 2강 슬라이드 p.9 (Diyi Yang) · <a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=9" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
-banking이라는 단어가 나오는 문장들을 모아 봅니다.
+이 생각을 분포 의미론이라고 합니다. 매닝 교수와 강의진은 "현대 통계 언어 처리에서 가장 성공한 생각 가운데 하나"라고 소개합니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=9">p.9</a>
 
-- "…government debt problems turning into **banking** crises as happened in 2009…"
-- "…saying that Europe needs unified **banking** regulation to replace the hodgepodge…"
-- "…India has just given its **banking** system a shot in the arm…"
+### 2.2 숫자 목록으로 담기
 
-debt, crises, regulation, system. 이런 주변 단어들이 banking의 의미를 이룹니다. 고정된 크기의 창(window) 안에 들어오는 이웃 단어를 문맥이라고 부르고, 수많은 문맥을 모아 단어의 표현을 만듭니다. 이를 **분포 의미론(distributional semantics)**이라고 합니다.
+이제 목표를 정할 수 있습니다. 낱말마다 숫자 목록을 주되, **비슷한 이웃을 가진 낱말끼리 숫자가 비슷하게** 만듭니다. 이것이 <a class="term" href="#c-wordvec">단어 벡터</a>입니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=10">p.10</a>
 
-목표는 이렇습니다. 단어마다 **밀집 벡터(dense vector)** 하나를 만들되, 비슷한 문맥에 나오는 단어끼리 벡터도 비슷하게(내적이 크게) 만듭니다. banking = [0.286, 0.792, −0.177, …], monetary = [0.413, 0.582, −0.007, …]처럼 모든 칸에 값이 차 있는 수백 차원 벡터입니다. 이런 벡터를 **단어 임베딩(word embedding)**이라고도 부릅니다. 의미가 한 칸이 아니라 여러 칸에 흩어져 있어서 **분산 표현(distributed representation)**이라고도 합니다.
+<figure class="pic">
+<div class="cols">
+<div class="box c-llm"><span class="bt">banking (은행의)</span>0.286, 0.792, −0.177, −0.107, 0.109, −0.542, 0.349, 0.271</div>
+<div class="box c-mem"><span class="bt">monetary (돈의)</span>0.413, 0.582, −0.007, 0.247, 0.216, −0.718, 0.147, 0.051</div>
+</div>
+<figcaption>슬라이드의 숫자입니다. 칸 하나하나에 "돈", "건물" 같은 이름은 없습니다. 모든 칸이 <b>함께</b> 뜻을 나타냅니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=10">p.10</a></figcaption>
+</figure>
 
-그렇다면 이 벡터의 값은 누가 정할까요? 데이터가 정하게 합니다. 그 방법이 word2vec입니다.
+두 목록이 비슷한지는 <a class="term" href="#c-dot">내적</a>으로 잽니다. 같은 자리끼리 곱해 모두 더하는 것입니다. 큰 자리에 함께 크고, 음수인 자리에 함께 음수면 점수가 커집니다.
 
-## 4. word2vec — 주변 단어 맞히기 게임
+남은 문제는 하나입니다. **이 숫자를 누가 정할까요?**
 
-**word2vec**(Mikolov et al., 2013)의 아이디어는 간단합니다.
+## 3. word2vec: 이웃 맞히기 놀이
 
-1. 큰 말뭉치를 준비합니다. 결국 긴 단어 목록입니다.
-2. 어휘의 모든 단어에 무작위 벡터를 하나씩 줍니다.
-3. 텍스트의 각 위치 t를 지나가며, 그 자리의 **중심 단어 c**와 주변 **문맥 단어 o**를 봅니다.
-4. c와 o의 벡터 유사도로 "c가 주어졌을 때 o가 나올 확률"을 계산합니다.
-5. 이 확률이 커지도록 벡터를 계속 고칩니다.
+### 3.1 놀이의 규칙
 
-<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=12" target="_blank" rel="noopener"><img src="/assets/img/cs224n/02/p012.jpg" alt="창 크기 2: 중심 단어 into가 주어졌을 때 주변 네 단어가 나올 확률을 계산한다 (원본 슬라이드 p.12)" loading="lazy"></a><figcaption>창 크기 2: 중심 단어 into가 주어졌을 때 주변 네 단어가 나올 확률을 계산한다 · 출처: Stanford CS224N 2강 슬라이드 p.12 (Diyi Yang) · <a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=12" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
-"…problems turning **into** banking crises…"에서 중심 단어가 into이고 창 크기가 2라면, P(problems | into), P(turning | into), P(banking | into), P(crises | into)를 계산합니다. 그다음 창을 한 칸 옮겨 banking을 중심 단어로 삼고 다시 계산합니다. 말뭉치 끝까지 이걸 반복합니다. 이렇게 중심 단어로 주변 단어를 맞히는 방식을 **skip-gram**이라고 부릅니다.
+2013년 구글의 토마스 미콜로프(Tomas Mikolov) 팀은 아주 단순한 놀이로 답했습니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=11">p.11</a>
 
-### 목적 함수
+<figure class="pic">
+<div class="flow">
+<div class="st"><b>1. 아무 숫자나 준다</b>처음에는 낱말마다 뜻 없는 숫자</div>
+<div class="st c-llm"><b>2. 글을 한 자리씩 지나간다</b>가운데 낱말 하나를 본다</div>
+<div class="st c-plan"><b>3. 옆에 올 낱말을 맞힌다</b>숫자가 비슷할수록 "옆에 올 것 같다"</div>
+<div class="st hot"><b>4. 틀린 만큼 고친다</b>진짜 이웃과 더 비슷하게</div>
+<div class="st c-tool"><b>5. 수십억 번 되풀이한다</b>비슷한 낱말끼리 모인다</div>
+</div>
+</figure>
 
-모든 위치, 모든 주변 단어에 대해 확률을 곱한 것이 우도(likelihood) L(θ)입니다. θ는 학습할 모든 변수, 즉 모든 단어 벡터입니다. 곱은 다루기 불편하니 로그를 씌우고, 최소화 문제로 바꾸려고 음수를 붙이고, 위치 수 T로 나눕니다.
+정답을 사람이 달아 줄 필요가 없습니다. **글 자체가 정답지**이기 때문입니다. 1강의 물음, "정답을 달지 않은 글에서 배울 수 없을까"가 여기서 풀립니다. LLM도 똑같은 덕을 봅니다.
 
-J(θ) = −(1/T) Σₜ Σⱼ log P(wₜ₊ⱼ | wₜ; θ)
+<figure class="slide-fig fx"><div class="fx-h"><p class="fx-p">"problems turning into banking crises(문제가 은행 위기로 번지며)"라는 글을 지나가고 있습니다. 지금 보는 낱말은 into입니다. 앞뒤로 <b>두 낱말씩</b> 보기로 정했습니다.</p></div><a class="fx-i" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=12" target="_blank" rel="noopener"><img src="/assets/img/cs224n/02/slides/p012.jpg" width="1280" height="721" alt="한 자리에서 하는 일입니다" loading="lazy"><i style="left:45.4%;top:62%">1</i><i style="left:35.4%;top:40%">2</i><i style="left:23.4%;top:36%">3</i><i style="left:16.4%;top:66%">4</i></a><figcaption><p class="fx-o">가운데 낱말 하나를 보고 <b>양옆 네 낱말을 각각 맞혀 보는</b> 한 번의 놀이입니다.</p><p class="fx-q">가운데 빨간 칸에서 화살표 네 개가 나갑니다. 화살표마다 확률이 하나씩 붙어 있습니다.</p><ol class="fx-s"><li><b>가운데 낱말</b> 지금 자리(t)에 있는 into입니다.</li><li><b>바로 옆 둘</b> turning과 banking이 올 확률입니다. P(가|나)는 "나를 봤을 때 가일 확률"입니다.</li><li><b>한 칸 건너 둘</b> problems와 crises가 올 확률입니다.</li><li><b>아래 괄호</b> 앞뒤로 두 칸씩이 이번에 보는 범위(창)입니다. 더 먼 낱말은 무시합니다.</li></ol><dl class="fx-w"><div><dt>center word</dt><dd>가운데 낱말</dd></div><div><dt>outside context words</dt><dd>바깥의 이웃 낱말</dd></div><div><dt>window of size 2</dt><dd>앞뒤 두 칸까지</dd></div></dl><p class="fx-g"><b>그래서</b> 네 확률이 모두 높아지도록 into와 네 낱말의 숫자를 조금 고칩니다. 그리고 한 칸 옆으로 갑니다.</p><p class="fx-src"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=12" target="_blank" rel="noopener">2강 슬라이드 p.12</a></p></figcaption></figure>
 
-이 J를 **목적 함수**(또는 손실 함수)라고 부릅니다. **J를 줄이는 것 = 주변 단어를 더 잘 맞히는 것**입니다.
+한 자리가 끝나면 가운데가 다음 낱말 banking으로 옮겨 갑니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=13">p.13</a>
 
-### 확률은 어떻게 계산하나
+### 3.2 얼마나 잘 맞혔는지 점수 매기기
 
-여기서 작은 요령이 하나 있습니다. 단어마다 벡터를 **두 개** 둡니다. 중심 단어일 때 쓰는 v, 문맥 단어일 때 쓰는 u. 그러면 중심 단어 c가 주어졌을 때 문맥 단어 o가 나올 확률은 이렇게 씁니다.
+모든 자리에서 진짜 이웃을 맞힌 확률을 곱하면 **전체 점수**가 됩니다. 이 점수가 높을수록 좋은 숫자입니다. 다만 1보다 작은 수를 수십억 번 곱하면 0에 가까워져 컴퓨터가 다루기 어렵습니다. 그래서 로그를 취해 **더하기**로 바꾸고, 앞에 마이너스를 붙여 **작을수록 좋은 점수**로 바꿉니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=14">p.14</a>
 
-P(o | c) = exp(uₒᵀv_c) / Σ_w exp(u_wᵀv_c)
+이렇게 "얼마나 틀렸나"를 숫자 하나로 나타낸 것을 <a class="term" href="#c-loss">손실</a>이라고 합니다. 이제 할 일은 하나입니다. **손실을 줄이자.**
 
-<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=17" target="_blank" rel="noopener"><img src="/assets/img/cs224n/02/p017.jpg" alt="word2vec의 예측 함수는 소프트맥스다: 내적으로 비교하고, 지수로 양수를 만들고, 어휘 전체로 정규화한다 (원본 슬라이드 p.17)" loading="lazy"></a><figcaption>word2vec의 예측 함수는 소프트맥스다: 내적으로 비교하고, 지수로 양수를 만들고, 어휘 전체로 정규화한다 · 출처: Stanford CS224N 2강 슬라이드 p.17 (Diyi Yang) · <a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=17" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
-슬라이드는 이 식을 세 단계로 읽습니다.
+### 3.3 비슷함을 확률로 바꾸기
 
-1. **내적이 유사도를 잰다.** uₒᵀv_c가 클수록 두 단어가 비슷하다는 뜻이고, 확률도 커집니다.
-2. **지수 함수가 무엇이든 양수로 만든다.** 내적은 음수일 수 있지만 확률은 음수일 수 없습니다.
-3. **어휘 전체로 나눠 확률 분포를 만든다.** 모든 단어의 확률을 더하면 1이 됩니다.
+"into 옆에 problems가 올 확률"은 어떻게 구할까요? 낱말마다 숫자 목록을 **두 벌** 줍니다. 가운데에 있을 때 쓰는 것(v)과 이웃일 때 쓰는 것(u)입니다. 계산이 쉬워지기 때문이고, 다 배운 뒤에는 둘을 평균해 하나로 씁니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=15">p.15</a> <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=25">p.25</a>
 
-이런 함수를 **소프트맥스(softmax)**라고 합니다. 가장 큰 값의 확률을 키운다는 점에서 "max"이고, 작은 값에도 확률을 조금은 남긴다는 점에서 "soft"입니다. 슬라이드는 한마디 덧붙입니다. 이름이 좀 이상하죠, 실제로 돌려주는 건 최댓값이 아니라 분포니까.
+<figure class="slide-fig fx"><div class="fx-h"><p class="fx-p">가운데 낱말 c와 후보 낱말 o가 있습니다. 두 낱말의 숫자 목록으로 "c 옆에 o가 올 확률"을 구하고 싶습니다. 확률이려면 <b>음수가 없어야</b> 하고 <b>모두 더해 1</b>이어야 합니다.</p></div><a class="fx-i" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=17" target="_blank" rel="noopener"><img src="/assets/img/cs224n/02/slides/p017.jpg" width="1280" height="721" alt="비슷함이 확률이 되는 세 걸음입니다" loading="lazy"><i style="left:34.4%;top:14%">1</i><i style="left:2.2%;top:10%">2</i><i style="left:38.4%;top:35%">3</i><i style="left:26.4%;top:61%">4</i></a><figcaption><p class="fx-o">비슷함을 재고, 양수로 만들고, 전체로 나누면 <b>확률</b>이 됩니다.</p><p class="fx-q">맨 위의 분수를 봅니다. ①, ②, ③ 순서로 붙은 설명을 따라가세요.</p><ol class="fx-s"><li><b>① 비슷함을 잰다</b> 두 목록을 곱해 더합니다(내적). 비슷할수록 큰 수가 나옵니다.</li><li><b>② 양수로 만든다</b> exp는 어떤 수를 넣어도 양수를 돌려주고, 큰 수는 더 크게 키웁니다.</li><li><b>③ 전체로 나눈다</b> 아는 낱말 모두의 값을 더해 나눕니다. 그러면 합이 1이 됩니다.</li><li><b>아래의 식</b> 같은 일을 일반적으로 쓴 것입니다. 이름이 소프트맥스입니다.</li></ol><dl class="fx-w"><div><dt>Dot product</dt><dd>내적</dd></div><div><dt>Exponentiation</dt><dd>지수로 만들기</dd></div><div><dt>Normalize</dt><dd>합이 1이 되게 맞추기</dd></div><div><dt>vocabulary</dt><dd>아는 낱말 전부</dd></div><div><dt>probability distribution</dt><dd>합이 1인 확률들</dd></div></dl><p class="fx-g"><b>그래서</b> 가장 큰 것을 더 키워서 "맥스", 작은 것도 조금은 남겨서 "소프트"입니다.</p><p class="fx-src"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=17" target="_blank" rel="noopener">2강 슬라이드 p.17</a></p></figcaption></figure>
 
-숫자 예를 하나 들어 보겠습니다(해설용 예시). 어휘가 세 단어뿐이고 내적이 각각 2, 1, 0이라면 exp를 씌워 7.39, 2.72, 1.00, 합이 11.11이니 확률은 **0.67, 0.24, 0.09**입니다. 내적 차이가 1씩인데 확률 차이는 그보다 큽니다. 이게 "max" 쪽 성질입니다.
+이 "점수를 확률로 바꾸는 식"을 <a class="term" href="#c-softmax">소프트맥스</a>라고 합니다. 이름을 기억해 두세요. LLM이 다음 토큰을 고르는 마지막 단계도 바로 이것입니다.
 
-## 5. 경사 하강법 — 손실을 조금씩 줄이기
+숫자를 넣어 보겠습니다(해설용 예시). 후보가 셋뿐이고, 가운데 낱말과의 비슷함이 각각 2, 1, 0이라고 합시다.
 
-모델의 파라미터는 모든 단어의 두 벡터입니다. d차원 벡터, V개 단어라면 θ는 **2dV 차원**의 긴 벡터 하나로 볼 수 있습니다. 이 값을 어떻게 고칠까요?
+<figure class="pic">
+<p class="lab">소프트맥스를 지난 확률</p>
+<div class="bars">
+<div class="hot"><span>problems (점수 2)</span><span class="tr"><span style="width:67.0%"></span></span><span class="v">67%</span></div>
+<div><span>crises (점수 1)</span><span class="tr"><span style="width:24.0%"></span></span><span class="v">24%</span></div>
+<div><span>banana (점수 0)</span><span class="tr"><span style="width:9.0%"></span></span><span class="v">9%</span></div>
+</div>
+<figcaption>점수 차이가 확률에서는 더 크게 벌어지지만, 꼴찌도 0이 되지는 않습니다.</figcaption>
+</figure>
 
-<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=20" target="_blank" rel="noopener"><img src="/assets/img/cs224n/02/p020.jpg" alt="경사 하강법: 현재 위치에서 기울기의 반대 방향으로 조금씩 내려간다 (원본 슬라이드 p.20)" loading="lazy"></a><figcaption>경사 하강법: 현재 위치에서 기울기의 반대 방향으로 조금씩 내려간다 · 출처: Stanford CS224N 2강 슬라이드 p.20 (Diyi Yang) · <a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=20" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
-**경사 하강법(gradient descent)**은 지금 위치에서 J의 기울기(gradient)를 구하고, 그 **반대 방향으로 조금** 움직이는 일을 반복합니다. 식으로는 θ_new = θ_old − α∇J(θ)이고, α는 한 번에 얼마나 움직일지 정하는 **학습률(learning rate)**입니다. 슬라이드 옆 주석이 재미있습니다. 우리 목적 함수는 그림처럼 매끈한 그릇 모양(볼록 함수)이 아닐 수 있지만, "살다 보면 대체로 괜찮더라 ☺".
+## 4. 숫자는 어떻게 고치나
 
-문제는 J가 말뭉치 전체의 모든 창에 대한 합이라는 점입니다. 창이 수십억 개일 수 있습니다. 한 번 업데이트하려고 전체를 다 훑으면 영원히 기다려야 합니다. 그래서 **확률적 경사 하강법(SGD)**을 씁니다. 창 하나(또는 몇 개 묶음, 미니배치)를 뽑아 기울기를 구하고 바로 업데이트합니다. 기울기가 조금 부정확해도, 자주 움직이는 편이 훨씬 빨리 도착합니다.
+### 4.1 안개 낀 산에서 내려오기
 
-학습이 끝나면 어떻게 될까요? 슬라이드의 2차원 투영 그림을 보면, word2vec은 **비슷한 단어를 공간에서 가까이** 모아 둡니다. 목적 함수는 "주변 단어 맞히기"였을 뿐인데, 부산물로 의미 공간이 생겨납니다.
+손실은 산의 높이, 우리가 고를 수 있는 숫자들은 서 있는 자리라고 합시다. 안개 때문에 산 아래는 안 보입니다. 하지만 **발밑이 어느 쪽으로 기울었는지**는 압니다. 그쪽으로 한 걸음 내딛고, 다시 기울기를 느끼고, 또 내딛습니다. 이것이 <a class="term" href="#c-graddesc">경사하강법</a>입니다.
 
-## 6. 네거티브 샘플링 — 어휘 전체를 더하지 않기
+<figure class="slide-fig fx"><div class="fx-h"><p class="fx-p">안개 낀 산을 옆에서 잘라 본 모습입니다. 가로가 우리가 바꿀 수 있는 숫자, 세로가 얼마나 틀렸는지입니다.</p></div><a class="fx-i" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=20" target="_blank" rel="noopener"><img src="/assets/img/cs224n/02/slides/p020.jpg" width="1280" height="721" alt="한 걸음씩 가장 낮은 곳으로 갑니다" loading="lazy"><i style="left:28.4%;top:53%">1</i><i style="left:44.4%;top:54%">2</i><i style="left:58.4%;top:73%">3</i><i style="left:78.4%;top:48%">4</i></a><figcaption><p class="fx-o">기울어진 쪽으로 <b>조금씩 내려가면</b> 가장 덜 틀리는 숫자에 닿습니다.</p><p class="fx-q">왼쪽 위에서 시작해 점을 따라 오른쪽 아래로 내려갑니다.</p><ol class="fx-s"><li><b>시작</b> 아무 숫자에서나 출발합니다.</li><li><b>한 걸음</b> 지금 자리의 기울기를 보고 아래쪽으로 움직입니다. 가파르면 크게, 평평하면 작게 움직입니다.</li><li><b>바닥</b> 기울기가 0입니다. 더 내려갈 곳이 없습니다.</li><li><b>오른쪽 글</b> 진짜 손실은 이렇게 매끈한 그릇 모양이 아닙니다. 그래도 해 보면 대개 잘 됩니다.</li></ol><dl class="fx-w"><div><dt>Cost</dt><dd>틀린 정도</dd></div><div><dt>Learning step</dt><dd>한 걸음</dd></div><div><dt>Random initial value</dt><dd>아무렇게나 고른 시작점</dd></div><div><dt>Minimum</dt><dd>가장 낮은 곳</dd></div><div><dt>gradient</dt><dd>기울기</dd></div><div><dt>convex</dt><dd>그릇처럼 오목한</dd></div></dl><p class="fx-g"><b>그래서</b> 그림은 숫자가 하나일 때입니다. 실제로는 수백만 개의 숫자가 <b>동시에</b> 한 걸음씩 움직입니다.</p><p class="fx-src"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=20" target="_blank" rel="noopener">2강 슬라이드 p.20</a></p></figcaption></figure>
 
-word2vec 가족에는 변형이 몇 가지 있습니다.
+한 걸음의 크기를 학습률이라고 합니다. 너무 작으면 하루 종일 걸리고, 너무 크면 골짜기를 건너뜁니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=21">p.21</a>
 
-| 구분 | 선택지 |
-|---|---|
-| 모델 | **Skip-gram**: 중심 단어로 주변 단어 예측 / **CBOW**: 주변 단어 묶음으로 중심 단어 예측 |
-| 손실 | **나이브 소프트맥스**(단순하지만 비쌈) / 계층적 소프트맥스 / **네거티브 샘플링** |
+### 4.2 기울기를 풀어 보면
 
-벡터를 두 개 쓰는 이유도 여기서 나옵니다. 최적화가 쉬워서입니다. 학습이 끝나면 둘을 평균 내서 씁니다.
+강의에서는 이 기울기를 칠판에서 직접 구합니다. 복잡해 보이지만 결과는 놀랄 만큼 단순합니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=19">p.19</a>
 
-나이브 소프트맥스의 문제는 분모입니다. 확률 하나를 계산하려면 **어휘 전체(수십만 단어)에 대해 exp를 더해야** 합니다. 창 하나마다 이걸 하면 너무 느립니다.
+<figure class="pic">
+<div class="eq"><div class="box c-llm"><b>고칠 방향</b><small>가운데 낱말을 옮길 쪽</small></div><i>=</i><div class="box c-tool"><b>진짜 이웃</b><small>글에 있던 낱말</small></div><i>−</i><div class="box c-plan"><b>예상한 이웃</b><small>확률만큼 섞은 평균</small></div></div>
+<figcaption>슬라이드에 답은 없고, 해설로 덧붙인 결과입니다.</figcaption>
+</figure>
 
-<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=27" target="_blank" rel="noopener"><img src="/assets/img/cs224n/02/p027.jpg" alt="네거티브 샘플링: 진짜 쌍의 확률은 올리고, 무작위로 뽑은 k개 가짜 쌍의 확률은 내린다 (원본 슬라이드 p.27)" loading="lazy"></a><figcaption>네거티브 샘플링: 진짜 쌍의 확률은 올리고, 무작위로 뽑은 k개 가짜 쌍의 확률은 내린다 · 출처: Stanford CS224N 2강 슬라이드 p.27 (Diyi Yang) · 원 그림: Mikolov et al. (2013) · <a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=27" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
-**네거티브 샘플링**은 문제를 바꿉니다. "어휘 중 어느 단어가 올까?"라는 수십만 지선다 대신, **"이 쌍은 진짜인가 가짜인가?"**라는 이진 분류를 여러 번 풉니다.
+**본 것에서 예상한 것을 뺍니다.** 예상이 딱 맞으면 차이가 0이라 고칠 것이 없습니다. 틀렸으면 진짜 이웃 쪽으로 당기고, 잘못 짚은 낱말에서는 밀어냅니다. 이 모양은 뒤에 나오는 신경망에서도 되풀이됩니다.
 
-- 진짜 쌍: 중심 단어와 실제로 창 안에 나온 단어. 이 쌍의 확률 σ(uₒᵀv_c)를 **올립니다.**
-- 가짜 쌍: 중심 단어와 무작위로 뽑은 k개 단어. 이 쌍들의 확률을 **내립니다.**
+### 4.3 다 읽지 말고 조금씩
 
-여기서 σ는 소프트맥스 대신 쓰는 **시그모이드(sigmoid)** 함수 1/(1+e⁻ˣ)로, 아무 실수나 0과 1 사이 확률로 바꿉니다. 슬라이드는 "곧 좋은 친구가 될 겁니다 ☺"라고 예고합니다. 3강 신경망에서 다시 만납니다.
+곧이곧대로 하면 글 전체, 수십억 자리를 다 본 뒤에야 한 걸음을 뗍니다. 그래서 **몇 자리만 뽑아 보고 바로** 고칩니다. 방향은 조금 삐뚤어도 걸음이 훨씬 잦아서 빨리 도착합니다. 이것을 확률적 경사하강법(SGD), 몇십 개씩 묶어 보는 것을 미니배치라고 합니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=22">p.22</a> 오늘날의 LLM도 이 방식으로 배웁니다.
 
-가짜 단어를 뽑는 방법에도 요령이 있습니다. 단어 빈도 U(w)를 그대로 쓰지 않고 **3/4 제곱**한 분포에서 뽑습니다. 예를 들어(해설용 예시) 빈도가 0.9와 0.1인 두 단어라면, 3/4 제곱하면 0.92와 0.18이 되고 정규화하면 약 0.84와 0.16입니다. **드문 단어가 조금 더 자주 뽑히도록** 하는 장치입니다. the나 of 같은 단어만 가짜로 뽑히면 배울 게 별로 없으니까요.
+### 4.4 50만 개를 다 견줄 필요는 없다
 
-부수 효과도 있습니다. 창 하나에서 바뀌는 벡터는 많아야 2m+1개의 실제 단어와 2km개의 가짜 단어뿐입니다. 기울기가 아주 **희소(sparse)**합니다. 그래서 실제 구현은 거대한 임베딩 행렬 전체가 아니라 해당 행만 업데이트합니다. 단어 벡터가 수백만 개인 분산 학습에서는 이게 큰 차이를 만듭니다.
+막힌 곳이 하나 더 있습니다. 소프트맥스는 확률의 합을 1로 맞추려고 **아는 낱말 전부**와 비슷함을 계산합니다. 한 자리에서 50만 번입니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=26">p.26</a>
 
-## 7. 그냥 세면 안 될까? — 동시 출현 행렬
+word2vec은 문제를 바꿉니다. "50만 개 가운데 무엇인가?" 대신 **"이 짝은 진짜인가, 가짜인가?"**를 묻습니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=26">p.26~27</a>
 
-여기서 의문이 하나 생깁니다. word2vec은 말뭉치를 창 단위로 여러 번 훑으며 조금씩 배웁니다. **어떤 단어가 어떤 단어 근처에 몇 번 나왔는지 한꺼번에 세 두면** 더 간단하지 않을까요?
+<figure class="pic">
+<div class="cols">
+<div class="box c-tool"><span class="bt">진짜 짝</span>into와 <b>banking</b>. 글에서 정말 옆에 있었습니다. 비슷하게 만듭니다.</div>
+<div class="box c-bad"><span class="bt">가짜 짝 몇 개</span>into와 <b>바나나</b>, into와 <b>기린</b>. 아무렇게나 뽑았습니다. 멀어지게 만듭니다.</div>
+</div>
+</figure>
 
-<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=31" target="_blank" rel="noopener"><img src="/assets/img/cs224n/02/p031.jpg" alt="창 크기 1의 동시 출현 행렬: &quot;I like deep learning / I like NLP / I enjoy flying&quot; (원본 슬라이드 p.31)" loading="lazy"></a><figcaption>창 크기 1의 동시 출현 행렬: "I like deep learning / I like NLP / I enjoy flying" · 출처: Stanford CS224N 2강 슬라이드 p.31 (Diyi Yang) · <a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=31" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
-말뭉치가 세 문장뿐이라고 해 봅시다. "I like deep learning", "I like NLP", "I enjoy flying". 창 크기 1로 이웃한 횟수를 세면 위와 같은 표가 나옵니다. I와 like는 2번, I와 enjoy는 1번. 이 행렬의 각 행을 단어 벡터로 쓸 수 있습니다.
+이것을 <a class="term" href="#c-negsample">네거티브 샘플링</a>이라고 합니다. 50만 번이 몇 번으로 줄었습니다. 가짜는 자주 나오는 낱말에서 많이 뽑되, 드문 낱말도 조금 더 뽑히게 손봅니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=27">p.27</a>
 
-창 대신 문서 단위로 셀 수도 있습니다. 그러면 같은 문서에 자주 나오는 단어끼리 묶여 "스포츠 용어"처럼 **주제**가 드러납니다. 이것이 잠재 의미 분석(LSA)의 출발점입니다. 창 단위로 세면 문법과 의미 정보가 더 잡힙니다.
+### 4.5 그러자 낱말이 모였다
 
-문제는 크기입니다. 행렬은 어휘 크기의 제곱이고, 대부분 0입니다. 그래서 차원을 줄입니다. 고전적 방법은 **특이값 분해(SVD)**입니다. X를 UΣVᵀ로 분해하고, 가장 큰 특이값 k개만 남기면 X의 **최선의 랭크 k 근사**가 됩니다. 과제 1에서 직접 해 봅니다.
+<figure class="slide-fig fx"><div class="fx-h"><p class="fx-p">낱말마다 숫자가 수백 개라 그대로는 그릴 수 없습니다. 가까운 것은 가깝게 둔 채 종이 위로 눌러 편 지도입니다.</p></div><a class="fx-i" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=24" target="_blank" rel="noopener"><img src="/assets/img/cs224n/02/slides/p024.jpg" width="1280" height="721" alt="다 배운 뒤 낱말들이 놓인 자리입니다" loading="lazy"><i style="left:10.4%;top:28%">1</i><i style="left:10.4%;top:62%">2</i><i style="left:25.4%;top:52%">3</i><i style="left:77.4%;top:70%">4</i></a><figcaption><p class="fx-o">시키지 않았는데도 <b>뜻이 비슷한 낱말끼리 모여</b> 있습니다.</p><p class="fx-q">가로세로에는 뜻이 없습니다. <b>누구 옆에 누가 있는지</b>만 보세요. 글자가 작으니 눌러서 크게 보면 좋습니다.</p><ol class="fx-s"><li><b>왼쪽 위</b> seven, eight, nine, zero. 숫자를 뜻하는 말입니다.</li><li><b>왼쪽 가운데</b> tuesday, christmas. 요일과 날입니다.</li><li><b>그 옆</b> 삼성(samsung)과 노키아(nokia)가 붙어 있습니다.</li><li><b>오른쪽</b> science, biology, physics. 학문 이름입니다.</li></ol><dl class="fx-w"><div><dt>objective function</dt><dd>줄이거나 키우려는 점수</dd></div><div><dt>space</dt><dd>숫자로 된 공간</dd></div></dl><p class="fx-g"><b>그래서</b> 이웃이 비슷한 낱말은 비슷한 답을 내야 하니, 숫자도 비슷해질 수밖에 없습니다.</p><p class="fx-src"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=24" target="_blank" rel="noopener">2강 슬라이드 p.24</a></p></figcaption></figure>
 
-다만 원래 횟수에 SVD를 그대로 돌리면 잘 안 됩니다. the, he, has 같은 기능어가 너무 자주 나와서 문법 정보가 과하게 영향을 주기 때문입니다. 그래서 여러 요령을 씁니다. 횟수에 로그를 씌우거나, min(X, 100)으로 상한을 두거나, 기능어를 빼거나, 가까운 단어에 가중치를 더 주는 식입니다.
+아무도 "요일끼리 묶어라"라고 시키지 않았습니다. 이웃 맞히기만 했는데 뜻이 비슷한 것끼리 모였습니다.
 
-<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=35" target="_blank" rel="noopener"><img src="/assets/img/cs224n/02/p035.jpg" alt="크기를 조정한 동시 출현 벡터에서 드러나는 의미 패턴: 동사와 행위자 사이의 일정한 방향 (원본 슬라이드 p.35)" loading="lazy"></a><figcaption>크기를 조정한 동시 출현 벡터에서 드러나는 의미 패턴: 동사와 행위자 사이의 일정한 방향 · 출처: Stanford CS224N 2강 슬라이드 p.35 (Diyi Yang) · 원 그림: Rohde et al. (2005), COALS · <a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=35" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
-그렇게 만든 벡터에서 흥미로운 구조가 나타납니다. Rohde 등(2005)의 COALS 모델에서 drive→driver, swim→swimmer, teach→teacher처럼 **동사에서 그 일을 하는 사람으로 가는 방향이 거의 일정합니다.** 의미 관계가 벡터 공간의 방향으로 나타나는 겁니다.
+## 5. 세면 되지 않나? 그리고 GloVe
 
-## 8. GloVe — 세기와 예측을 합치다
+### 5.1 처음부터 세는 방법
 
-정리하면 두 흐름이 있었습니다. **세는 방법**(LSA, COALS)은 빠르고 통계를 효율적으로 쓰지만, 유추 같은 과제에서 약했습니다. **예측하는 방법**(word2vec)은 성능이 좋지만 말뭉치를 여러 번 훑어야 했습니다. **GloVe**(Pennington, Socher, Manning, EMNLP 2014)는 둘을 합칩니다.
+여기서 강의는 스스로 딴지를 겁니다. 글을 몇 번씩 되풀이해 읽지 말고, **누가 누구 옆에 몇 번 있었는지** 처음부터 표로 세어 두면 안 될까요? <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=30">p.30</a>
 
-GloVe가 던진 질문은 이겁니다. **동시 출현 확률의 비율을 벡터 공간의 선형 성분으로 담을 수 있을까?**
+<figure class="slide-fig fx"><div class="fx-h"><p class="fx-p">글이 딱 세 문장이라고 합시다. "나는 딥러닝을 좋아한다", "나는 NLP를 좋아한다", "나는 나는 것을 즐긴다". 낱말마다 <b>바로 옆에</b> 누가 몇 번 있었는지 셉니다.</p></div><a class="fx-i" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=31" target="_blank" rel="noopener"><img src="/assets/img/cs224n/02/slides/p031.jpg" width="1280" height="721" alt="짧은 세 문장으로 만든 표입니다" loading="lazy"><i style="left:31.4%;top:48%">1</i><i style="left:31.4%;top:53%">2</i><i style="left:31.4%;top:59%">3</i><i style="left:2.2%;top:22%">4</i></a><figcaption><p class="fx-o">누가 누구 옆에 몇 번 있었는지 센 표이고, <b>한 줄이 곧 그 낱말의 벡터</b>입니다.</p><p class="fx-q">왼쪽에서 낱말을 하나 고르고 오른쪽으로 읽습니다.</p><ol class="fx-s"><li><b>I(나) 줄</b> like 칸이 2입니다. "I like"가 두 번 나왔기 때문입니다. enjoy 칸은 1입니다.</li><li><b>like 줄</b> deep과 NLP 옆에 한 번씩 있었습니다.</li><li><b>enjoy 줄</b> I와 flying 옆에 있었습니다.</li><li><b>왼쪽 위 글</b> 여기서는 한 칸 옆만 봤지만 보통 5~10칸을 봅니다.</li></ol><dl class="fx-w"><div><dt>co-occurrence</dt><dd>함께 나옴</dd></div><div><dt>counts</dt><dd>횟수</dd></div><div><dt>Symmetric</dt><dd>왼쪽인지 오른쪽인지 가리지 않음</dd></div><div><dt>corpus</dt><dd>모아 둔 글</dd></div></dl><p class="fx-g"><b>그래서</b> like와 enjoy는 둘 다 I 옆에 있어서 줄의 모양이 조금 닮았습니다. <b>세기만 해도</b> 비슷함이 보이기 시작합니다.</p><p class="fx-src"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=31" target="_blank" rel="noopener">2강 슬라이드 p.31</a></p></figcaption></figure>
 
-<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=37" target="_blank" rel="noopener"><img src="/assets/img/cs224n/02/p037.jpg" alt="GloVe: 내적이 동시 출현 확률의 로그가 되도록, 그래서 벡터 차이가 확률의 비율을 나타내도록 학습한다 (원본 슬라이드 p.37)" loading="lazy"></a><figcaption>GloVe: 내적이 동시 출현 확률의 로그가 되도록, 그래서 벡터 차이가 확률의 비율을 나타내도록 학습한다 · 출처: Stanford CS224N 2강 슬라이드 p.37 (Diyi Yang) · 원 그림: Pennington, Socher & Manning (2014) · <a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=37" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
-왜 비율일까요? ice(얼음)와 steam(증기)을 구분하는 건 무엇일까요(해설용으로 GloVe 논문의 예를 빌립니다). solid는 ice 근처에 훨씬 자주 나오고, gas는 steam 근처에 훨씬 자주 나옵니다. water는 둘 다와 자주, fashion은 둘 다와 드물게 나옵니다. 그래서 P(x|ice)/P(x|steam)을 보면 solid는 크고, gas는 작고, water와 fashion은 1에 가깝습니다. **의미의 차이는 확률 자체가 아니라 확률의 비율에 있습니다.**
+표의 한 줄이 곧 그 낱말의 숫자 목록이 됩니다. 실제로 이 길이 word2vec보다 먼저 있었습니다. 문제는 크기입니다. 낱말이 50만 개면 칸이 50만×50만이고 거의 다 0입니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=32">p.32</a>
 
-GloVe는 이를 이렇게 담습니다. 두 단어 벡터의 내적이 동시 출현 확률의 로그가 되게 합니다(wᵢ · wⱼ = log P(i|j)). 그러면 벡터의 **차이**와의 내적이 확률의 **비율**의 로그가 됩니다. 손실은 모든 단어 쌍에 대해 (wᵢᵀw̃ⱼ + bᵢ + b̃ⱼ − log Xᵢⱼ)²를 더하되, f(Xᵢⱼ)로 가중치를 줍니다. 너무 자주 나오는 쌍이 손실을 지배하지 않도록 f는 일정 횟수 이상에서 평평해집니다.
+그래서 표를 **중요한 줄기 몇백 개로 줄이는** 수학(<a class="term" href="#c-svd">SVD</a>)을 씁니다. 큰 사진을 알아볼 만큼만 남기고 줄이는 것과 비슷합니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=33">p.33</a> 다만 날것의 횟수로는 잘 안 됩니다. "the" 같은 낱말이 어디에나 너무 많아서입니다. 로그를 씌우거나 100번 넘으면 자르는 손질을 하면 훨씬 좋아집니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=34">p.34</a>
 
-장점은 슬라이드에 두 줄로 적혀 있습니다. **학습이 빠르고, 거대한 말뭉치로 확장됩니다.** 동시 출현 행렬을 한 번 세 두면 그다음부터는 행렬만 보고 학습하니까요.
+<figure class="slide-fig fx"><div class="fx-h"><p class="fx-p">세어 만든 표를 손질하고 줄인 뒤, 낱말 몇 개를 지도에 놓았습니다. "운전하다"와 "운전사"처럼 <b>하는 일과 그 일을 하는 사람</b>을 함께 골랐습니다.</p></div><a class="fx-i" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=35" target="_blank" rel="noopener"><img src="/assets/img/cs224n/02/slides/p035.jpg" width="1280" height="721" alt="손질한 표에서 뜻밖의 무늬가 나왔습니다" loading="lazy"><i style="left:38.4%;top:29%">1</i><i style="left:48.4%;top:46%">2</i><i style="left:56.4%;top:63%">3</i></a><figcaption><p class="fx-o">하는 일에서 하는 사람으로 가는 <b>방향이 거의 똑같습니다.</b></p><p class="fx-q">화살표 세 개의 길이와 기울기를 견줘 보세요.</p><ol class="fx-s"><li><b>운전하다 → 운전사</b> 오른쪽 위로 갑니다.</li><li><b>수영하다 → 수영 선수</b> 같은 쪽으로 비슷하게 갑니다.</li><li><b>가르치다 → 선생님</b> 역시 같은 쪽입니다.</li></ol><dl class="fx-w"><div><dt>DRIVE, SWIM, TEACH</dt><dd>운전하다, 수영하다, 가르치다</dd></div><div><dt>DRIVER, SWIMMER, TEACHER</dt><dd>운전사, 수영 선수, 선생님</dd></div><div><dt>semantic patterns</dt><dd>뜻의 무늬</dd></div></dl><p class="fx-g"><b>그래서</b> "~하는 사람"이라는 관계가 <b>화살표 하나</b>로 나타난 것입니다. 낱말의 자리뿐 아니라 자리의 차이에도 뜻이 있습니다.</p><p class="fx-src"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=35" target="_blank" rel="noopener">2강 슬라이드 p.35</a></p></figcaption></figure>
 
-## 9. 단어 벡터는 어떻게 평가하나
+### 5.2 둘의 좋은 점을 합치다
 
-NLP 평가에는 두 갈래가 있습니다.
+2014년 스탠퍼드의 GloVe는 이 무늬가 왜 생기는지 물었습니다. 답은 **횟수의 비율**이었습니다. 원래 논문의 예로 보면 이렇습니다.
 
-| | 내재적(intrinsic) 평가 | 외재적(extrinsic) 평가 |
-|---|---|---|
-| 무엇을 | 중간 과제 하나 | 실제 과제 |
-| 장점 | 빠르고, 시스템을 이해하는 데 도움 | 진짜 쓸모를 보여 줌 |
-| 단점 | 실제 과제와 상관이 있는지 불분명 | 오래 걸리고, 문제가 어느 부분에서 생겼는지 모름 |
+<figure class="pic">
+<div class="cols">
+<div class="box c-mem"><span class="bt">"고체" 옆에는</span><b>얼음</b>이 자주, <b>증기</b>는 드물게 옵니다. 비율이 큽니다.</div>
+<div class="box c-env"><span class="bt">"물" 옆에는</span>얼음도 증기도 자주 옵니다. 비율이 1쯤이라 둘을 가르지 못합니다.</div>
+</div>
+<figcaption>GloVe 논문의 예입니다. 뜻의 차이는 횟수가 아니라 비율에 있습니다.</figcaption>
+</figure>
 
-외재적 평가의 판정 기준은 단순합니다. **다른 건 그대로 두고 그 부분 하나만 바꿨는데 정확도가 올랐다면, 이긴 겁니다.**
+그래서 GloVe는 **두 벡터의 내적이 함께 나온 횟수의 로그와 같아지도록** 숫자를 맞춥니다. 그러면 벡터의 **뺄셈**이 비율을, 곧 뜻의 차이를 나타냅니다. 세어 둔 표를 쓰니 빠르고, 아주 큰 글에도 쓸 수 있습니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=36">p.36~37</a>
 
-### 유추
+## 6. 잘 만들었는지 어떻게 아나
 
-가장 유명한 내재적 평가는 유추입니다.
+재는 방법은 두 갈래입니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=38">p.38</a>
 
-<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=39" target="_blank" rel="noopener"><img src="/assets/img/cs224n/02/p039.jpg" alt="단어 벡터 유추: man:woman :: king:? 의 답을 벡터 덧셈과 코사인 거리로 찾는다 (원본 슬라이드 p.39)" loading="lazy"></a><figcaption>단어 벡터 유추: man:woman :: king:? 의 답을 벡터 덧셈과 코사인 거리로 찾는다 · 출처: Stanford CS224N 2강 슬라이드 p.39 (Diyi Yang) · <a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=39" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
-"man이 woman이라면 king은?" 벡터로 계산하면 king − man + woman에 가장 가까운 단어를 찾으면 됩니다. 답이 queen이면 맞습니다. 의미 관계(성별, 수도)와 문법 관계(시제, 비교급)를 모두 이렇게 시험할 수 있습니다.
+<figure class="pic">
+<div class="cols">
+<div class="box c-plan"><span class="bt">안에서 재기</span>벡터만 놓고 작은 시험을 봅니다. <b>빠르지만</b>, 진짜 일에 도움이 되는지는 모릅니다.</div>
+<div class="box c-tool"><span class="bt">밖에서 재기</span>진짜 일에 넣어 봅니다. <b>확실하지만</b> 오래 걸리고, 무엇 덕에 좋아졌는지 가리기 어렵습니다.</div>
+</div>
+</figure>
 
-슬라이드는 두 가지 단서를 붙입니다. 첫째, 검색할 때 **입력 단어 자체는 후보에서 뺍니다(!).** 빼지 않으면 king − man + woman에 가장 가까운 단어가 그냥 king인 경우가 많습니다. 느낌표가 붙은 이유입니다. 둘째, 정보가 벡터 안에 있더라도 **선형이 아니면** 이 방법으로는 못 찾습니다.
+### 6.1 안에서 재기: 뜻으로 산수하기
 
-### 사람 판단과의 상관
+"남자와 여자의 관계는, 왕과 누구의 관계와 같을까?" 숫자 목록이니 계산할 수 있습니다. **왕 − 남자 + 여자**를 구해 가장 가까운 낱말을 찾습니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=39">p.39</a>
 
-다른 방법은 사람이 매긴 유사도 점수와 비교하는 것입니다.
+<figure class="slide-fig fx"><div class="fx-h"><p class="fx-p">남자와 여자처럼 짝을 이루는 낱말을 골라, GloVe가 준 자리에 놓고 짝끼리 점선으로 이었습니다.</p></div><a class="fx-i" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=40" target="_blank" rel="noopener"><img src="/assets/img/cs224n/02/slides/p040.jpg" width="1280" height="721" alt="짝지은 낱말끼리 이은 선을 보세요" loading="lazy"><i style="left:31.4%;top:78%">1</i><i style="left:60.4%;top:76%">2</i><i style="left:27.4%;top:47%">3</i><i style="left:72.4%;top:31%">4</i></a><figcaption><p class="fx-o">남자 쪽에서 여자 쪽으로 가는 <b>점선들이 거의 나란합니다.</b></p><p class="fx-q">점선의 아래쪽 끝이 남자를, 위쪽 끝이 여자를 뜻하는 말입니다. 점선의 기울기만 보세요.</p><ol class="fx-s"><li><b>남자 – 여자</b> man에서 woman으로 올라갑니다.</li><li><b>왕 – 여왕</b> king에서 queen으로 올라갑니다. 기울기가 비슷합니다.</li><li><b>형제 – 자매</b> brother에서 sister로 갑니다.</li><li><b>공작 – 공작 부인</b> duke에서 duchess로 갑니다.</li></ol><dl class="fx-w"><div><dt>niece, nephew</dt><dd>조카딸, 조카</dd></div><div><dt>aunt, uncle</dt><dd>이모·고모, 삼촌</dd></div><div><dt>heir, heiress</dt><dd>상속인</dd></div><div><dt>emperor, empress</dt><dd>황제, 황후</dd></div></dl><p class="fx-g"><b>그래서</b> 그래서 왕의 자리에서 "남자에서 여자로 가는 화살표"만큼 움직이면 <b>여왕 근처</b>에 닿습니다.</p><p class="fx-src"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=40" target="_blank" rel="noopener">2강 슬라이드 p.40</a></p></figcaption></figure>
 
-<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=41" target="_blank" rel="noopener"><img src="/assets/img/cs224n/02/p041.jpg" alt="WordSim353: 사람이 매긴 단어 쌍의 유사도(0–10)와 벡터 거리의 상관을 본다 (원본 슬라이드 p.41)" loading="lazy"></a><figcaption>WordSim353: 사람이 매긴 단어 쌍의 유사도(0–10)와 벡터 거리의 상관을 본다 · 출처: Stanford CS224N 2강 슬라이드 p.41 (Diyi Yang) · <a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=41" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
-WordSim353 데이터셋에서 tiger–cat은 7.35, tiger–tiger는 10, professor–doctor는 6.62, stock–jaguar는 0.92입니다. 벡터의 코사인 유사도가 이 순서를 얼마나 잘 따라가는지 상관계수로 잽니다. 슬라이드의 비교표에서는 420억 토큰으로 학습한 GloVe가 WS353에서 75.9로 가장 높았습니다.
+매력적이지만 강의는 두 가지를 짚습니다. 답을 찾을 때 문제에 나온 낱말은 **빼고** 찾습니다. 빼지 않으면 "왕"이 그대로 답으로 나오기 쉽습니다. 그리고 관계가 곧은 선으로 들어 있지 않으면 이 시험은 알아채지 못합니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=39">p.39</a>
 
-### 실제 과제
+사람의 느낌과 견주는 방법도 있습니다. 사람들에게 두 낱말이 얼마나 비슷한지 10점 만점으로 매기게 하고, 벡터의 점수가 같은 순서로 오르내리는지 봅니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=41">p.41~42</a>
 
-외재적 평가의 예는 **개체명 인식(NER)**입니다. "Chris Manning lives in Palo Alto."에서 Chris Manning은 사람, Palo Alto는 장소라고 표시하는 과제입니다. 좋은 단어 벡터를 입력으로 쓰면 NER 성능이 직접 오릅니다. 슬라이드의 표에서는 GloVe가 개발 세트 93.2, ACE 82.9로 비교 대상 중 가장 높은 축에 들었습니다.
+<figure class="pic">
+<p class="lab">사람이 매긴 비슷함</p>
+<div class="bars">
+<div class="hot"><span>호랑이 · 고양이</span><span class="tr"><span style="width:73.5%"></span></span><span class="v">7.35</span></div>
+<div><span>비행기 · 자동차</span><span class="tr"><span style="width:57.7%"></span></span><span class="v">5.77</span></div>
+<div><span>주식 · 재규어</span><span class="tr"><span style="width:9.2%"></span></span><span class="v">0.92</span></div>
+</div>
+<figcaption>WordSim353이라는 자료의 일부입니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=41">p.41</a></figcaption>
+</figure>
 
-## 10. 정리
+### 6.2 밖에서 재기: 사람 이름 찾기
 
-> **핵심:** 단어의 의미는 사전이 아니라 **주변 단어의 분포**로 정의할 수 있고, 그 분포를 잘 예측하도록 학습한 **수백 차원의 실수 벡터**에 담을 수 있습니다.
+"크리스 매닝은 팰로앨토에 산다"에서 사람 이름과 땅 이름을 찾는 일(<a class="term" href="#c-ner">개체명 인식</a>)에 넣어 봤습니다. 예전 방식의 특징만 쓰면 시험 점수가 85.4, GloVe 벡터를 더하면 88.3이었습니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=43">p.43</a> 벡터를 만든 방법과 전혀 다른 일에서도 도움이 된 것입니다.
 
-- **원-핫 벡터**는 모든 단어를 똑같이 다르게 취급합니다. 유사도가 없습니다.
-- **word2vec**은 중심 단어로 주변 단어를 맞히는 게임으로 벡터를 학습합니다. 확률은 내적과 소프트맥스로, 학습은 SGD로, 속도는 네거티브 샘플링으로 해결합니다.
-- **동시 출현 행렬 + SVD**는 같은 정보를 세서 얻습니다. 기능어 보정이 필요합니다.
-- **GloVe**는 둘을 합쳐 동시 출현 확률의 비율을 벡터 차이로 담습니다.
-- **평가**는 유추와 사람 판단(내재적), 그리고 실제 과제(외재적)로 합니다.
+> **핵심:** 낱말의 뜻을 사람이 적어 주지 않았습니다. **옆자리 맞히기를 시켰더니** 뜻이 숫자에 배어들었습니다. LLM은 이 놀이를 훨씬 크게, 훨씬 긴 문맥으로 하는 것입니다.
 
-그런데 아직 하나 남았습니다. 강의에서 "기울기를 구한다"고 쉽게 말했지만, 수백만 개의 파라미터에 대한 기울기를 실제로 어떻게 계산할까요? 단어 벡터 위에 여러 층을 쌓은 신경망이라면 더 복잡해질 텐데요. 3강에서 역전파로 답합니다.
+남은 약점도 있습니다. 낱말마다 목록이 **하나뿐**이라, 먹는 배와 타는 배가 같은 숫자를 갖습니다. 문맥에 따라 숫자가 바뀌는 길은 7강에서 나옵니다(해설).
 
-## 셀프 체크
+## 7. 마무리: 배운 내용과 용어 QnA
+
+### 7.1 한눈에 다시 보기
+
+<figure class="pic">
+<div class="flow">
+<div class="st bad"><b>사전과 번호표</b>얼마나 비슷한지 모름</div>
+<div class="st c-plan"><b>이웃이 뜻이다</b>1957년 퍼스</div>
+<div class="st c-llm"><b>word2vec</b>이웃 맞히기로 숫자를 배움</div>
+<div class="st c-mem"><b>GloVe</b>세어 둔 횟수의 비율을 뺄셈에 담음</div>
+<div class="st c-tool"><b>재기</b>유추 문제, 사람 점수, 진짜 일</div>
+</div>
+</figure>
+
+### 7.2 배운 내용 QnA
 
 답을 먼저 떠올려 보고 펼쳐 보세요.
 
-<details class="qa"><summary><span class="qn">Q1</span>원-핫 벡터로 motel과 hotel의 유사도를 잴 수 없는 이유는?</summary><div class="qa-a"><p>서로 다른 자리에만 1이 있어 내적이 항상 0입니다. 모든 단어 쌍이 직교해서 유사도라는 개념이 없습니다.</p></div></details>
+<details class="qa"><summary><span class="qn">Q1</span>번호표(원핫)로는 왜 "모텔"을 찾는 사람에게 "호텔"을 보여 줄 수 없나요?</summary><div class="qa-a"><p>낱말마다 켜진 칸이 달라서 겹치는 곳이 없습니다. 어떤 두 낱말을 견줘도 비슷함이 0입니다.</p></div></details>
+<details class="qa"><summary><span class="qn">Q2</span>word2vec은 정답을 누가 달아 주나요?</summary><div class="qa-a"><p>아무도 달지 않습니다. 글에서 실제로 옆에 있던 낱말이 정답입니다.</p></div></details>
+<details class="qa"><summary><span class="qn">Q3</span>숫자를 고치는 방향을 한마디로 하면요?</summary><div class="qa-a"><p>진짜 이웃에서 모델이 예상한 이웃의 평균을 뺀 쪽입니다. 예상이 맞으면 고칠 것이 없습니다.</p></div></details>
+<details class="qa"><summary><span class="qn">Q4</span>네거티브 샘플링은 무엇을 아끼나요?</summary><div class="qa-a"><p>50만 낱말 모두와 견주는 계산입니다. 진짜 짝 하나와 가짜 짝 몇 개만 가려내면 됩니다.</p></div></details>
+<details class="qa"><summary><span class="qn">Q5</span>GloVe가 본 "뜻의 차이"는 어디에 있나요?</summary><div class="qa-a"><p>함께 나온 횟수의 비율입니다. 로그를 쓰면 비율이 뺄셈이 되어 벡터의 차이로 나타납니다.</p></div></details>
 
-<details class="qa"><summary><span class="qn">Q2</span>word2vec이 단어마다 벡터를 두 개(v, u) 두는 이유와, 학습 후 처리는?</summary><div class="qa-a"><p>중심 단어일 때와 문맥 단어일 때 벡터를 분리하면 최적화가 쉬워집니다. 학습이 끝나면 두 벡터를 평균 내서 씁니다.</p></div></details>
+### 7.3 용어 QnA
 
-<details class="qa"><summary><span class="qn">Q3</span>소프트맥스의 세 단계를 말해 보세요.</summary><div class="qa-a"><p>내적으로 유사도를 재고, 지수로 양수를 만들고, 어휘 전체로 나눠 확률 분포로 정규화합니다.</p></div></details>
+본문에서 누르면 열리던 설명을 모았습니다. 한 줄로 답해 본 뒤 펼쳐 보세요.
 
-<details class="qa"><summary><span class="qn">Q4</span>네거티브 샘플링은 무엇을 무엇으로 바꾸나요? 가짜 단어는 어떤 분포에서 뽑나요?</summary><div class="qa-a"><p>어휘 전체에 대한 다지선다(비싼 소프트맥스)를, 진짜 쌍 하나와 가짜 쌍 k개에 대한 이진 분류(시그모이드)로 바꿉니다. 가짜 단어는 유니그램 빈도의 3/4 제곱 분포에서 뽑아 드문 단어가 더 자주 뽑히게 합니다.</p></div></details>
+{% include concepts/onehot.html %}
+{% include concepts/wordvec.html %}
+{% include concepts/dot.html %}
+{% include concepts/loss.html %}
+{% include concepts/softmax.html %}
+{% include concepts/graddesc.html %}
+{% include concepts/negsample.html %}
+{% include concepts/svd.html %}
+{% include concepts/ner.html %}
+{% include concepts/llm.html %}
+{% include concepts/embedding.html %}
+{% include concepts/attention.html %}
+{% include concepts/decoding.html %}
+{% include concepts/hallucination.html %}
+{% include concepts/rag.html %}
+{% include concepts/react.html %}
+{% include concepts/cot.html %}
 
-<details class="qa"><summary><span class="qn">Q5</span>GloVe는 왜 동시 출현 확률 자체가 아니라 비율에 주목하나요?</summary><div class="qa-a"><p>두 단어(ice, steam)를 가르는 의미 성분은 다른 단어(solid, gas)와의 확률 비율에서 크게 드러나고, 둘 다와 관련되거나 무관한 단어(water, fashion)는 비율이 1에 가깝기 때문입니다. 내적을 로그 확률로 맞추면 벡터 차이가 이 비율을 나타냅니다.</p></div></details>
-
-<details class="qa"><summary><span class="qn">Q6</span>유추 평가에서 입력 단어를 후보에서 빼는 이유는?</summary><div class="qa-a"><p>빼지 않으면 king − man + woman에 가장 가까운 단어가 king 자신인 경우가 많아서입니다.</p></div></details>
+오늘은 낱말 하나를 숫자로 바꿨습니다. 3강에서는 그 숫자를 여러 층으로 쌓은 신경망에 넣고, 층이 깊어도 **어느 숫자를 얼마나 고칠지** 한 번에 구하는 법을 배웁니다.
 
 ## 참고문헌
 
-1. Mikolov et al. (2013), *Efficient Estimation of Word Representations in Vector Space*, arXiv:1301.3781.
-2. Mikolov et al. (2013), *Distributed Representations of Words and Phrases and their Compositionality*, NeurIPS.
-3. Pennington, Socher & Manning (2014), *GloVe: Global Vectors for Word Representation*, EMNLP.
-4. Rohde, Gonnerman & Plaut (2005), *An Improved Model of Semantic Similarity Based on Lexical Co-Occurrence*.
-5. Diyi Yang (2026). *CS224N: Natural Language Processing with Deep Learning*, Lecture 2: Word Vectors, Stanford University. <https://web.stanford.edu/class/cs224n/>
-
-<p class="small muted">이 글은 공개된 강의 슬라이드를 바탕으로 공부하며 다시 쓴 비공식 노트입니다. 본문 그림은 원 슬라이드 페이지를 옮겨 왔고, 캡션에 슬라이드 쪽수와 원 그림의 출처를 적었습니다. 해설자가 덧붙인 예시는 본문에 그렇게 표시했습니다.</p>
+1. Diyi Yang (2026). *Word Vectors*, CS224N Lecture 2, Stanford University.
+2. Mikolov et al. (2013). *Efficient Estimation of Word Representations in Vector Space*. arXiv:1301.3781
+3. Mikolov et al. (2013). *Distributed Representations of Words and Phrases and their Compositionality*. arXiv:1310.4546
+4. Pennington, Socher, Manning (2014). *GloVe: Global Vectors for Word Representation*. EMNLP.

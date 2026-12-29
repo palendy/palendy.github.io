@@ -1,0 +1,12 @@
+<details class="concept" id="c-wordvec"><summary><span class="qn">Q</span><span class="cq">단어 벡터가 뭔가요?</span></summary>
+<div class="concept-b">
+<p class="one">낱말 하나를 숫자 수백 개의 목록으로 바꾼 것입니다. 비슷한 낱말은 비슷한 숫자를 갖습니다.</p>
+<p><b class="ch">왜 나왔나</b> 예전에는 낱말에 번호만 붙였습니다. 모텔이 3번, 호텔이 7번이면 컴퓨터는 둘이 비슷한 줄 모릅니다. 숫자 목록으로 바꾸면 <b>가까움</b>을 잴 수 있습니다.</p>
+<figure class="pic">
+<svg viewBox="0 0 440 210" role="img" aria-label="지도 위에 호텔과 모텔이 가까이, 고양이와 강아지가 가까이 있고 두 무리는 멀다"><rect class="bx" x="20" y="12" width="400" height="180" rx="12"/><circle cx="110" cy="70" r="6" fill="#1f5eff"/><text x="122" y="75">호텔</text><circle cx="140" cy="105" r="6" fill="#1f5eff"/><text x="152" y="110">모텔</text><circle cx="300" cy="120" r="6" fill="#d96500"/><text x="312" y="125">고양이</text><circle cx="280" cy="155" r="6" fill="#d96500"/><text x="292" y="160">강아지</text></svg>
+<figcaption>실제로는 두 방향이 아니라 수백 방향의 지도입니다. 해설용 그림입니다.</figcaption>
+</figure>
+<p><b class="ch">어떻게 만드나</b> "함께 다니는 낱말이 비슷하면 뜻도 비슷하다"는 생각으로, 많은 글을 읽으며 숫자를 조금씩 맞춥니다. 2013년 구글의 word2vec이 이 방법을 널리 퍼뜨렸습니다.</p>
+<p><b class="ch">헷갈리기 쉬운 점</b> 문장이나 문서 전체를 숫자 목록으로 바꾼 것은 흔히 <a class="term" href="#c-embedding">임베딩</a>이라고 부릅니다. 원리는 같습니다.</p>
+</div>
+</details>

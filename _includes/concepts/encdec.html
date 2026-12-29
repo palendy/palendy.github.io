@@ -1,0 +1,14 @@
+<details class="concept" id="c-encdec"><summary><span class="qn">Q</span><span class="cq">인코더-디코더가 뭔가요?</span></summary>
+<div class="concept-b">
+<p class="one">읽는 신경망과 쓰는 신경망을 이어 붙인 구조입니다. 번역에서 나왔습니다.</p>
+<p><b class="ch">왜 나왔나</b> 번역은 낱말을 하나씩 바꾸는 일이 아닙니다. 순서도 길이도 다릅니다. 그래서 문장을 <b>끝까지 읽은 다음</b> 새로 쓰게 했습니다.</p>
+<figure class="pic">
+<div class="flow">
+<div class="st c-llm"><b>인코더</b>원래 문장을 끝까지 읽음</div>
+<div class="st c-mem"><b>뜻</b>숫자 묶음으로 모아 둠</div>
+<div class="st c-plan"><b>디코더</b>새 문장을 한 낱말씩 씀</div>
+</div>
+</figure>
+<p><b class="ch">그 뒤</b> 가운데 한 곳에 다 담기 어려워, 쓰는 동안 원문을 다시 들여다보게 한 것이 <a class="term" href="#c-attention">어텐션</a>입니다. 요즘 LLM은 대개 쓰는 쪽(디코더)만 씁니다.</p>
+</div>
+</details>

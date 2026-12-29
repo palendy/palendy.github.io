@@ -1,0 +1,14 @@
+<details class="concept" id="c-negsample"><summary><span class="qn">Q</span><span class="cq">네거티브 샘플링이 뭔가요?</span></summary>
+<div class="concept-b">
+<p class="one">낱말 전체와 견주는 대신, 진짜 짝과 몇 개의 가짜 짝만 가려내게 해서 계산을 줄이는 방법입니다.</p>
+<p><b class="ch">막힌 곳</b> <a class="term" href="#c-softmax">소프트맥스</a>는 아는 낱말 모두의 점수를 더해야 합니다. 50만 낱말이면 한 번 배울 때 50만 번입니다.</p>
+<p><b class="ch">무엇이 풀었나</b> 객관식 50만 지선다를 <b>O, X 문제 몇 개</b>로 바꿨습니다. 글에서 본 짝은 O, 아무렇게나 뽑은 짝은 X입니다.</p>
+<figure class="pic">
+<div class="cols">
+<div class="box c-tool"><span class="bt">O에 가깝게</span>into – banking</div>
+<div class="box c-bad"><span class="bt">X에 가깝게</span>into – 기린, into – 바나나</div>
+</div>
+</figure>
+<p><b class="ch">그 뒤</b> "진짜는 당기고 가짜는 민다"는 생각은 살아남았습니다. 문서 검색용 <a class="term" href="#c-embedding">임베딩</a>도, 그림과 글을 짝짓는 모델도 이렇게 배웁니다.</p>
+</div>
+</details>

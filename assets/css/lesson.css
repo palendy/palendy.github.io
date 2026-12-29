@@ -162,3 +162,8 @@ a.fx-i::after { content: "크게 보기"; position: absolute; right: 8px; bottom
 .fx-two .bad { background: #ffe0e4; }
 .prose .fx .fx-h .fx-n { margin-top: 8px; font-size: 13.5px; color: var(--muted); }
 @media (max-width: 560px) { .prose .fx .fx-h { padding: 12px 14px; } .fx-two { gap: 6px; } .fx-two > div { padding: 8px; font-size: 13.5px; } }
+/* 식을 상자로 풀어 쓰기 */
+.eq { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .4rem; }
+.eq .box { flex: 0 1 auto; margin: 0; padding: .5rem .7rem; text-align: center; }
+.eq .box small { display: block; margin: 0; }
+.eq i { font-style: normal; font-weight: 700; font-size: 1.25rem; }
