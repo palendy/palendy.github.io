@@ -1,0 +1,15 @@
+<details class="concept" id="c-bytes"><summary><span class="qn">Q</span><span class="cq">바이트(byte)와 유니코드(Unicode)가 뭔가요?</span></summary>
+<div class="concept-b">
+<p class="one">바이트는 컴퓨터가 정보를 담는 가장 기본 상자로, 0부터 255까지의 수 하나를 담습니다. 유니코드는 세계의 모든 글자에 번호를 붙인 약속입니다.</p>
+<p><b class="ch">글자와 바이트는 다르다</b> 상자 하나에는 256가지밖에 못 담습니다. 영어 글자는 하나로 되지만 다른 글자는 여러 개가 필요합니다.</p>
+<figure class="pic">
+<div class="cols three">
+<div class="box c-llm"><span class="bt">a</span>1바이트</div>
+<div class="box c-plan"><span class="bt">가, 地</span>3바이트</div>
+<div class="box c-hot"><span class="bt">😀</span>4바이트</div>
+</div>
+</figure>
+<p><b class="ch">왜 중요한가</b> 바이트로 자르는 모델에게 한글 한 글자는 토막 <b>세 개</b>입니다. 모르는 글자는 없지만 글이 길어집니다.</p>
+<p><b class="ch">어디서 왔나</b> 나라마다 다르던 글자 번호를 하나로 모은 것이 1991년의 유니코드이고, 그것을 바이트로 적는 가장 흔한 방법이 UTF-8입니다.</p>
+</div>
+</details>

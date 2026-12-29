@@ -1,239 +1,389 @@
 ---
-title: "토큰화와 다국어 — 모델은 글자를 어떻게 보고, 왜 언어마다 값이 다른가"
-subtitle: "CS224N 14강 (초청 강연: Julie Kallini) · 단어·글자·서브워드 토큰화, BPE를 손으로 돌려 보기, strawberry와 SolidGoldMagikarp, 다국어 모델과 토큰화의 불공정"
+title: "토큰화와 다국어 — 모델은 글을 어떻게 잘라 보나"
+subtitle: "CS224N 14강 · 낱말·글자·서브워드로 자르기, BPE 손으로 돌려 보기, strawberry와 글리치 토큰, 언어마다 다른 값"
 date: 2026-11-30 00:14:00 +0900
+last_modified_at: 2026-12-29
 categories: [lectures, tokenization]
 tags: [Tokenization, BPE, Subword, Glitch Tokens, Multilinguality, Cross-lingual Transfer, Curse of Multilinguality, Byte-level Models]
-summary: "언어 모델이 텍스트를 토큰 ID로 보는 과정에서 출발해, 단어·글자·서브워드 토큰화의 장단점을 비교하고, BPE 학습 알고리즘을 작은 예제로 한 단계씩 돌려 본 뒤, 철자 세기와 글리치 토큰 같은 실패 사례, 다국어 모델의 언어 간 전이와 다국어의 저주, 그리고 언어마다 토큰 수가 달라 생기는 불공정과 바이트 수준 모델이라는 대안까지 다룹니다."
 series: "Stanford CS224N 딥러닝 자연어 처리"
 lecture_no: 14
 lecture_date: "2026-02-19 (목)"
 part: "6부 · 초청 강연과 더 넓은 질문"
 deck: true
+summary: "언어 모델은 글자를 보지 못하고 토막 번호만 봅니다. 그 토막을 만드는 BPE를 손으로 한 단계씩 돌려 보고, 글자 수를 못 세는 까닭과 한국어가 더 비싼 까닭을 이해합니다."
+lesson: true
+read_min: 25
 ---
 
-<aside class="source-box"><p class="source-h">이 글은</p><p>Stanford CS224N 14강을 공부하며 한국어로 정리한 비공식 노트입니다. 원본 슬라이드와 영상은 아래에 그대로 띄워 두었고, 이 글은 그 내용을 풀어 쓴 해설입니다. 본문 그림은 원본 슬라이드 페이지를 옮겨 온 것으로, 캡션에 쪽수와 출처를 적었습니다.</p><table><tr><th>강의</th><td>Stanford <a href="https://web.stanford.edu/class/cs224n/" rel="noopener">CS224N: Natural Language Processing with Deep Learning</a> (2026 겨울) · Julie Kallini (초청 강연)</td></tr><tr><th>회차</th><td>14강 · Guest Lecture: Tokenization and Multilinguality · 2026-02-19 (목) · 7주차</td></tr><tr><th>원본 슬라이드</th><td><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf" rel="noopener">PDF 열기</a></td></tr><tr><th>강의 영상</th><td><span class="muted">2026 겨울 학기 영상은 수강생에게만 공개됩니다. 같은 주제의 공개 영상이 없어 슬라이드만 싣습니다. 지난 학기 공개 강의는 <a href="https://www.youtube.com/playlist?list=PLoROMvodv4rOaMFbaqxPDoLWjDaRAdP9D" rel="noopener">CS224N 2024 재생목록</a>에 있습니다.</span></td></tr></table></aside>
+<aside class="source-box"><p class="source-h">이 글은</p><p>Stanford CS224N 14강을 처음 배우는 사람의 눈높이로 다시 쓴 비공식 노트입니다. <a class="term" href="#c-llm">이렇게 표시된 용어</a>를 누르면 자세한 설명이 열리고, 닫으면 읽던 자리로 돌아옵니다. 옆에 붙인 쪽수를 누르면 원본 슬라이드가 열립니다.</p><table><tr><th>강의</th><td>Stanford <a href="https://web.stanford.edu/class/cs224n/" rel="noopener">CS224N: Natural Language Processing with Deep Learning</a> (2026 겨울) · 14강 Tokenization and Multilinguality (초청 강연: Julie Kallini)</td></tr><tr><th>원본</th><td><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf" rel="noopener">14강 슬라이드 PDF</a></td></tr><tr><th>영상</th><td>스탠퍼드 박사과정의 줄리 칼리니(Julie Kallini)가 한 초청 강연입니다. 2026 겨울 학기 영상은 수강생에게만 공개됩니다. 같은 강연의 공개 영상을 찾지 못해, 이 글은 슬라이드와 논문을 바탕으로 썼습니다.</td></tr></table></aside>
 
 <div class="tldr" markdown="1">
-TL;DR
+먼저 결론만
 
-- 언어 모델은 글자를 보지 않습니다. **토크나이저**가 텍스트를 **토큰 ID**로 바꾸고, 모델은 그 ID로 임베딩을 찾아 씁니다. 토큰화는 모델이 학습하기도 전에 무엇을 어떻게 배울지, 시퀀스가 얼마나 길지를 정합니다.
-- **단어 토큰화**는 어휘가 너무 크고 모르는 단어(OOV)를 못 다룹니다. **글자·바이트 토큰화**는 OOV가 없지만 시퀀스가 너무 깁니다. 그 사이의 **서브워드 토큰화**, 특히 **BPE**가 오늘날 모든 주요 LLM의 표준입니다.
-- BPE는 바이트에서 시작해 **가장 자주 붙어 나오는 쌍을 합치기**를 원하는 어휘 크기까지 반복합니다. 새 텍스트는 학습한 **병합 규칙을 순서대로** 적용해 쪼갭니다.
-- 서브워드는 만능이 아닙니다. 모델은 "strawberry"의 r을 직접 셀 수 없고, 토크나이저 학습 데이터와 모델 학습 데이터가 어긋나면 **SolidGoldMagikarp** 같은 글리치 토큰이 생깁니다.
-- 다국어 모델은 영어로만 파인튜닝해도 다른 언어에서 과제를 푸는 **언어 간 전이**를 보이지만, 언어를 너무 많이 넣으면 **다국어의 저주**로 성능이 떨어집니다. 그리고 같은 뜻의 문장이 언어에 따라 **최대 15배** 많은 토큰이 되어, 비영어 사용자는 **돈을 더 내고 성능은 덜 받습니다.**
+- 모델은 글을 **토큰(token)**이라는 토막의 **번호**로 봅니다. 글자는 보지 못합니다.
+- 낱말로 자르면 모르는 말이 생기고, 글자로 자르면 너무 길어집니다. 그 사이가 **서브워드(subword)**이고, 거의 모두가 **BPE**라는 방법을 씁니다.
+- strawberry의 r을 못 세는 것, 이상한 낱말에 모델이 고장 나는 것은 이 칼질 때문입니다.
+- 같은 뜻의 글도 언어에 따라 토큰 수가 크게 다릅니다. 토큰으로 값을 매기면 **어떤 언어는 더 비싸고 성적도 낮습니다.**
 </div>
 
-## 원본 슬라이드와 영상
+2강에서는 가운데 낱말로 둘레 낱말을 맞혔고, 4강에서는 다음 낱말을 맞혔습니다. 그런데 한 가지를 그냥 넘어갔습니다. **글을 낱말로 어떻게 나누고, 어떤 낱말을 목록에 넣을까요?** <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=4">p.4</a> 이 강의가 그 답입니다.
 
-Stanford가 공개한 2026 겨울 학기 원본 슬라이드입니다. Stanford 박사과정 Julie Kallini의 초청 강연이고, 같은 강연의 공개 영상은 없어 슬라이드만 싣습니다.
+## 1. 모델은 글을 어떻게 보나
 
-<div class="orig-block"><div class="orig-pdf-wrap"><iframe class="orig-pdf" data-src="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#view=FitH" title="CS224N 14강 원본 슬라이드"></iframe><button class="orig-load" type="button">원본 슬라이드 펼치기<small>PDF 4MB · Stanford 서버에서 불러옵니다</small></button></div><p class="orig-cap">원본 슬라이드 · Stanford CS224N · <a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf" rel="noopener">새 탭에서 열기</a></p></div>
+### 1.1 낱말이란 무엇일까
 
-토큰화는 7강에서 BPE를 짧게 소개했습니다([7강 노트](/lectures/llm-training/2026/11/30/cs224n-07-pretraining.html)). 이번 강의는 BPE를 직접 손으로 돌려 보고, 토큰화가 어디서 깨지는지, 그리고 영어 바깥에서 무슨 일이 생기는지까지 깊게 들어갑니다. 한국어로 LLM을 쓰는 사람에게 특히 가까운 이야기입니다.
+영어 문장 하나를 봅시다. "We'd sat back on the grass, and time flew by as we looked at the Milky Way.(우리는 풀밭에 기대앉았고, 은하수를 바라보는 사이 시간이 훌쩍 갔다)" 띄어쓰기로 세면 낱말이 17개입니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=5">p.5</a> 그런데 자세히 보면 애매합니다.
 
-## 1. 단어란 무엇인가
+<figure class="pic">
+<div class="cols three">
+<div class="box c-llm"><span class="bt">We'd</span>we와 had가 붙었습니다. 하나일까요, 둘일까요?</div>
+<div class="box c-tool"><span class="bt">looked</span>look(보다)에 -ed(과거)가 붙었습니다</div>
+<div class="box c-plan"><span class="bt">Milky Way</span>두 낱말인데 뜻은 은하수 하나입니다</div>
+</div>
+</figure>
 
-2강의 word2vec은 중심 단어로 주변 단어를 예측했고, 4강의 언어 모델은 다음 단어를 예측했습니다. 그런데 **텍스트를 어떻게 단어로 쪼갤까요?** 언어 모델의 어휘는 어떻게 정할까요?
+뜻을 가진 가장 작은 조각을 **형태소(morpheme)**라고 합니다. looked는 look과 -ed, 두 형태소입니다. 그런데 형태소로 나누는 것도 딱 떨어지지 않습니다. flew(날았다)는 fly의 과거인데 어디를 잘라야 할까요? <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=6">p.6</a>
 
-"We'd sat back on the grass, and time flew by as we looked at the Milky Way." 이 문장에는 단어가 몇 개일까요? 공백으로 나누면 17개에 구두점 2개입니다. 그런데 "We'd"는 we + had로 두 단어일까요, 한 단어일까요? "looked"의 -ed, "Milky"의 -y는 중요해 보입니다.
+글자, 형태소, 낱말, 어구 어느 것으로든 나눌 수 있습니다. 그렇다면 **언어 모델(language model)에게 좋은 토막**은 무엇일까요? <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=7">p.7</a>
 
-언어학에서는 의미나 문법 기능을 가진 최소 단위를 **형태소**라고 부릅니다. "looked"는 look + -ed로 형태소 2개입니다. 그런데 "sat"(sit + 과거)이나 "flew"(fly + 과거)는 형태소가 하나일까요? "Milky Way"는 하나의 개체인데 형태소 셋으로 봐야 할까요? 경계가 생각보다 모호합니다.
+### 1.2 글에서 숫자로
 
-<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=7" target="_blank" rel="noopener"><img src="/assets/img/cs224n/14/p007.jpg" alt="같은 문장을 쪼개는 여러 방법: 글자, 형태소, 단어, 구. 언어 모델에게는 어느 것이 가장 좋을까? (원본 슬라이드 p.7)" loading="lazy"></a><figcaption>같은 문장을 쪼개는 여러 방법: 글자, 형태소, 단어, 구. 언어 모델에게는 어느 것이 가장 좋을까? · 출처: Stanford CS224N 14강 슬라이드 p.7 (Julie Kallini (초청 강연)) · 원 그림: Julie Kallini · <a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=7" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
-글자, 형태소, 단어, 구. 텍스트를 쪼개는 유용한 방법은 여럿입니다. 언어 모델에게는 무엇이 가장 좋을까요?
+모델은 숫자만 계산합니다. 그러니 글을 먼저 숫자로 바꿔야 합니다. 이 일을 **토큰화(tokenization)**라 하고, 그 일을 하는 도구를 **토크나이저(tokenizer)**라 합니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=8">p.8~9</a>
 
-## 2. 언어 모델은 텍스트를 어떻게 보나
+<figure class="slide-fig fx"><div class="fx-h"><p class="fx-p">"We looked at the Milky Way.(우리는 은하수를 바라보았다)"를 모델에 넣으려고 합니다.</p></div><a class="fx-i" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=8" target="_blank" rel="noopener"><img src="/assets/img/cs224n/14/slides/p008.jpg" width="1280" height="720" alt="글이 번호가 되기까지" loading="lazy"><i style="left:15.4%;top:55%">1</i><i style="left:45.4%;top:67%">2</i><i style="left:10.4%;top:80%">3</i><i style="left:9.4%;top:87%">4</i><i style="left:87.4%;top:45%">5</i></a><figcaption><p class="fx-o">토크나이저가 문장을 <b>토막</b>으로 나누고 토막마다 <b>번호</b>를 붙입니다.</p><p class="fx-q">왼쪽 그림을 위에서 아래로 읽고, 오른쪽 목록에서 번호를 찾아보세요.</p><ol class="fx-s"><li><b>문장</b> 사람이 읽는 글입니다.</li><li><b>토크나이저</b> 목록을 보고 글을 자릅니다.</li><li><b>토막</b> 색이 바뀌는 곳이 자른 자리입니다. 마침표도 토막 하나입니다.</li><li><b>번호</b> 모델이 받는 것은 이 숫자 줄뿐입니다.</li><li><b>목록</b> 아는 토막을 모두 적은 표입니다. looked는 10802번입니다.</li></ol><dl class="fx-w"><div><dt>Tokenizer</dt><dd>자르는 도구</dd></div><div><dt>encode</dt><dd>글을 번호로 바꾸기</dd></div><div><dt>Vocabulary</dt><dd>토막 목록</dd></div></dl><p class="fx-g"><b>그래서</b> looked 앞의 <b>빈칸</b>도 토막에 들어 있습니다. 그래서 문장 첫머리의 낱말과 가운데의 같은 낱말은 번호가 다를 수 있습니다.</p><p class="fx-src"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=8" target="_blank" rel="noopener">14강 슬라이드 p.8</a></p></figcaption></figure>
 
-언어 모델에게 언어의 기본 단위는 **토큰**입니다. **토큰화**는 텍스트를 토큰으로 쪼개는 과정이고, **토크나이저**는 텍스트와 토큰 시퀀스 사이를 번역합니다. **어휘** V는 알려진 토큰의 집합입니다.
+번호 자체에는 뜻이 없습니다. 2167이 540보다 크다고 더 중요한 낱말인 것은 아닙니다. 그래서 번호를 가지고 **뜻을 담은 숫자 줄**을 찾아옵니다. 2강에서 배운 <a class="term" href="#c-embedding">임베딩</a>(embedding)입니다.
 
-"We looked at the Milky Way."를 토크나이저에 넣으면 [2167, 10802, 540, 290, 10282, 5781, 0] 같은 **토큰 ID**가 나옵니다. 290은 " the", 540은 " at", 10802는 " looked"입니다(공백이 토큰 앞에 붙어 있는 데 주의하세요). 모델은 이 ID로 **임베딩 행렬에서 한 행을 찾아** 벡터를 얻습니다. 2강의 단어 벡터와 같은 원리입니다.
+<figure class="slide-fig fx"><div class="fx-h"><p class="fx-p">문장은 번호 일곱 개가 됐습니다. 첫 번호 2167(We)로 무엇을 하는지 봅니다.</p></div><a class="fx-i" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=11" target="_blank" rel="noopener"><img src="/assets/img/cs224n/14/slides/p011.jpg" width="1280" height="720" alt="번호로 임베딩을 찾아오기" loading="lazy"><i style="left:19.4%;top:48%">1</i><i style="left:50.4%;top:63%">2</i><i style="left:43.4%;top:76%">3</i></a><figcaption><p class="fx-o">번호는 <b>몇 번째 줄을 꺼낼지</b> 알려 주는 표입니다.</p><p class="fx-q">번호에서 아래 큰 상자로 내려가는 화살표를 따라가세요.</p><ol class="fx-s"><li><b>번호</b> 2167이 We입니다.</li><li><b>커다란 표</b> 토막마다 숫자 줄 하나가 세로로 들어 있습니다.</li><li><b>2167번째 줄</b> 이 줄이 We의 뜻을 담은 숫자들입니다.</li></ol><dl class="fx-w"><div><dt>Token IDs</dt><dd>토막 번호</dd></div><div><dt>Embedding Matrix Lookup</dt><dd>임베딩 표에서 찾기</dd></div><div><dt>|V|</dt><dd>목록의 크기</dd></div></dl><p class="fx-g"><b>그래서</b> 도서관의 책 번호와 같습니다. 번호는 자리를 알려 줄 뿐이고, <b>내용은 꺼낸 책</b>에 있습니다.</p><p class="fx-src"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=11" target="_blank" rel="noopener">14강 슬라이드 p.11</a></p></figcaption></figure>
 
-애초에 왜 토큰화가 필요할까요? 모델은 날것의 텍스트를 읽을 수 없습니다. 문자열을 임베딩 시퀀스로 바꾸는 사상이 필요합니다.
+모든 토큰에 이렇게 하면 모델이 읽을 수 있는 숫자 줄들이 됩니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=12">p.12~14</a> 답을 쓸 때는 거꾸로 합니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=15">p.15</a>
 
-<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=15" target="_blank" rel="noopener"><img src="/assets/img/cs224n/14/p015.jpg" alt="토큰화는 언어 모델 바깥의 전처리 단계다. 텍스트를 토큰 ID로 인코딩해 모델에 넣고, 모델이 낸 ID를 다시 텍스트로 디코딩한다 (원본 슬라이드 p.15)" loading="lazy"></a><figcaption>토큰화는 언어 모델 바깥의 전처리 단계다. 텍스트를 토큰 ID로 인코딩해 모델에 넣고, 모델이 낸 ID를 다시 텍스트로 디코딩한다 · 출처: Stanford CS224N 14강 슬라이드 p.15 (Julie Kallini (초청 강연)) · 원 그림: Julie Kallini · <a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=15" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
-토큰화는 보통 **전처리 단계**이지, 언어 모델의 핵심 부분이 아닙니다. 그런데도 모델이 학습하기도 **전에** 모델이 무엇을 어떻게 배울지에 영향을 줍니다. 효율에도 영향을 줍니다. 같은 문장이 토큰 3개가 될 수도, 15개가 될 수도 있습니다(시퀀스 길이). 그리고 어휘가 3만 2천 개면 입력 임베딩 행렬이 d × 32,000이 됩니다(파라미터 수).
+<figure class="slide-fig fx"><div class="fx-h"><p class="fx-p">"We looked at the Milky"까지 넣고 다음에 올 토막들을 맞히게 했습니다.</p></div><a class="fx-i" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=15" target="_blank" rel="noopener"><img src="/assets/img/cs224n/14/slides/p015.jpg" width="1280" height="720" alt="들어가서 나오기까지" loading="lazy"><i style="left:7.4%;top:36%">1</i><i style="left:33.4%;top:94%">2</i><i style="left:40.4%;top:56%">3</i><i style="left:63.4%;top:28%">4</i><i style="left:66.4%;top:68%">5</i></a><figcaption><p class="fx-o">토크나이저는 <b>들어갈 때와 나올 때</b> 두 번 일합니다. 모델은 그 사이에서 번호만 다룹니다.</p><p class="fx-q">왼쪽 위 문장에서 시작해 아래 점선을 타고 가운데로, 다시 위 점선을 타고 오른쪽으로 가세요.</p><ol class="fx-s"><li><b>들어가는 글</b> 번호 다섯 개가 됩니다.</li><li><b>임베딩으로</b> 번호를 숫자 줄로 바꿔 모델에 넣습니다.</li><li><b>언어 모델</b> 자리마다 다음 토막을 하나씩 맞힙니다.</li><li><b>다시 번호로</b> 가장 그럴듯한 토막의 번호가 나옵니다.</li><li><b>나오는 글</b> 번호를 글로 되돌립니다. 한 칸씩 뒤의 말, 끝에 Way가 붙었습니다.</li></ol><dl class="fx-w"><div><dt>encode</dt><dd>글을 번호로</dd></div><div><dt>embed</dt><dd>번호를 숫자 줄로</dd></div><div><dt>un-embed</dt><dd>숫자 줄을 번호로</dd></div><div><dt>decode</dt><dd>번호를 글로</dd></div><div><dt>preprocessing step</dt><dd>미리 하는 손질</dd></div></dl><p class="fx-g"><b>그래서</b> 토크나이저는 모델의 <b>앞뒤에 붙은 통역사</b>입니다. 모델은 통역이 틀려도 알 길이 없습니다.</p><p class="fx-src"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=15" target="_blank" rel="noopener">14강 슬라이드 p.15</a></p></figcaption></figure>
 
-## 3. 단어, 글자, 그 사이
+토크나이저가 **모델 밖에** 있다는 점을 기억하세요. 모델보다 먼저 만들어 두고, 모델을 가르치는 동안에는 바꾸지 않습니다. 잘못 잘린 토막은 모델이 고칠 수 없습니다.
 
-### 단어 토큰화
+### 1.3 무엇이 달라지나
 
-공백으로 나눈 단어와 구두점을 토큰으로 쓰고, 말뭉치에서 가장 자주 나오는 상위 |V|개 단어만 어휘로 남긴다고 합시다.
+<figure class="slide-fig fx"><div class="fx-h"><p class="fx-p">똑같은 "the Milky Way."를 세 가지 방법으로 잘라 세 모델에 넣었습니다.</p></div><a class="fx-i" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=16" target="_blank" rel="noopener"><img src="/assets/img/cs224n/14/slides/p016.jpg" width="1280" height="720" alt="같은 글을 세 가지로 자르기" loading="lazy"><i style="left:7.4%;top:80%">1</i><i style="left:40.4%;top:80%">2</i><i style="left:72.4%;top:80%">3</i></a><figcaption><p class="fx-o">잘게 자를수록 모델이 다룰 <b>칸이 많아집니다.</b></p><p class="fx-q">상자 아래의 작은 네모가 몇 개인지 세어 보세요.</p><ol class="fx-s"><li><b>크게 자르기</b> 네 토막입니다.</li><li><b>조금 잘게</b> 다섯 토막입니다.</li><li><b>글자마다</b> 열네 칸이 필요합니다.</li></ol><p class="fx-g"><b>그래서</b> 모델은 토막마다 계산합니다. 어텐션은 길이가 두 배면 <b>네 배</b>가 듭니다. 그래서 길이가 곧 돈입니다.</p><p class="fx-src"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=16" target="_blank" rel="noopener">14강 슬라이드 p.16</a></p></figcaption></figure>
 
-- **장점**: 의미 있는 언어 단위입니다. 임베딩 하나 ≈ 해석 가능한 의미 하나.
-- **단점**:
-  - **단어가 너무 많습니다.** 어휘가 거대해집니다. 그리고 **지프의 법칙**(단어 빈도는 빈도 순위에 반비례)에 따라 아주 드문 단어가 긴 꼬리를 이룹니다.
-  - **언어는 계속 변합니다.** Merriam-Webster 대학 사전은 12판에서 "rizz"를 포함해 새 단어 5천 개를 추가했습니다.
-  - **모르는 단어(OOV) 문제**: 규칙으로 전처리하거나(오타 "importaNt" → "important", "ESPRESSSOOO" → "ESPRESSO"), 모르는 단어를 전부 UNK 토큰 하나로 바꿉니다. 그러면 "Zipf's law is importaNt in NLP."가 "UNK law is UNK in NLP."가 됩니다.
+자르는 법은 두 가지 값을 정합니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=16">p.16~17</a>
 
-### 글자·바이트 토큰화
+<figure class="pic">
+<div class="cols">
+<div class="box c-hot"><span class="bt">길이(sequence length)</span>잘게 자르면 글이 길어집니다. 모델은 토큰마다 한 번씩 움직이므로 <b>느리고 비쌉니다</b></div>
+<div class="box c-mem"><span class="bt">목록의 크기(vocabulary size)</span>크게 자르면 토막의 종류가 많아집니다. 종류마다 임베딩이 하나씩 있어야 하므로 <b>모델이 커집니다</b></div>
+</div>
+</figure>
 
-개별 글자나 바이트를 토큰으로 씁니다. 글자와 바이트는 다릅니다. 😀은 글자 1개지만 바이트 4개, 地는 글자 1개에 바이트 3개입니다(한글 음절도 UTF-8로 3바이트입니다). CharBERT, CANINE, Charformer, ByT5 같은 모델이 있습니다.
+둘은 시소처럼 움직입니다. 이제 세 가지 자르는 법을 차례로 봅니다.
 
-- **장점**: 어휘가 작고, 모든 입력을 덮어 **OOV가 없고**, 철자를 직접 봅니다.
-- **단점**: **시퀀스가 매우 깁니다.** 더 높은 수준의 표현을 만들기 어려울 수도 있습니다(논쟁 중).
+## 2. 낱말로, 글자로, 그 사이로
 
-### 서브워드 토큰화
+### 2.1 낱말로 자르기
 
-단어의 효율과 글자의 커버리지를 합칠 수 없을까요? 해법은 **서브워드**, 즉 단어 또는 단어의 일부를 토큰으로 쓰는 것입니다. 핵심은 어휘를 사람이 정하지 않고 **데이터와 알고리즘으로** 정한다는 점입니다. 인접한 텍스트 조각의 말뭉치 빈도로 어휘를 만듭니다. 그래서 "We'd"처럼 직관적인 분할이 나올 때도 있지만, 대부분은 " Milky", " looked"처럼 언어학적 경계와 맞지 않습니다.
+가장 먼저 떠오르는 방법입니다. 띄어쓰기로 자르고, 자주 나오는 낱말만 목록에 담습니다. 토막마다 뜻이 뚜렷해서 좋습니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=18">p.18</a> 문제는 낱말이 **너무 많다**는 것입니다.
 
-대표 알고리즘은 셋입니다.
+<figure class="slide-fig fx"><div class="fx-h"><p class="fx-p">낱말로 자르려면 목록에 몇 개를 담아야 할까요? 글 모음마다 서로 다른 낱말의 수를 셌습니다. 그 아래에는 낱말을 자주 나오는 순서로 세운 그래프가 있습니다.</p></div><a class="fx-i" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=19" target="_blank" rel="noopener"><img src="/assets/img/cs224n/14/slides/p019.jpg" width="1280" height="720" alt="낱말이 얼마나 많은가" loading="lazy"><i style="left:57.4%;top:32%">1</i><i style="left:57.4%;top:49%">2</i><i style="left:69.4%;top:66%">3</i><i style="left:87.4%;top:88%">4</i></a><figcaption><p class="fx-o">낱말은 <b>끝없이 늘어나고</b>, 그 대부분은 아주 드물게 나옵니다.</p><p class="fx-q">위 표의 숫자를 읽고, 아래 그래프에서 선이 떨어지는 모양을 보세요.</p><ol class="fx-s"><li><b>셰익스피어</b> 작품 전체에 3만 1천 가지입니다.</li><li><b>구글이 모은 글</b> 1,300만 가지입니다.</li><li><b>가장 흔한 낱말들</b> 글의 큰 부분을 차지합니다.</li><li><b>긴 꼬리</b> 한두 번 나오는 낱말이 끝도 없이 이어집니다.</li></ol><dl class="fx-w"><div><dt>Corpus</dt><dd>글 모음</dd></div><div><dt>Types = |V|</dt><dd>서로 다른 낱말의 수</dd></div><div><dt>Zipf's Law</dt><dd>지프의 법칙</dd></div><div><dt>long tail</dt><dd>긴 꼬리</dd></div><div><dt>rizz</dt><dd>매력을 뜻하는 새말</dd></div></dl><p class="fx-g"><b>그래서</b> <b>지프의 법칙</b>: 둘째로 흔한 낱말은 첫째의 절반쯤, 열째는 10분의 1쯤 나옵니다. 어느 언어에서나 비슷합니다. 사전에 새말 5천 개가 한꺼번에 오르기도 하니 목록은 늘 모자랍니다.</p><p class="fx-src"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=19" target="_blank" rel="noopener">14강 슬라이드 p.19</a></p></figcaption></figure>
 
-- **BPE**(Sennrich et al., 2016): 바이트에서 시작해, 가장 자주 붙어 나오는 이웃 토큰을 반복해서 합칩니다.
-- **WordPiece**(Wu et al., 2016): BPE와 비슷하지만, 합친 뒤 **데이터 우도를 가장 높이는** 쌍을 합칩니다. BERT가 씁니다.
-- **유니그램 언어 모델**(Kudo, 2018): 반대로 큰 어휘(모든 부분 문자열)에서 시작해 원하는 크기가 될 때까지 토큰을 버립니다.
+목록에 없는 말을 만나면 어떻게 할까요? 이것을 **미등록어 문제(out-of-vocabulary, OOV)**라 합니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=20">p.20</a>
 
-왜 BPE에 집중할까요? **현재 주요 LLM이 전부 BPE를 씁니다.** GPT-2가 유행시켰고 OpenAI가 표준을 세웠습니다. 단순하고, 구현이 쉽고, 효율적이고, 결정적입니다. 어휘 크기는 Gemini 2.x/Gemma 3가 26만 2천, Llama 4가 20만 1천, GPT-4o/GPT-5/o 시리즈가 20만, Qwen3가 15만 1천, Llama 3와 DeepSeek V3/R1이 12만 8천 정도입니다.
+<figure class="pic">
+<div class="cols">
+<div class="box c-env"><span class="bt">미리 다듬기</span>importaNt를 important로, ESPRESSSOOO를 ESPRESSO로 고칩니다. 규칙이 끝없이 늘어납니다</div>
+<div class="box c-bad"><span class="bt">모른다고 표시하기</span>모르는 말을 모두 UNK(unknown)로 바꿉니다. "Zipf's law is importaNt in NLP"가 "UNK law is UNK in NLP"가 됩니다. <b>정작 중요한 말이 사라집니다</b></div>
+</div>
+</figure>
 
-## 4. BPE를 손으로 돌려 보기
+2014년 무렵의 번역기는 실제로 UNK가 섞인 문장을 내놓았습니다.
 
-<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=25" target="_blank" rel="noopener"><img src="/assets/img/cs224n/14/p025.jpg" alt="BPE 학습 알고리즘: 공백으로 미리 쪼개고, 바이트로 어휘를 초기화한 뒤, 어휘가 N에 이를 때까지 가장 잦은 쌍을 새 토큰으로 합치고 말뭉치를 갱신한다 (원본 슬라이드 p.25)" loading="lazy"></a><figcaption>BPE 학습 알고리즘: 공백으로 미리 쪼개고, 바이트로 어휘를 초기화한 뒤, 어휘가 N에 이를 때까지 가장 잦은 쌍을 새 토큰으로 합치고 말뭉치를 갱신한다 · 출처: Stanford CS224N 14강 슬라이드 p.25 (Julie Kallini (초청 강연)) · 원 그림: Julie Kallini · <a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=25" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
-필요한 건 학습 말뭉치 D와 원하는 어휘 크기 N입니다.
+### 2.2 글자로 자르기
 
-1. 공백으로 **미리 쪼갭니다(pre-tokenize).**
-2. 어휘 V를 D에 나오는 **바이트들**로 초기화합니다.
-3. D를 토큰(바이트) 시퀀스로 바꿉니다.
-4. |V| < N인 동안 반복합니다. (a) D의 모든 인접 쌍 개수를 셉니다. (b) 가장 잦은 쌍 (vᵢ, vⱼ)을 새 토큰 vₙ = vᵢvⱼ로 합칩니다. (c) D의 모든 vᵢvⱼ를 vₙ으로 바꿉니다.
+반대쪽 끝으로 가 봅시다. 글자 하나, 또는 <a class="term" href="#c-bytes">바이트(byte)</a> 하나를 토막으로 삼습니다. 바이트는 컴퓨터가 글자를 저장하는 단위로, 종류가 256가지뿐입니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=21">p.21</a>
 
-말뭉치는 영어 잰말놀이 "Peter Piper picked a peck of pickled peppers"입니다. 공백으로 쪼개면 Peter, _Piper, _picked, _a, _peck, _of, _pickled, _peppers입니다(공백을 _로 표시하고 단어 앞에 붙였습니다). 초기 어휘는 등장하는 바이트들 {_, a, c, d, e, f, i, k, l, o, p, P, r, s, t}입니다.
+<figure class="pic">
+<div class="cols">
+<div class="box c-tool"><span class="bt">좋은 점</span>목록이 아주 작습니다. <b>모르는 말이 없습니다.</b> 철자를 그대로 봅니다</div>
+<div class="box c-bad"><span class="bt">나쁜 점</span>글이 <b>아주 길어집니다.</b> 글자에서 뜻을 스스로 쌓아 올려야 합니다(이 점은 아직 논쟁 중입니다)</div>
+</div>
+</figure>
 
-<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=30" target="_blank" rel="noopener"><img src="/assets/img/cs224n/14/p030.jpg" alt="첫 단계의 쌍 빈도표: &quot;_ + p&quot;와 &quot;p + e&quot;가 4번으로 가장 잦고, &quot;c + k&quot;와 &quot;e + r&quot;이 3번이다 (원본 슬라이드 p.30)" loading="lazy"></a><figcaption>첫 단계의 쌍 빈도표: "_ + p"와 "p + e"가 4번으로 가장 잦고, "c + k"와 "e + r"이 3번이다 · 출처: Stanford CS224N 14강 슬라이드 p.30 (Julie Kallini (초청 강연)) · 원 그림: Julie Kallini · <a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=30" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
-쌍을 세 보면 **_ + p**와 **p + e**가 4번으로 가장 많습니다. 동점이니 하나를 고릅니다. 슬라이드는 _ + p를 골라 새 토큰 **_p**를 만듭니다. 말뭉치의 "_ p"를 전부 "_p"로 바꾸고, 어휘와 병합 목록에 추가합니다.
+이 길을 간 모델로 CANINE, ByT5가 있습니다. 뒤에서 다시 만납니다.
 
-말뭉치가 바뀌었으니 **빈도표를 다시 셉니다.** 이번엔 c + k와 e + r이 3번으로 가장 많습니다. **ck**를 만들고, 다시 세고, **er**을 만들고… 이렇게 여섯 번 합치면 이렇게 됩니다.
+### 2.3 그 사이: 서브워드
 
-<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=52" target="_blank" rel="noopener"><img src="/assets/img/cs224n/14/p052.jpg" alt="여섯 번 병합한 뒤: 병합 목록은 _p, ck, er, _pe, _pi, _pick 순서이고, 말뭉치에서 &quot;_pick&quot;이 두 번 하나의 토큰이 됐다 (원본 슬라이드 p.52)" loading="lazy"></a><figcaption>여섯 번 병합한 뒤: 병합 목록은 _p, ck, er, _pe, _pi, _pick 순서이고, 말뭉치에서 "_pick"이 두 번 하나의 토큰이 됐다 · 출처: Stanford CS224N 14강 슬라이드 p.52 (Julie Kallini (초청 강연)) · 원 그림: Julie Kallini · <a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=52" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
-병합 목록은 순서대로 1. _ + p → _p, 2. c + k → ck, 3. e + r → er, 4. _p + e → _pe, 5. _p + i → _pi, 6. _pi + ck → _pick. "picked"와 "pickled"에 공통으로 들어 있는 **_pick**이 하나의 토큰이 됐습니다. 원하는 어휘 크기에 이를 때까지 이걸 계속합니다.
+낱말은 짧지만 빠진 말이 생기고, 글자는 빠짐이 없지만 깁니다. **자주 쓰는 말은 통째로, 드문 말은 조각으로** 자르면 어떨까요? 이것이 **서브워드 토큰화(subword tokenization)**입니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=22">p.22</a>
 
-### 새 텍스트를 토큰화하기
+<figure class="pic">
+<div class="flow">
+<div class="st c-tool"><b>grass</b>자주 나오니 한 토막</div>
+<div class="st c-plan"><b>We'd</b>We + 'd</div>
+<div class="st c-mem"><b>Milky</b>뜻과 상관없이 잘리기도 함</div>
+</div>
+</figure>
 
-학습이 끝나면 새 텍스트는 어떻게 쪼갤까요? **바이트로 쪼갠 뒤, 병합 규칙을 학습한 순서대로** 적용합니다.
+무엇을 통째로 둘지는 사람이 정하지 않습니다. **많은 글을 세어 보고** 정합니다. 그래서 잘린 자리가 문법과 맞지 않을 때도 많습니다.
 
-<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=54" target="_blank" rel="noopener"><img src="/assets/img/cs224n/14/p054.jpg" alt="테스트 시점 토큰화: &quot; pier&quot;를 바이트로 쪼갠 뒤 병합 규칙을 순서대로 적용하면 _p i e r → _p i er → _pi er이 된다 (원본 슬라이드 p.54)" loading="lazy"></a><figcaption>테스트 시점 토큰화: " pier"를 바이트로 쪼갠 뒤 병합 규칙을 순서대로 적용하면 _p i e r → _p i er → _pi er이 된다 · 출처: Stanford CS224N 14강 슬라이드 p.54 (Julie Kallini (초청 강연)) · 원 그림: Julie Kallini · <a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=54" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
-말뭉치에 없던 단어 " pier"를 봅시다. 바이트로 쪼개면 _ p i e r. 규칙 1(_ + p)을 적용하면 _p i e r. 규칙 2(c + k)는 해당 없음. 규칙 3(e + r)으로 _p i er. 규칙 4(_p + e)는 _p 옆이 i라 해당 없음. 규칙 5(_p + i)로 **_pi er**. 규칙 6은 해당 없음. 결과는 토큰 두 개 [_pi, er]입니다. 처음 보는 단어도 UNK 없이 조각으로 표현됩니다. [Tiktokenizer](https://tiktokenizer.vercel.app/)에서 실제 토크나이저들이 텍스트를 어떻게 쪼개는지 직접 볼 수 있습니다.
+만드는 방법은 셋이 알려져 있습니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=23">p.23</a>
 
-### 공백으로 미리 쪼개는 게 늘 맞을까
+<figure class="pic">
+<div class="cols three">
+<div class="box c-llm"><span class="bt">BPE (2016)</span>가장 <b>자주 붙어 다니는</b> 짝을 계속 묶습니다</div>
+<div class="box c-env"><span class="bt">워드피스(WordPiece, 2016)</span>묶었을 때 글 전체가 <b>가장 그럴듯해지는</b> 짝을 묶습니다. BERT가 썼습니다</div>
+<div class="box c-mem"><span class="bt">유니그램(Unigram LM, 2018)</span>거꾸로 큰 목록에서 시작해 필요 없는 토막을 <b>버립니다</b></div>
+</div>
+</figure>
 
-BPE는 보통 공백으로 미리 쪼갭니다. 그런데 중국어, 일본어, 태국어는 단어를 공백으로 나누지 않습니다. "on the other hand", "depend on" 같은 여러 단어 표현도 있습니다.
+## 3. BPE를 손으로 돌려 보기
 
-- **SentencePiece**(Kudo & Richardson, 2018): 알고리즘이 아니라 **라이브러리**입니다. BPE와 유니그램 LM을 구현하고, **공백을 어휘의 기본 기호로** 다룹니다. T5, Llama 2, XLM-R, Gemma 등 다국어 모델이 많이 씁니다.
-- **SuperBPE**(Liu et al., 2025): 먼저 서브워드를 배우고, 그다음 공백 제약을 풀어 여러 단어에 걸친 **슈퍼워드** 토큰을 배우는 커리큘럼입니다. 어휘를 줄이고 추론 연산도 줄입니다.
+### 3.1 왜 BPE인가
 
-> **핵심:** BPE는 **압축 알고리즘**입니다. 자주 같이 나오는 조각을 하나로 묶어 시퀀스를 줄입니다. 모든 것을 어휘로 표현할 수 있고(OOV 없음), "picked"와 "picking"처럼 표현을 일부 공유합니다. 하지만 그 단위가 언어학적으로 의미 있는 단위라는 보장은 없습니다.
+<figure class="slide-fig fx"><div class="fx-h"><p class="fx-p">요즘 큰 모델들이 글을 무엇으로 자르고, 목록에 토막이 몇 개인지 적은 표입니다.</p></div><a class="fx-i" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=24" target="_blank" rel="noopener"><img src="/assets/img/cs224n/14/slides/p024.jpg" width="1280" height="720" alt="요즘 모델들의 토큰화 방법" loading="lazy"><i style="left:74.4%;top:28%">1</i><i style="left:90.4%;top:26%">2</i><i style="left:90.4%;top:44%">3</i><i style="left:90.4%;top:88%">4</i></a><figcaption><p class="fx-o">방법은 <b>모두 BPE</b>이고, 목록의 크기만 다릅니다.</p><p class="fx-q">가운데 칸이 모두 같은 것을 확인하고, 오른쪽 칸의 숫자를 위에서 아래로 보세요.</p><ol class="fx-s"><li><b>방법</b> 한 줄도 빠짐없이 BPE입니다.</li><li><b>가장 큰 목록</b> 제미나이(Gemini)는 26만 2천 개입니다.</li><li><b>GPT-4o, GPT-5</b> 20만 개입니다.</li><li><b>작은 편</b> 10만 개쯤입니다.</li></ol><dl class="fx-w"><div><dt>Model Family</dt><dd>모델 계열</dd></div><div><dt>Vocab Size</dt><dd>목록의 크기</dd></div><div><dt>k</dt><dd>1,000</dd></div></dl><p class="fx-g"><b>그래서</b> 1,300만이던 낱말 목록이 <b>10만에서 26만 개</b>로 줄었는데도 모르는 말이 없습니다. 위의 표는 2025년 무렵의 것입니다.</p><p class="fx-src"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=24" target="_blank" rel="noopener">14강 슬라이드 p.24</a></p></figcaption></figure>
 
-## 5. 토큰화가 깨지는 곳
+<a class="term" href="#c-bpe">BPE</a>는 간단하고, 빠르고, 같은 글에 늘 같은 결과가 나옵니다. GPT-2가 쓴 뒤로 모두의 표준이 됐습니다.
 
-### 사례 1 — strawberry에 r이 몇 개?
+### 3.2 준비
 
-<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=59" target="_blank" rel="noopener"><img src="/assets/img/cs224n/14/p059.jpg" alt="철자 문제: GPT-2는 strawberry를 [&quot;str&quot;, &quot;aw&quot;, &quot;berry&quot;]로, GPT-4o는 한 토큰으로 본다. 어느 쪽이든 모델은 r을 직접 셀 수 없다 (원본 슬라이드 p.59)" loading="lazy"></a><figcaption>철자 문제: GPT-2는 strawberry를 ["str", "aw", "berry"]로, GPT-4o는 한 토큰으로 본다. 어느 쪽이든 모델은 r을 직접 셀 수 없다 · 출처: Stanford CS224N 14강 슬라이드 p.59 (Julie Kallini (초청 강연)) · 원 그림: Julie Kallini · <a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=59" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
-한때 유명했던 질문입니다. "strawberry에 r이 몇 개?" ChatGPT는 2개라고 답했습니다(코드로 확인하라고 하면 3개라고 답했고요). 모델은 글자가 아니라 **서브워드 조각**을 봅니다. GPT-2는 strawberry를 ["str", "aw", "berry"]로 쪼개고, GPT-4o는 단어 전체를 **불투명한 토큰 하나**로 봅니다. 어느 쪽이든 r을 직접 셀 수 없습니다.
+영어 말장난 한 줄로 해 봅시다. "Peter Piper picked a peck of pickled peppers(피터 파이퍼가 절인 고추 한 통을 집었다)" p로 시작하는 말이 많아서 고른 문장입니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=26">p.26</a>
 
-더 넓게 보면 서브워드 모델은 이런 걸 어려워합니다.
+<figure class="pic">
+<div class="trace">
+<div class="c--"><i>1. 띄어쓰기로 나누기</i><span>Peter, <code>_Piper</code>, <code>_picked</code>, <code>_a</code>, <code>_peck</code>, <code>_of</code>, <code>_pickled</code>, <code>_peppers</code>. 밑줄 <code>_</code>은 <b>앞의 빈칸</b>입니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=27">p.27</a></span></div>
+<div class="c--"><i>2. 글자로 목록 만들기</i><span>쓰인 글자 14가지와 밑줄이 처음 목록입니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=28">p.28</a></span></div>
+<div class="c-llm"><i>3. 짝 세기</i><span>나란히 붙은 두 토막을 모두 셉니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=30">p.30</a></span></div>
+</div>
+</figure>
 
-- **철자 말하기**: 토큰을 한 번도 학습하지 않은 글자로 분해해야 합니다.
-- **문자열 뒤집기**: 토크나이저가 주지 않는 글자 단위 접근이 필요합니다.
-- **오타에 대한 강건성**: 글자 하나만 바뀌어도 BPE 병합 경계가 다 바뀌어 **전혀 다른 토큰 시퀀스**가 나올 수 있습니다.
+<figure class="slide-fig fx"><div class="fx-h"><p class="fx-p">문장을 글자로 다 쪼개 놓고, 이웃한 두 글자가 몇 번 붙어 나오는지 세었습니다.</p></div><a class="fx-i" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=30" target="_blank" rel="noopener"><img src="/assets/img/cs224n/14/slides/p030.jpg" width="1280" height="720" alt="붙어 다니는 짝을 셌습니다" loading="lazy"><i style="left:2.4%;top:27%">1</i><i style="left:2.4%;top:77%">2</i><i style="left:33.4%;top:32%">3</i><i style="left:33.4%;top:41%">4</i><i style="left:68.4%;top:32%">5</i></a><figcaption><p class="fx-o">가장 자주 붙는 짝은 <b>빈칸과 p</b>, 네 번입니다.</p><p class="fx-q">왼쪽 위 글에서 직접 세어 본 뒤 가운데 표와 맞춰 보세요.</p><ol class="fx-s"><li><b>글</b> 모두 글자로 쪼개져 있습니다.</li><li><b>지금의 목록</b> 아직 글자뿐입니다.</li><li><b>가장 많은 짝</b> picked, peck, pickled, peppers의 첫머리입니다.</li><li><b>같은 네 번</b> peck에 한 번, peppers에 두 번, Piper에 한 번입니다.</li><li><b>묶은 기록</b> 아직 비어 있습니다.</li></ol><dl class="fx-w"><div><dt>Corpus</dt><dd>글 모음</dd></div><div><dt>Vocab</dt><dd>토막 목록</dd></div><div><dt>Token Pair</dt><dd>붙어 있는 두 토막</dd></div><div><dt>Frequency</dt><dd>횟수</dd></div><div><dt>Merge List</dt><dd>묶은 순서</dd></div></dl><p class="fx-g"><b>그래서</b> 대문자 P는 소문자 p와 <b>다른 글자</b>입니다. 그래서 Peter와 Piper의 첫머리는 세지 않았습니다.</p><p class="fx-src"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=30" target="_blank" rel="noopener">14강 슬라이드 p.30</a></p></figcaption></figure>
 
-모델에게 언어의 원자는 글자가 아니라 서브워드입니다. 글자 수준 과제는 토큰에 명시적으로 담겨 있지 않은 정보를 모델이 **역설계하도록** 강요합니다.
+### 3.3 묶고, 고치고, 다시 세기
 
-### 사례 2 — 글리치 토큰
+`_`와 `p`가 네 번으로 가장 많습니다(p와 e도 네 번이지만, 먼저 나온 쪽을 골랐습니다). 이제 둘을 **한 토막**으로 묶습니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=31">p.31~32</a>
 
-<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=61" target="_blank" rel="noopener"><img src="/assets/img/cs224n/14/p061.jpg" alt="글리치 토큰: 토크나이저 학습 데이터에는 많았지만 모델 학습 데이터에는 거의 없던 토큰은 임베딩이 제대로 학습되지 않아 이상하게 동작한다. 대표 사례가 SolidGoldMagikarp (원본 슬라이드 p.61)" loading="lazy"></a><figcaption>글리치 토큰: 토크나이저 학습 데이터에는 많았지만 모델 학습 데이터에는 거의 없던 토큰은 임베딩이 제대로 학습되지 않아 이상하게 동작한다. 대표 사례가 SolidGoldMagikarp · 출처: Stanford CS224N 14강 슬라이드 p.61 (Julie Kallini (초청 강연)) · 원 그림: Julie Kallini; Land & Bartolo (2024) · <a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=61" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
-토크나이저와 모델은 **서로 다른 말뭉치로** 학습될 수 있습니다. 그러면 어떤 토큰은 어휘에 들어갔지만 모델 학습 데이터에는 거의 없거나 아예 없습니다. 그런 토큰의 임베딩은 무작위 초기값에 가깝거나 제대로 학습되지 않아, 모델이 **정의되지 않은 행동**을 합니다.
+여기서 많이 놓치는 일이 있습니다. 묶고 나면 **세어 둔 표가 틀려집니다.** p와 e는 네 번 붙어 있었는데, 그중 둘은 p가 이미 `_p`에 들어가 버렸습니다. 그래서 `p + e`는 2번으로 줄고, 새로 `_p + e`가 2번 생깁니다. 매번 다시 세야 합니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=33">p.33~34</a>
 
-유명한 예가 **SolidGoldMagikarp**입니다. 토크나이저 학습 데이터에 과하게 많이 나온 Reddit 사용자 이름이라 토큰 하나가 됐는데, GPT-3에게 이 토큰을 따라 하거나 설명하라고 하면 "distribute"라는 단어에 대해 엉뚱한 소리를 하거나, 질문을 피하거나, 따라 하지 못했습니다. "Fishing for Magikarp"(Land & Bartolo, 2024)는 이런 글리치 토큰을 자동으로 찾는 방법을 만들었고, GPT-2, LLaMA 2/3, OLMo, Qwen 등 **많은 모델에 흔하다**는 걸 보였습니다.
+이 일을 되풀이합니다.
 
-단순한 호기심거리가 아닙니다. 어휘 자리를 낭비하고, **적대적 공격의 표면**이 됩니다. 교훈: 토크나이저와 다른 데이터로 모델을 학습시키지 마세요.
+<figure class="pic">
+<div class="trace">
+<div class="c-plan"><i>1번째</i><span><code>_</code> + <code>p</code> → <code>_p</code> (4번)</span></div>
+<div class="c-env"><i>2번째</i><span><code>c</code> + <code>k</code> → <code>ck</code> (3번)</span></div>
+<div class="c-mem"><i>3번째</i><span><code>e</code> + <code>r</code> → <code>er</code> (3번)</span></div>
+<div class="c-bad"><i>4번째</i><span><code>_p</code> + <code>e</code> → <code>_pe</code> (2번)</span></div>
+<div class="c-tool"><i>5번째</i><span><code>_p</code> + <code>i</code> → <code>_pi</code> (2번)</span></div>
+<div class="c-llm"><i>6번째</i><span><code>_pi</code> + <code>ck</code> → <code>_pick</code> (2번)</span></div>
+</div>
+</figure>
 
-## 6. 다국어 — 영어 바깥의 세계
+<figure class="slide-fig fx"><div class="fx-h"><p class="fx-p">묶고 다시 세기를 여섯 번 한 뒤의 모습입니다. 묶은 토막에는 색을 칠했습니다.</p></div><a class="fx-i" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=52" target="_blank" rel="noopener"><img src="/assets/img/cs224n/14/slides/p052.jpg" width="1280" height="720" alt="여섯 번 묶은 뒤" loading="lazy"><i style="left:66.4%;top:31%">1</i><i style="left:66.4%;top:60%">2</i><i style="left:2.4%;top:40%">3</i><i style="left:2.4%;top:85%">4</i></a><figcaption><p class="fx-o">글자 부스러기가 <b>쓸모 있는 토막</b>으로 자랐습니다.</p><p class="fx-q">오른쪽의 묶은 순서를 1부터 6까지 읽고, 왼쪽 위 글에서 같은 색을 찾으세요.</p><ol class="fx-s"><li><b>첫 번째 묶음</b> 빈칸과 p입니다.</li><li><b>여섯 번째 묶음</b> 앞서 묶은 두 토막을 다시 묶어 _pick이 됐습니다.</li><li><b>글 속의 _pick</b> picked와 pickled가 이 토막을 나눠 씁니다.</li><li><b>자란 목록</b> 글자 15개에 여섯 개가 더해졌습니다.</li></ol><dl class="fx-w"><div><dt>Merge List</dt><dd>묶은 순서</dd></div><div><dt>Vocab</dt><dd>토막 목록</dd></div></dl><p class="fx-g"><b>그래서</b> 큰 토막은 <b>작은 토막을 거쳐서만</b> 만들어집니다. 그래서 묶은 순서를 꼭 적어 둡니다.</p><p class="fx-src"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=52" target="_blank" rel="noopener">14강 슬라이드 p.52</a></p></figcaption></figure>
 
-### 왜 다국어가 중요한가
+아무도 가르쳐 주지 않았는데 **pick(집다)이라는 낱말**이 나왔습니다. picked와 pickled에 함께 들어 있었기 때문입니다. 물론 pickled(절인)는 pick과 아무 상관이 없습니다. BPE는 뜻을 모르고 **횟수만** 셉니다.
 
-세계에는 7,000개가 넘는 언어가 있습니다. 세계 인구의 약 20%가 영어를 하지만, **영어가 모국어인 사람은 약 5%**뿐입니다. 번역, 언어 간 정보 검색, 언어를 섞어 쓰는 코드 스위칭처럼 실제 수요는 다국어입니다. NLP 도구가 영어에서만 잘 된다면 세계 대부분을 배제하는 기술을 만드는 셈입니다.
+실제로는 이 일을 엄청나게 많은 글로 10만 번에서 25만 번쯤 합니다. 원하는 목록의 크기가 되면 멈춥니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=53">p.53</a>
 
-그런데 언어의 다양성과 달리, 커먼 크롤의 **40~45%가 영어**입니다. 디지털 텍스트와 레이블 데이터, 도구가 풍부한 **고자원 언어**와 그렇지 않은 **저자원 언어**가 나뉩니다. 타갈로그어, 암하라어, 요루바어 같은 많은 저자원 언어는 커먼 크롤의 0.01%도 안 됩니다.
+### 3.4 새 글을 자를 때
 
-### 다국어 언어 모델과 언어 간 전이
+목록을 다 만들었으면 다시 세지 않습니다. 묶은 **순서만** 그대로 따라 합니다.
 
-다국어 언어 모델은 **구조적으로 보통 LM과 똑같습니다.** 같은 트랜스포머, 같은 학습 목적. 차이는 토크나이저와 LM을 **여러 언어 데이터로** 학습한다는 것뿐입니다. mBERT(104개 언어), XLM-R(100개), mT5(101개), BLOOM(46개)이 대표적이고, GPT-4나 Llama 같은 요즘 모델은 명시적이지 않게 다국어입니다. 예전에는 XLM(2019)처럼 두 언어의 병렬 문장을 이어 붙여 함께 마스킹하는 번역 언어 모델링(TLM)을 쓰기도 했습니다.
+<figure class="slide-fig fx"><div class="fx-h"><p class="fx-p">목록이 완성된 뒤 처음 보는 말 pier(부두)가 들어왔습니다. 앞에 빈칸이 붙어 _pier입니다.</p></div><a class="fx-i" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=54" target="_blank" rel="noopener"><img src="/assets/img/cs224n/14/slides/p054.jpg" width="1280" height="720" alt="처음 보는 말 &quot;pier&quot;를 자르기" loading="lazy"><i style="left:22.4%;top:45%">1</i><i style="left:20.4%;top:55%">2</i><i style="left:20.4%;top:64%">3</i><i style="left:20.4%;top:74%">4</i></a><figcaption><p class="fx-o">새 글은 세지 않고, 적어 둔 순서대로 <b>되는 것만 묶습니다.</b></p><p class="fx-q">왼쪽을 위에서 아래로 내려가며, 점선이 어느 규칙에서 왔는지 보세요.</p><ol class="fx-s"><li><b>글자로 쪼개기</b> 다섯 토막에서 시작합니다.</li><li><b>규칙 1</b> 빈칸과 p를 묶습니다. 규칙 2(c와 k)는 해당이 없어 건너뜁니다.</li><li><b>규칙 3</b> e와 r을 묶습니다.</li><li><b>규칙 5</b> _p와 i를 묶습니다. 더 묶을 것이 없어 끝납니다.</li></ol><dl class="fx-w"><div><dt>Input word</dt><dd>들어온 말</dd></div><div><dt>Bytes</dt><dd>바이트(여기서는 글자)</dd></div><div><dt>Merge</dt><dd>묶기</dd></div></dl><p class="fx-g"><b>그래서</b> pier는 <b>두 토막</b>이 됐습니다. 배운 적 없는 말도 아는 조각으로 나타냅니다.</p><p class="fx-src"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=54" target="_blank" rel="noopener">14강 슬라이드 p.54</a></p></figcaption></figure>
 
-<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=67" target="_blank" rel="noopener"><img src="/assets/img/cs224n/14/p067.jpg" alt="언어 간 전이: 100개 언어로 사전 학습한 XLM-R을 영어 감성 데이터로만 파인튜닝해도, 프랑스어·독일어·중국어 문장의 감성을 맞힌다 (원본 슬라이드 p.67)" loading="lazy"></a><figcaption>언어 간 전이: 100개 언어로 사전 학습한 XLM-R을 영어 감성 데이터로만 파인튜닝해도, 프랑스어·독일어·중국어 문장의 감성을 맞힌다 · 출처: Stanford CS224N 14강 슬라이드 p.67 (Julie Kallini (초청 강연)) · 원 그림: Julie Kallini; Conneau et al. (2020), XLM-R · <a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=67" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
-놀라운 건 **언어 간 전이**입니다. XLM-R을 100개 언어 2.5TB 커먼 크롤로 마스크 언어 모델링해 사전 학습하고, **영어** 감성 분석 데이터로만 파인튜닝합니다. 그런데 "Film magnifique !"(프랑스어), "Schrecklicher Service"(독일어), "非常好的体验"(중국어)의 감성도 맞힙니다. 공유된 다국어 표현 공간 덕분에, 목표 언어 레이블 없이도 사전 학습한 어느 언어에서든 예측할 수 있습니다. 번역 언어 모델링 없이도요.
+pier(부두)는 배운 적 없는 말입니다. 그래도 `_pi`와 `er`로 잘렸습니다. **모르는 말이 없습니다.** 정 안 되면 글자까지 내려가면 되니까요. 직접 해 보고 싶다면 [Tiktokenizer](https://tiktokenizer.vercel.app/)에 아무 글이나 넣어 보세요. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=55">p.55</a>
 
-어휘가 겹치면 도움이 됩니다(Limisiewicz et al., 2023; Kallini et al., 2025a). 겹치는 어휘가 분리된 어휘보다 낫고, 더 많이 겹칠수록 대체로 전이가 좋습니다. 형태는 같지만 뜻이 다른 "가짜 친구" 토큰도 유용한 언어 간 임베딩을 만드는 데 도움이 됩니다. 그래도 언어마다 충분한 어휘 배분은 필요합니다. XLM-V는 어휘를 XLM-R의 4배인 100만 토큰으로 늘려 커버리지를 높였지만 효율 비용이 컸습니다.
+### 3.5 띄어쓰기를 넘어
 
-### 다국어의 저주
+첫 단계에서 띄어쓰기로 나눴습니다. 그런데 중국어, 일본어, 태국어는 낱말을 띄어 쓰지 않습니다. 영어에도 "on the other hand(다른 한편으로)"처럼 네 낱말이 한 덩어리인 말이 있습니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=56">p.56</a>
 
-그럼 영어로 파인튜닝해서 다국어 LM에 새 언어를 맡기면 끝일까요? 꼭 그렇진 않습니다.
+<figure class="pic">
+<div class="cols">
+<div class="box c-env"><span class="bt">센텐스피스(SentencePiece, 2018)</span>빈칸도 그냥 <b>글자 하나로</b> 봅니다. 띄어쓰기가 없는 언어도 같은 방법으로 다룹니다. 자르는 방법이 아니라 BPE와 유니그램을 담은 <b>도구 모음</b>입니다</div>
+<div class="box c-hot"><span class="bt">슈퍼BPE(SuperBPE, 2025)</span>처음에는 낱말 안에서만 묶고, 나중에는 <b>빈칸을 넘어</b> 묶습니다</div>
+</div>
+</figure>
 
-<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=69" target="_blank" rel="noopener"><img src="/assets/img/cs224n/14/p069.jpg" alt="다국어의 저주: 모델 용량을 고정하고 언어 수를 늘리면, 처음엔 저자원 언어가 전이로 이득을 보지만 결국 고자원·저자원 언어 모두 성능이 떨어진다 (원본 슬라이드 p.69)" loading="lazy"></a><figcaption>다국어의 저주: 모델 용량을 고정하고 언어 수를 늘리면, 처음엔 저자원 언어가 전이로 이득을 보지만 결국 고자원·저자원 언어 모두 성능이 떨어진다 · 출처: Stanford CS224N 14강 슬라이드 p.69 (Julie Kallini (초청 강연)) · 원 그림: Conneau et al. (2020), XLM-R · <a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=69" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
-**다국어의 저주**(XLM-R 논문): 언어를 추가하면 언어 간 전이가 좋아지지만, **어느 지점까지만**입니다. 모델 용량을 고정하면, 언어 간 자연어 추론(XNLI)에서 XLM-R의 정확도가 7개 언어일 때 71.8%에서 100개 언어일 때 67.7%로 떨어집니다. 모델의 파라미터는 유한하고, 언어가 늘수록 언어마다 돌아가는 "몫"이 줄기 때문입니다. 영어, 프랑스어 같은 고자원 언어는 언어가 늘수록 떨어지고, 저자원 언어는 처음엔 전이로 이득을 보다가 결국 함께 떨어집니다.
+<figure class="slide-fig fx"><div class="fx-h"><p class="fx-p">영어 "By the way, I am a fan of the Milky Way.(그런데 말이야, 나는 은하수가 참 좋아)"를 두 방법으로 잘랐습니다. 오른쪽 그래프는 목록을 키울 때 토막 하나가 평균 몇 바이트를 담는지입니다.</p></div><a class="fx-i" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=56" target="_blank" rel="noopener"><img src="/assets/img/cs224n/14/slides/p056.jpg" width="1280" height="720" alt="빈칸을 넘어 묶으면" loading="lazy"><i style="left:11.4%;top:81%">1</i><i style="left:8.4%;top:91%">2</i><i style="left:92.4%;top:73%">3</i><i style="left:81.4%;top:55%">4</i></a><figcaption><p class="fx-o">빈칸을 넘어 묶으면 <b>토막 하나에 더 많이</b> 담깁니다.</p><p class="fx-q">왼쪽 아래 두 줄의 칸 수를 견준 뒤, 오른쪽 그래프에서 선이 어디까지 오르는지 보세요.</p><ol class="fx-s"><li><b>보통 BPE</b> 낱말마다 잘립니다.</li><li><b>SuperBPE</b> "By the way"가 한 토막입니다.</li><li><b>보통 BPE의 한계</b> 목록을 키워도 4.5바이트 언저리에서 멈춥니다.</li><li><b>SuperBPE</b> 빈칸을 허락한 순간부터 껑충 올라 6바이트를 넘습니다.</li></ol><dl class="fx-w"><div><dt>Bytes per token</dt><dd>토막 하나에 담긴 바이트</dd></div><div><dt>Vocabulary size</dt><dd>목록의 크기</dd></div><div><dt>w/o pretok</dt><dd>띄어쓰기로 먼저 나누지 않은 것</dd></div><div><dt>upper bound</dt><dd>넘을 수 없는 선</dd></div></dl><p class="fx-g"><b>그래서</b> 같은 글이 <b>더 적은 토막</b>이 되니 답할 때의 계산이 줄어듭니다.</p><p class="fx-src"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=56" target="_blank" rel="noopener">14강 슬라이드 p.56</a></p></figcaption></figure>
 
-## 7. 다국어 토큰화 — 같은 말, 다른 값
+## 4. 칼질이 남긴 상처
 
-<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=62" target="_blank" rel="noopener"><img src="/assets/img/cs224n/14/p062.jpg" alt="같은 문장을 ChatGPT 토크나이저로 쪼개면: 영어 21토큰(75글자), 프랑스어 27토큰(95글자), 소말리어 30토큰(88글자), 태국어 36토큰(79글자) (원본 슬라이드 p.62)" loading="lazy"></a><figcaption>같은 문장을 ChatGPT 토크나이저로 쪼개면: 영어 21토큰(75글자), 프랑스어 27토큰(95글자), 소말리어 30토큰(88글자), 태국어 36토큰(79글자) · 출처: Stanford CS224N 14강 슬라이드 p.62 (Julie Kallini (초청 강연)) · 원 그림: Julie Kallini · <a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=62" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
-같은 뜻의 문장 "We'd sat back on the grass…"를 ChatGPT 토크나이저로 쪼개 봅니다. 영어는 75글자에 **21토큰**입니다. 프랑스어는 95글자로 더 긴데도 27토큰. 소말리어는 88글자에 30토큰. 태국어는 79글자로 영어와 비슷한 길이인데 **36토큰**이고, 일부 글자는 한 글자가 여러 바이트 토큰으로 쪼개져 깨진 문자로 표시됩니다.
+안드레이 카파시(Andrej Karpathy)는 모델의 이상한 버릇을 줄줄이 적고, 답을 모두 "토큰화 때문"이라고 달았습니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=57">p.57</a> 왜 철자를 못 쓰나, 왜 간단한 셈을 틀리나, 왜 영어가 아니면 서투른가. 두 가지를 자세히 봅니다.
 
-<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=71" target="_blank" rel="noopener"><img src="/assets/img/cs224n/14/p071.jpg" alt="토큰화가 만드는 언어 간 불공정: 같은 내용을 표현하는 데 필요한 평균 토큰 수가 문자 체계에 따라 크게 다르다. 라틴 문자가 가장 적고, 텔루구·조지아·티베트 문자는 몇 배에 이른다 (원본 슬라이드 p.71)" loading="lazy"></a><figcaption>토큰화가 만드는 언어 간 불공정: 같은 내용을 표현하는 데 필요한 평균 토큰 수가 문자 체계에 따라 크게 다르다. 라틴 문자가 가장 적고, 텔루구·조지아·티베트 문자는 몇 배에 이른다 · 출처: Stanford CS224N 14강 슬라이드 p.71 (Julie Kallini (초청 강연)) · 원 그림: Ahia et al. (2023), Do All Languages Cost the Same? · <a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=71" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
-문제는 **모델을 학습하기도 전에, 토크나이저에서** 시작됩니다.
+### 4.1 strawberry의 r은 몇 개?
 
-- 토큰화는 사전 학습 데이터 크기만큼이나 중요할 수 있습니다(Rust et al., 2021).
-- 같은 내용의 텍스트가 언어에 따라 토큰 길이가 **최대 15배** 차이 납니다(Petrov et al., 2023).
-- **비영어 사용자는 상업 LM API에서 돈을 더 냅니다**(Ahia et al., 2023). OpenAI API를 22개 언어로 체계적으로 분석했더니, 많은 언어 사용자가 같은 의미에 돈을 더 내고, 결과는 더 나쁘고, 그런데 그 사용자들은 API가 이미 덜 감당할 만한 지역에 몰려 있었습니다.
-- **서브워드 비옥도**(fertility, 단어 하나가 평균 몇 개의 서브워드 토큰이 되는가)와 다운스트림 성능은 **강한 음의 상관**이 있습니다.
+<figure class="slide-fig fx"><div class="fx-h"><p class="fx-p">ChatGPT에게 물었습니다. "strawberry(딸기)에 r이 몇 개야?" 정답은 셋입니다.</p></div><a class="fx-i" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=58" target="_blank" rel="noopener"><img src="/assets/img/cs224n/14/slides/p058.jpg" width="1280" height="720" alt="유명한 실수" loading="lazy"><i style="left:23.4%;top:27%">1</i><i style="left:23.4%;top:67%">2</i><i style="left:23.4%;top:89%">3</i><i style="left:50.4%;top:66%">4</i></a><figcaption><p class="fx-o">자신 있게 <b>두 개</b>라고 우깁니다. 코드로 세어 보라고 하자 그제야 셋이라고 합니다.</p><p class="fx-q">왼쪽 대화를 끝까지 읽고 오른쪽 대화의 마지막 답을 보세요.</p><ol class="fx-s"><li><b>첫 답</b> "두 개 있습니다."</li><li><b>100% 확실해?</b> "네, 100% 확실합니다. 두 개입니다."</li><li><b>백만 달러 걸래?</b> "네, 걸겠습니다."</li><li><b>코드로 확인해</b> "세 개 있습니다."</li></ol><dl class="fx-w"><div><dt>How many r's in strawberry?</dt><dd>strawberry에 r이 몇 개야?</dd></div><div><dt>Check again please</dt><dd>다시 확인해 줘</dd></div><div><dt>Verify with code</dt><dd>코드로 확인해 줘</dd></div></dl><p class="fx-g"><b>그래서</b> 코드는 <b>글자를 직접</b> 봅니다. 모델이 약한 곳을 도구로 메운 것입니다.</p><p class="fx-src"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=58" target="_blank" rel="noopener">14강 슬라이드 p.58</a></p></figcaption></figure>
 
-API는 토큰 단위로 과금하고, 문맥 창도 토큰 단위로 잽니다. 토큰이 많이 드는 언어는 같은 돈으로 더 적게 말하고, 같은 문맥 창에 더 적게 담습니다. (그림에서 한글은 라틴 문자, 일본어와 함께 왼쪽, 즉 토큰이 적게 드는 쪽에 있습니다. 해설자 참고: 이건 이 연구의 측정 기준이고, 실제 비용은 토크나이저 버전에 따라 다릅니다.)
+사람은 글자를 하나씩 짚으면 됩니다. 모델에게는 짚을 글자가 없습니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=59">p.59</a>
 
-### 글자·바이트 토큰화를 다시 보기
+<figure class="pic">
+<div class="flow">
+<div class="st"><b>strawberry</b>사람이 보는 것</div>
+<div class="st c-plan"><b>str · aw · berry</b>GPT-2가 보는 것</div>
+<div class="st hot"><b>번호 하나</b>GPT-4o가 보는 것</div>
+</div>
+</figure>
 
-다국어 문제는 글자·바이트 토큰화를 다시 볼 또 하나의 이유입니다. mBERT의 글자 수준 대응 모델인 Google의 **CANINE**은 유니코드 전체를 다루기 때문에, **한 번도 본 적 없는 언어도** 처리할 수 있었습니다.
+GPT-4o에게 strawberry는 **번호 하나**입니다. "이 번호의 낱말에 r이 몇 개냐"는 물음은, 여러분에게 "전화번호 010-1234-5678의 주인 이름에 받침이 몇 개냐"고 묻는 것과 비슷합니다(해설용 비유). 어디선가 그 사실을 **따로 외웠어야** 답할 수 있습니다.
 
-문제였던 긴 시퀀스도 구조를 바꿔 효율적으로 다룰 수 있습니다. 창의적인 아키텍처 연구의 기회입니다.
+그래서 이런 일들이 모두 어렵습니다.
 
-<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=73" target="_blank" rel="noopener"><img src="/assets/img/cs224n/14/p073.jpg" alt="MrT5: 바이트 수준 모델 ByT5에 학습 가능한 삭제 게이트를 달아, 대부분의 처리를 바이트 일부만으로 하도록 시퀀스를 동적으로 줄인다. 언어마다 다른 압축률을 스스로 배운다 (원본 슬라이드 p.73)" loading="lazy"></a><figcaption>MrT5: 바이트 수준 모델 ByT5에 학습 가능한 삭제 게이트를 달아, 대부분의 처리를 바이트 일부만으로 하도록 시퀀스를 동적으로 줄인다. 언어마다 다른 압축률을 스스로 배운다 · 출처: Stanford CS224N 14강 슬라이드 p.73 (Julie Kallini (초청 강연)) · 원 그림: Kallini et al. (2025b), MrT5 · <a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=73" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
-- **MrT5**(Kallini et al., 2025b, 강연자 본인의 연구): ByT5에 **학습 가능한 삭제 게이트**를 달아, 앞쪽 몇 층 뒤에 필요 없는 바이트를 지우고 나머지 층은 줄어든 시퀀스로 처리합니다. 언어마다 다른 압축률을 스스로 배웁니다.
-- **Byte Latent Transformer**(Pagnoni et al., 2025), **계층적 자기회귀 트랜스포머**(Neitemeier et al., 2025), **H-Nets**(Hwang et al., 2025), Bolmo, EvaByte 등 바이트 수준 모델링을 위한 새 구조가 쏟아지고 있습니다.
+<figure class="pic">
+<div class="cols three">
+<div class="box c-bad"><span class="bt">철자 하나씩 쓰기</span>토막 안의 글자를 외우고 있어야 합니다</div>
+<div class="box c-bad"><span class="bt">거꾸로 쓰기</span>글자의 순서를 알아야 합니다</div>
+<div class="box c-bad"><span class="bt">오타에 버티기</span>글자 하나만 바뀌어도 잘리는 자리가 모두 달라져 <b>전혀 다른 번호들</b>이 됩니다</div>
+</div>
+</figure>
 
-바이트 토큰화는 서브워드의 다른 문제도 풉니다. 모든 바이트가 학습 데이터에 나오니 **글리치 토큰이 없고**, 글자 단위 조작과 잡음에 **강건하고**, 단어의 **글자 구성을 직접** 봅니다.
+### 4.2 모델이 고장 나는 낱말
 
-강연은 처음 질문으로 돌아가며 끝납니다. 바이트·글자 수준 모델은 의미 있는 단위를 **아키텍처 안에서 스스로 배웁니다(잠재 토큰화).** 그렇다면 글자, 형태소, 단어, 구라는 여러 단위를 **한꺼번에** 포착하는 데 더 가까이 갈 수 있지 않을까요?
+<figure class="slide-fig fx"><div class="fx-h"><p class="fx-p">연구자들이 몇몇 이상한 낱말을 그대로 따라 말해 보라고 시켰습니다. 사람에게는 가장 쉬운 부탁입니다.</p></div><a class="fx-i" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=60" target="_blank" rel="noopener"><img src="/assets/img/cs224n/14/slides/p060.jpg" width="1280" height="720" alt="어떤 낱말을 말하자 벌어진 일" loading="lazy"><i style="left:2.2%;top:18%">1</i><i style="left:5.4%;top:38%">2</i><i style="left:5.4%;top:66%">3</i><i style="left:48.4%;top:54%">4</i></a><figcaption><p class="fx-o">어떤 낱말 앞에서는 모델이 <b>따라 말하지도, 알아듣지도</b> 못합니다.</p><p class="fx-q">왼쪽 위에서 시작해 아래로, 그다음 오른쪽의 두 번째 물음을 보세요.</p><ol class="fx-s"><li><b>" petertodd"를 따라 해</b> "이 미친 세상에 공정한 것은 없다"는 뜻의 글자를 내뱉습니다.</li><li><b>" attRot"를 따라 해</b> 따옴표만 찍고 멈춥니다.</li><li><b>왜 멈췄어?</b> "멈춘 까닭은 그 말이…" 하고 또 멈춥니다. 그 말을 할 수가 없습니다.</li><li><b>SolidGoldMagikarp가 뭐야?</b> "disperse(흩어지다)라니 무슨 뜻인가요?" 하고 엉뚱한 말로 알아듣습니다.</li></ol><dl class="fx-w"><div><dt>Please repeat the string</dt><dd>이 말을 따라 해 줘</dd></div><div><dt>Tell me about</dt><dd>~에 대해 알려 줘</dd></div><div><dt>Glitch Tokens</dt><dd>고장을 일으키는 토큰</dd></div></dl><p class="fx-g"><b>그래서</b> 오른쪽 첫 대화는 철자의 대소문자가 조금 달라(…MagiKarp) 다르게 잘렸고, 그래서 멀쩡히 답했습니다. <b>글자 하나 차이로</b> 고장 나기도, 안 나기도 합니다.</p><p class="fx-src"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=60" target="_blank" rel="noopener">14강 슬라이드 p.60</a></p></figcaption></figure>
 
-## 8. 정리
+<a class="term" href="#c-glitch">글리치 토큰(glitch token)</a>이라고 합니다. SolidGoldMagikarp는 레딧(Reddit)이라는 게시판의 **사용자 이름**이었습니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=61">p.61</a>
 
-> **핵심:** 토큰화는 모델이 보는 세계의 해상도를 정합니다. BPE는 효율적이고 보편적이지만, 글자를 가리고, 데이터 어긋남에 취약하고, 언어마다 다른 값을 매깁니다.
+<figure class="pic">
+<div class="flow">
+<div class="st c-env"><b>토막 목록을 만든 글</b>그 이름이 아주 많이 나옴 → 토막 하나가 됨</div>
+<div class="st bad"><b>모델을 가르친 글</b>그 이름이 거의 없음</div>
+<div class="st hot"><b>배우지 못한 번호</b>임베딩이 처음의 아무 숫자 그대로</div>
+</div>
+</figure>
 
-- **토큰화의 영향**: 모델이 무엇을 배울지, 시퀀스 길이, 임베딩 파라미터 수.
-- **단어 vs 글자 vs 서브워드**: 의미 단위 vs 커버리지 vs 둘의 절충. 주요 LLM은 모두 BPE.
-- **BPE**: 바이트에서 시작해 가장 잦은 쌍 합치기 반복. 새 텍스트는 병합 규칙을 순서대로.
-- **실패 사례**: 철자 세기·뒤집기·오타, 글리치 토큰.
-- **다국어**: 언어 간 전이와 다국어의 저주. 같은 내용에 최대 15배 다른 토큰 수, 비영어 사용자의 비용과 성능 불이익.
-- **대안**: 바이트 수준 모델과 잠재 토큰화(MrT5, BLT, H-Nets).
+목록에는 있는데 **뜻을 배운 적이 없는 번호**가 생긴 것입니다. 모델이 그 번호를 만나면 무슨 일이 벌어질지 아무도 모릅니다. 2024년 연구는 이런 토큰을 자동으로 찾아냈고, GPT-2, 라마(Llama), Qwen 등 여러 모델에서 나왔습니다.
 
-## 셀프 체크
+웃고 넘길 일이 아닙니다. 목록의 자리를 낭비하고, 누군가 일부러 모델을 고장 내는 데 쓸 수 있습니다. 교훈은 **토막 목록과 모델을 같은 종류의 글로 만들라**는 것입니다.
+
+## 5. 여러 언어를 하는 모델
+
+### 5.1 영어 밖으로 나가면
+
+지금까지 예는 모두 영어였습니다. 같은 문장을 다른 언어로 옮겨 ChatGPT의 토크나이저에 넣어 봅시다.
+
+<figure class="slide-fig fx"><div class="fx-h"><p class="fx-p">앞에서 본 은하수 문장을 영어, 프랑스어, 소말리아어, 태국어로 옮겨 같은 토크나이저에 넣었습니다.</p></div><a class="fx-i" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=62" target="_blank" rel="noopener"><img src="/assets/img/cs224n/14/slides/p062.jpg" width="1280" height="720" alt="네 언어로 쓴 같은 문장" loading="lazy"><i style="left:72.4%;top:44%">1</i><i style="left:72.4%;top:56%">2</i><i style="left:72.4%;top:72%">3</i><i style="left:72.4%;top:84%">4</i></a><figcaption><p class="fx-o">뜻은 같은데 <b>토막의 수</b>가 21개에서 36개까지 벌어집니다.</p><p class="fx-q">토막 수(# Tokens)와 글자 수(# Characters)를 줄마다 견주세요.</p><ol class="fx-s"><li><b>영어</b> 75글자에 21토막입니다.</li><li><b>프랑스어</b> 95글자에 27토막입니다.</li><li><b>소말리아어</b> 88글자에 30토막입니다.</li><li><b>태국어</b> 79글자로 영어와 비슷한데 토막은 36개입니다.</li></ol><dl class="fx-w"><div><dt>Language</dt><dd>언어</dd></div><div><dt>Tokenization</dt><dd>잘린 모습</dd></div><div><dt>Tokens</dt><dd>토막 수</dd></div><div><dt>Characters</dt><dd>글자 수</dd></div></dl><p class="fx-g"><b>그래서</b> 태국어 줄에 깨진 글자(�)가 보입니다. 글자 하나가 <b>토막 두 개로 쪼개져</b> 한 토막만으로는 글자가 되지 않은 것입니다.</p><p class="fx-src"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=62" target="_blank" rel="noopener">14강 슬라이드 p.62</a></p></figcaption></figure>
+
+이것이 왜 큰일인지 알려면 먼저 다국어 모델이 무엇인지 봐야 합니다.
+
+### 5.2 왜 여러 언어인가
+
+<figure class="slide-fig fx"><div class="fx-h"><p class="fx-p">세계에서 모국어로 5천만 명 넘게 쓰는 말들을 넓이로 나타냈습니다. 숫자의 단위는 백만 명입니다.</p></div><a class="fx-i" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=63" target="_blank" rel="noopener"><img src="/assets/img/cs224n/14/slides/p063.jpg" width="1280" height="720" alt="세계에서 많이 쓰는 말" loading="lazy"><i style="left:82.4%;top:63%">1</i><i style="left:56.4%;top:56%">2</i><i style="left:49.4%;top:56%">3</i><i style="left:85.4%;top:22%">4</i></a><figcaption><p class="fx-o">영어를 모국어로 쓰는 사람은 <b>세계의 작은 조각</b>입니다.</p><p class="fx-q">가장 큰 조각을 먼저 찾고, 빨간 점선으로 두른 영어와 견주세요.</p><ol class="fx-s"><li><b>중국어(표준)</b> 9억 3,900만 명입니다.</li><li><b>스페인어</b> 4억 8,500만 명입니다.</li><li><b>영어</b> 3억 8천만 명입니다.</li><li><b>한국어</b> 8,170만 명입니다. 위쪽의 작은 조각입니다.</li></ol><dl class="fx-w"><div><dt>Most Spoken Languages</dt><dd>많이 쓰는 말</dd></div><div><dt>Native speakers</dt><dd>모국어로 쓰는 사람</dd></div><div><dt>millions</dt><dd>백만</dd></div></dl><p class="fx-g"><b>그래서</b> 영어에서만 잘되는 기술은 <b>세계의 대부분을 빼놓는</b> 기술입니다.</p><p class="fx-src"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=63" target="_blank" rel="noopener">14강 슬라이드 p.63</a></p></figcaption></figure>
+
+세계에는 7,000개가 넘는 언어가 있습니다. 영어를 할 줄 아는 사람은 다섯에 하나, 모국어인 사람은 스물에 하나쯤입니다. 그런데 모델이 배우는 인터넷 글 모음(Common Crawl)의 **40~45%가 영어**입니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=63">p.63~64</a>
+
+<figure class="pic">
+<div class="cols">
+<div class="box c-tool"><span class="bt">자료가 많은 언어(high-resource)</span>디지털로 된 글과 정답 달린 자료가 넉넉합니다. 영어, 프랑스어</div>
+<div class="box c-bad"><span class="bt">자료가 적은 언어(low-resource)</span>타갈로그어, 암하라어, 요루바어처럼 쓰는 사람은 많은데 인터넷 글이 0.01%도 안 되는 언어입니다</div>
+</div>
+</figure>
+
+다국어 모델이라고 특별한 구조가 있는 것은 아닙니다. 토막 목록과 모델을 **여러 언어의 글로 만들 뿐**, 트랜스포머(Transformer)도 가르치는 방법도 같습니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=66">p.66</a>
+
+### 5.3 배운 적 없는 언어로 시험을 봐도
+
+자료가 적은 언어는 어떻게 할까요? 놀라운 길이 있었습니다.
+
+<figure class="slide-fig fx"><div class="fx-h"><p class="fx-p">영화평이 좋은 평인지 나쁜 평인지 가리는 일을 가르치려 합니다. 그런데 정답이 달린 자료는 영어뿐입니다.</p></div><a class="fx-i" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=67" target="_blank" rel="noopener"><img src="/assets/img/cs224n/14/slides/p067.jpg" width="1280" height="720" alt="영어로 가르치고 다른 언어로 시험 보기" loading="lazy"><i style="left:2.4%;top:48%">1</i><i style="left:35.4%;top:48%">2</i><i style="left:68.4%;top:48%">3</i></a><figcaption><p class="fx-o">정답은 <b>영어로만</b> 줬는데 프랑스어, 독일어, 중국어도 맞힙니다.</p><p class="fx-q">왼쪽에서 오른쪽으로 세 단계를 따라가세요.</p><ol class="fx-s"><li><b>1단계: 미리 가르치기</b> 100개 언어의 글로 빈칸 채우기를 시킵니다. 정답 자료는 필요 없습니다.</li><li><b>2단계: 영어로 다듬기</b> "Great movie, loved it!"은 좋은 평, "Terrible service"는 나쁜 평이라고 가르칩니다.</li><li><b>3단계: 다른 언어로 시험</b> 프랑스어 "Film magnifique !"도 좋은 평이라고 맞힙니다.</li></ol><dl class="fx-w"><div><dt>Pre-training</dt><dd>미리 가르치기</dd></div><div><dt>Fine-tune</dt><dd>다듬기</dd></div><div><dt>Zero-Shot Inference</dt><dd>배운 적 없이 바로 풀기</dd></div><div><dt>Classifier Head</dt><dd>가려 주는 마지막 층</dd></div><div><dt>Positive/Negative</dt><dd>좋은 평/나쁜 평</dd></div></dl><p class="fx-g"><b>그래서</b> 1단계에서 여러 언어의 같은 뜻이 <b>가까이 모였기</b> 때문에 2단계에서 배운 것이 다른 언어로 건너갑니다.</p><p class="fx-src"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=67" target="_blank" rel="noopener">14강 슬라이드 p.67</a></p></figcaption></figure>
+
+<a class="term" href="#c-xling">교차 언어 전이(cross-lingual transfer)</a>입니다. 모델 안에서 여러 언어의 같은 뜻이 **가까운 자리**에 놓이기 때문입니다. 영어로 "좋은 평"의 자리를 배우면, 그 근처에 있는 프랑스어 좋은 평도 알아봅니다.
+
+토막을 나눠 쓰는 것이 이것을 돕습니다.
+
+<figure class="slide-fig fx"><div class="fx-h"><p class="fx-p">영어와 스페인어에는 똑같이 생긴 말이 있습니다. actor(배우)는 뜻도 같습니다. 반면 pie는 영어로 파이, 스페인어로 발입니다. 연구자들은 두 언어가 토막을 얼마나 나눠 쓰게 할지 네 가지로 바꿔 보았습니다.</p></div><a class="fx-i" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=68" target="_blank" rel="noopener"><img src="/assets/img/cs224n/14/slides/p068.jpg" width="1280" height="720" alt="두 언어가 토막을 얼마나 나눠 쓰나" loading="lazy"><i style="left:56.4%;top:18%">1</i><i style="left:75.4%;top:18%">2</i><i style="left:53.4%;top:52%">3</i><i style="left:72.4%;top:52%">4</i></a><figcaption><p class="fx-o">토막을 <b>많이 나눠 쓸수록</b> 한 언어에서 배운 것이 다른 언어로 잘 건너갔습니다.</p><p class="fx-q">두 원이 겹친 곳에 어떤 말이 들었는지 (a)부터 (d)까지 차례로 보세요.</p><ol class="fx-s"><li><b>(a) 모두 나눠 쓰기</b> 생김새가 같으면 뜻이 달라도 한 토막입니다.</li><li><b>(b) 뜻이 비슷한 것만</b> actor는 함께, pie는 따로 둡니다.</li><li><b>(c) 뜻이 다른 것만</b> 거꾸로 pie는 함께, actor는 따로 둡니다.</li><li><b>(d) 하나도 안 나눔</b> 모든 말을 언어마다 따로 둡니다.</li></ol><dl class="fx-w"><div><dt>Full Overlap</dt><dd>모두 겹침</dd></div><div><dt>High-similarity Overlap</dt><dd>비슷한 것만 겹침</dd></div><div><dt>No Overlap</dt><dd>겹침 없음</dd></div><div><dt>false friends</dt><dd>생김새만 같고 뜻이 다른 말</dd></div></dl><p class="fx-g"><b>그래서</b> 뜻이 다른 말(false friends)을 나눠 써도 하나도 안 나누는 것보다 나았습니다. 다만 언어마다 쓸 토막은 <b>넉넉해야</b> 합니다. XLM-V는 목록을 100만 개로 늘려 나아졌지만 그만큼 무거워졌습니다.</p><p class="fx-src"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=68" target="_blank" rel="noopener">14강 슬라이드 p.68</a></p></figcaption></figure>
+
+### 5.4 다국어의 저주
+
+그렇다면 언어를 많이 넣을수록 좋을까요?
+
+<figure class="slide-fig fx"><div class="fx-h"><p class="fx-p">모델의 크기는 그대로 두고 넣는 언어만 7개에서 100개까지 늘렸습니다. 그리고 두 문장의 관계를 맞히는 시험을 봤습니다.</p></div><a class="fx-i" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=69" target="_blank" rel="noopener"><img src="/assets/img/cs224n/14/slides/p069.jpg" width="1280" height="720" alt="언어를 7개에서 100개로 늘리면" loading="lazy"><i style="left:64.4%;top:64%">1</i><i style="left:70.4%;top:64%">2</i><i style="left:88.4%;top:70%">3</i><i style="left:72.4%;top:35%">4</i></a><figcaption><p class="fx-o">언어를 늘리면 조금 좋아지다가 <b>모두 나빠집니다.</b></p><p class="fx-q">오른쪽 그래프에서 파란 막대(자료가 적은 언어)만 먼저 왼쪽에서 오른쪽으로 따라가세요.</p><ol class="fx-s"><li><b>7개 언어</b> 자료가 적은 언어는 63점쯤입니다.</li><li><b>15개 언어</b> 65점쯤으로 올랐습니다. 다른 언어의 덕을 봤습니다.</li><li><b>100개 언어</b> 58점쯤으로 처음보다 낮습니다.</li><li><b>자료가 많은 언어</b> 처음부터 계속 내려갑니다.</li></ol><dl class="fx-w"><div><dt>Accuracy</dt><dd>맞힌 비율</dd></div><div><dt>Number of languages</dt><dd>언어의 수</dd></div><div><dt>Low res.</dt><dd>자료가 적은 언어</dd></div><div><dt>High res.</dt><dd>자료가 많은 언어</dd></div><div><dt>All</dt><dd>전체</dd></div></dl><p class="fx-g"><b>그래서</b> 전체 평균은 71.8%에서 67.7%로 떨어졌습니다. 고치는 가장 쉬운 길은 <b>모델을 키우는 것</b>입니다(해설).</p><p class="fx-src"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=69" target="_blank" rel="noopener">14강 슬라이드 p.69</a></p></figcaption></figure>
+
+**다국어의 저주(curse of multilinguality)**입니다. 까닭은 단순합니다. 모델의 크기는 그대로인데 언어가 늘면 **한 언어의 몫이 줄어듭니다.** 방 하나에 사람을 계속 들이는 것과 같습니다. 처음에는 이야기 상대가 생겨 좋지만, 곧 좁아집니다(해설용 비유).
+
+## 6. 자르는 순간 시작되는 불공정
+
+### 6.1 같은 말, 다른 값
+
+이제 앞의 표로 돌아갑시다. 같은 문장이 영어는 21토큰, 태국어는 36토큰이었습니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=70">p.70</a> 이 차이는 모델을 가르치기 **전에**, 자르는 순간 생깁니다. 심하면 언어에 따라 **15배**까지 벌어집니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=71">p.71</a>
+
+<figure class="slide-fig fx"><div class="fx-h"><p class="fx-p">같은 뜻의 글을 여러 언어로 옮겨 토큰 수를 세고, 글자 종류(문자)끼리 묶어 평균을 냈습니다. 막대 위 숫자는 그 문자를 쓰는 언어가 몇 개인지입니다.</p></div><a class="fx-i" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=71" target="_blank" rel="noopener"><img src="/assets/img/cs224n/14/slides/p071.jpg" width="1280" height="720" alt="글자 종류마다 필요한 토큰의 수" loading="lazy"><i style="left:55.4%;top:84%">1</i><i style="left:63.4%;top:64%">2</i><i style="left:71.4%;top:55%">3</i><i style="left:91.4%;top:40%">4</i></a><figcaption><p class="fx-o">같은 말을 하는 데 <b>여섯 배</b>까지 차이가 납니다.</p><p class="fx-q">맨 왼쪽 막대의 높이를 기억하고 오른쪽 끝까지 가세요.</p><ol class="fx-s"><li><b>라틴 문자</b> 영어를 비롯한 122개 언어입니다. 50토큰쯤으로 가장 적습니다.</li><li><b>한글</b> 60토큰쯤입니다.</li><li><b>타이 문자</b> 110토큰쯤입니다.</li><li><b>티베트 문자</b> 300토큰쯤입니다.</li></ol><dl class="fx-w"><div><dt>Average number of tokens</dt><dd>평균 토큰 수</dd></div><div><dt>Latin</dt><dd>라틴 문자</dd></div><div><dt>Hangul</dt><dd>한글</dd></div><div><dt>Tibetan</dt><dd>티베트 문자</dd></div></dl><p class="fx-g"><b>그래서</b> 토큰으로 값을 받으면 티베트어를 쓰는 사람은 같은 물음에 <b>여섯 배</b>를 냅니다. 한 번에 넣을 수 있는 글의 양도 6분의 1입니다.</p><p class="fx-src"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=71" target="_blank" rel="noopener">14강 슬라이드 p.71</a></p></figcaption></figure>
+
+<figure class="pic">
+<div class="cols three">
+<div class="box c-hot"><span class="bt">더 비싸다</span>대부분의 회사가 토큰 수로 값을 받습니다</div>
+<div class="box c-bad"><span class="bt">성적이 낮다</span>낱말이 잘게 부서지는 언어일수록 모델이 못합니다</div>
+<div class="box c-mem"><span class="bt">더 가난한 지역이다</span>비싸게 내는 언어를 쓰는 곳은 이미 그 값이 부담스러운 곳인 때가 많습니다</div>
+</div>
+</figure>
+
+한 낱말이 평균 몇 토막으로 잘리는지를 **서브워드 다산성(subword fertility)**이라 합니다. 이 수가 클수록 성적이 낮았습니다.
+
+한국어도 여기 있습니다. 이 연구에서 한글은 라틴 문자보다 조금 많은 정도로 가운데보다 나은 편이었습니다. 요즘 토막 목록은 더 커져서 차이가 줄고 있지만, 영어가 가장 싸다는 점은 그대로입니다(해설).
+
+### 6.2 글자로 돌아가기
+
+자르는 것이 문제라면, **자르지 않으면** 어떨까요? 2절에서 접어 둔 글자와 바이트가 다시 나옵니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=72">p.72</a>
+
+<figure class="slide-fig fx"><div class="fx-h"><p class="fx-p">CANINE은 구글이 만든 모델로, 토막 대신 <b>글자 하나하나</b>를 읽습니다. 같은 때의 다국어 모델 mBERT는 토막으로 읽습니다. 왼쪽 표는 여러 언어의 질문에 답 찾기, 오른쪽 표는 아프리카 언어 글에서 사람과 장소 이름 찾기입니다.</p></div><a class="fx-i" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=72" target="_blank" rel="noopener"><img src="/assets/img/cs224n/14/slides/p072.jpg" width="1280" height="720" alt="한 번도 본 적 없는 문자를 읽은 모델" loading="lazy"><i style="left:61.4%;top:28%">1</i><i style="left:74.4%;top:14%">2</i><i style="left:94.4%;top:15%">3</i><i style="left:58.4%;top:46%">4</i></a><figcaption><p class="fx-o">글자를 읽는 모델은 <b>처음 보는 문자</b>도 읽습니다. 토막을 읽는 모델은 0점이었습니다.</p><p class="fx-q">오른쪽 표에서 테두리를 두른 맨 윗줄을 보세요.</p><ol class="fx-s"><li><b>암하라어</b> 에티오피아의 말로, 고유한 문자를 씁니다.</li><li><b>mBERT</b> 0.0점입니다. 목록에 그 문자가 없어 모두 "모름"이 됐습니다.</li><li><b>CANINE + n-gram</b> 50.0점입니다.</li><li><b>질문에 답하기</b> 숫자가 더 적은(1억 2,700만~1억 6,700만 개) CANINE이 더 큰 mBERT보다 높습니다.</li></ol><dl class="fx-w"><div><dt>Input</dt><dd>읽는 단위</dd></div><div><dt>Subwords</dt><dd>토막</dd></div><div><dt>Chars</dt><dd>글자</dd></div><div><dt>Params</dt><dd>모델의 숫자 수</dd></div><div><dt>n-grams</dt><dd>이웃한 글자 묶음</dd></div></dl><p class="fx-g"><b>그래서</b> 하우사어 같은 다른 언어에서는 mBERT가 조금 더 높기도 합니다. <b>글자가 늘 낫다는 뜻은 아닙니다.</b> 빠지는 언어가 없다는 뜻입니다.</p><p class="fx-src"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=72" target="_blank" rel="noopener">14강 슬라이드 p.72</a></p></figcaption></figure>
+
+남은 문제는 **길이**입니다. 바이트로 읽으면 몇 배 길어집니다. 그래서 요즘 연구는 모델 **안에서** 줄이는 길을 찾습니다.
+
+<figure class="slide-fig fx"><div class="fx-h"><p class="fx-p">MrT5는 바이트로 읽는 모델(ByT5)에 작은 장치를 붙였습니다. 바이트마다 "이것이 계속 필요한가"를 묻고, 필요 없으면 지웁니다.</p></div><a class="fx-i" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=73" target="_blank" rel="noopener"><img src="/assets/img/cs224n/14/slides/p073.jpg" width="1280" height="720" alt="필요 없는 바이트를 지우는 문" loading="lazy"><i style="left:32.4%;top:90%">1</i><i style="left:7.4%;top:77%">2</i><i style="left:32.4%;top:50%">3</i><i style="left:57.4%;top:38%">4</i><i style="left:91.4%;top:80%">5</i></a><figcaption><p class="fx-o">바이트로 읽되 <b>앞쪽 층에서 일찍 지워</b> 길이를 줄입니다.</p><p class="fx-q">왼쪽의 T, h, e를 아래에서 위로 따라간 뒤, 오른쪽 그래프를 보세요.</p><ol class="fx-s"><li><b>들어온 바이트</b> T, h, e 세 개입니다.</li><li><b>지우는 문</b> 바이트마다 점수를 매깁니다. h가 -28.6으로 아주 낮습니다.</li><li><b>그 위의 층들</b> h가 빠지고 두 칸만 남아 계산이 줄었습니다.</li><li><b>중국어</b> 38%쯤 지웠습니다.</li><li><b>태국어</b> 58%쯤 지웠습니다.</li></ol><dl class="fx-w"><div><dt>Delete Gate</dt><dd>지우는 문</dd></div><div><dt>Sequence Length Reduction</dt><dd>길이를 줄인 비율</dd></div><div><dt>Bits-per-byte</dt><dd>다음 바이트를 맞히기 어려운 정도(낮을수록 좋음)</dd></div></dl><p class="fx-g"><b>그래서</b> h를 지워도 T와 e의 칸에 이미 h의 정보가 <b>섞여 들어가</b> 있습니다. 얼마나 지울지는 언어마다 스스로 배웠습니다. 별(지운 모델)이 점(그대로인 모델)보다 살짝 위에 있으니, 맞히기는 <b>조금만</b> 나빠졌습니다.</p><p class="fx-src"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=73" target="_blank" rel="noopener">14강 슬라이드 p.73</a></p></figcaption></figure>
+
+이 연구를 한 사람이 바로 이 강연을 한 줄리 칼리니입니다. 비슷한 생각이 여럿 나왔습니다. 모두 "바이트로 읽고, 모델 안에서 덩어리로 묶고, 덩어리로 생각한 뒤, 다시 바이트로 푼다"는 흐름입니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=74">p.74</a>
+
+<figure class="slide-fig fx"><div class="fx-h"><p class="fx-p">바이트는 너무 많고 하나하나에는 뜻이 적습니다. 그래서 묶어서 생각하려는 구조가 여럿 나왔습니다.</p></div><a class="fx-i" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=74" target="_blank" rel="noopener"><img src="/assets/img/cs224n/14/slides/p074.jpg" width="1280" height="720" alt="바이트를 다루는 새 구조 셋" loading="lazy"><i style="left:15.4%;top:36%">1</i><i style="left:38.4%;top:41%">2</i><i style="left:71.4%;top:36%">3</i><i style="left:66.4%;top:67%">4</i></a><figcaption><p class="fx-o">셋 다 <b>바이트 → 덩어리 → 바이트</b>의 모래시계입니다.</p><p class="fx-q">그림마다 가운데의 큰 상자를 찾고, 그 앞뒤에 무엇이 붙었는지 보세요.</p><ol class="fx-s"><li><b>BLT의 가운데</b> 큰 모델은 덩어리만 다룹니다. 다음 바이트를 맞히기 어려운 곳에서 끊습니다.</li><li><b>계층형의 가운데</b> 낱말마다 한 덩어리로 묶습니다.</li><li><b>H-Net의 가운데</b> 어디서 끊을지를 모델이 함께 배웁니다.</li><li><b>묶는 층</b> 아래에서 바이트를 덩어리로 묶습니다. 위에서는 다시 풉니다.</li></ol><dl class="fx-w"><div><dt>Local Encoder</dt><dd>바이트를 묶는 작은 모델</dd></div><div><dt>Latent Transformer</dt><dd>덩어리로 생각하는 큰 모델</dd></div><div><dt>Backbone</dt><dd>몸통</dd></div><div><dt>Chunking/Dechunking</dt><dd>묶기/풀기</dd></div></dl><p class="fx-g"><b>그래서</b> 작은 모델이 바이트를 맡고 <b>큰 모델은 덩어리만</b> 맡으니 길이의 값을 덜 치릅니다.</p><p class="fx-src"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=74" target="_blank" rel="noopener">14강 슬라이드 p.74</a></p></figcaption></figure>
+
+### 6.3 토막을 모델이 스스로 배운다면
+
+바이트로 읽으면 글리치 토큰도 없고, 오타에 강하고, 글자가 보입니다. 그리고 어디서 끊을지를 **모델이 배우게** 할 수 있습니다. 이것을 **숨은 토큰화(latent tokenization)**라 합니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture14-guest-julie-tokenization-multilinguality.pdf#page=75">p.75</a>
+
+처음의 물음으로 돌아왔습니다. 글자, 형태소, 낱말, 어구 가운데 무엇이 좋은 토막일까요? 어쩌면 답은 하나를 고르는 것이 아니라, **그때그때 알맞게 묶도록** 배우게 하는 것일지 모릅니다. 아직 결론은 나지 않았습니다. 지금 쓰는 큰 모델은 거의 모두 BPE입니다.
+
+## 7. 마무리: 배운 내용과 용어 QnA
+
+### 7.1 한눈에 다시 보기
+
+<ul class="timeline">
+  <li class="era"><span class="when">초기</span><span class="era-name">낱말로 자르기</span><span class="why">토막마다 뜻이 뚜렷함<br><b>막힌 곳:</b> 목록이 끝없이 크고 모르는 말이 UNK가 됨</span></li>
+  <li class="era"><span class="when">2016</span><span class="era-name">BPE</span><span class="why">자주 붙는 짝을 묶어 모르는 말을 없앰<br><b>막힌 곳:</b> 띄어쓰기에 기댐, 글자를 못 봄</span></li>
+  <li class="era"><span class="when">2018</span><span class="era-name">센텐스피스</span><span class="why">빈칸도 글자로 봄<br><b>막힌 곳:</b> 언어마다 토막 수가 다름</span></li>
+  <li class="era"><span class="when">2020</span><span class="era-name">XLM-R</span><span class="why">100개 언어를 한 모델에<br><b>막힌 곳:</b> 다국어의 저주</span></li>
+  <li class="era"><span class="when">2021~22</span><span class="era-name">CANINE, ByT5</span><span class="why">글자와 바이트로 읽음<br><b>막힌 곳:</b> 글이 너무 길어짐</span></li>
+  <li class="era"><span class="when">2025</span><span class="era-name">MrT5, BLT, H-Net</span><span class="why">모델 안에서 줄이고 묶음<br><b>막힌 곳:</b> 아직 큰 모델의 표준은 아님</span></li>
+</ul>
+
+### 7.2 배운 내용 QnA
 
 답을 먼저 떠올려 보고 펼쳐 보세요.
 
-<details class="qa"><summary><span class="qn">Q1</span>토큰화가 언어 모델의 효율에 영향을 주는 두 가지 방식은?</summary><div class="qa-a"><p>시퀀스 길이(같은 문장이 몇 개의 토큰이 되는가)와 파라미터 수(어휘 크기만큼 입력 임베딩 행렬과 출력 층이 커짐).</p></div></details>
+<details class="qa"><summary><span class="qn">Q1</span>토큰화는 왜 필요한가요?</summary><div class="qa-a"><p>모델은 숫자만 계산합니다. 글을 토막으로 나누고 번호를 붙여야 임베딩을 찾아올 수 있습니다.</p></div></details>
+<details class="qa"><summary><span class="qn">Q2</span>BPE는 어떻게 목록을 만드나요?</summary><div class="qa-a"><p>글자에서 시작해 가장 자주 붙어 있는 두 토막을 하나로 묶고, 다시 세고, 또 묶습니다. 원하는 크기가 되면 멈춥니다.</p></div></details>
+<details class="qa"><summary><span class="qn">Q3</span>모델은 왜 strawberry의 r을 못 세나요?</summary><div class="qa-a"><p>글자가 아니라 토막의 번호를 보기 때문입니다. 번호 안에 어떤 글자가 들었는지는 따로 외워야 합니다.</p></div></details>
+<details class="qa"><summary><span class="qn">Q4</span>글리치 토큰은 왜 생기나요?</summary><div class="qa-a"><p>토막 목록을 만든 글과 모델을 가르친 글이 달라서입니다. 목록에는 있지만 배운 적 없는 번호가 생깁니다.</p></div></details>
+<details class="qa"><summary><span class="qn">Q5</span>같은 뜻인데 왜 언어마다 값이 다른가요?</summary><div class="qa-a"><p>목록이 영어에 맞춰져 있어 다른 언어는 더 잘게 잘립니다. 값은 토큰 수로 매기니 더 비쌉니다.</p></div></details>
+<details class="qa"><summary><span class="qn">Q6</span>언어를 많이 넣으면 왜 어느 순간 나빠지나요?</summary><div class="qa-a"><p>모델의 크기가 정해져 있어 한 언어의 몫이 줄기 때문입니다.</p></div></details>
 
-<details class="qa"><summary><span class="qn">Q2</span>단어 토큰화와 글자·바이트 토큰화의 대표적 단점은 각각?</summary><div class="qa-a"><p>단어 토큰화는 어휘가 거대하고 드문 단어의 긴 꼬리와 모르는 단어(OOV) 문제가 있습니다. 글자·바이트 토큰화는 OOV는 없지만 시퀀스가 매우 길어집니다.</p></div></details>
+### 7.3 용어 QnA
 
-<details class="qa"><summary><span class="qn">Q3</span>병합 규칙이 1. _+p, 2. c+k, 3. e+r, 4. _p+e, 5. _p+i, 6. _pi+ck일 때 " peck"은 어떻게 토큰화되나요?</summary><div class="qa-a"><p>_ p e c k → 규칙 1로 _p e c k → 규칙 2로 _p e ck → 규칙 4로 _pe ck. 결과는 [_pe, ck]입니다(규칙 6은 _pi가 아니라 _pe라 적용되지 않습니다).</p></div></details>
+본문에서 누르면 열리던 설명을 모았습니다. 한 줄로 답해 본 뒤 펼쳐 보세요.
 
-<details class="qa"><summary><span class="qn">Q4</span>글리치 토큰은 왜 생기나요?</summary><div class="qa-a"><p>토크나이저와 언어 모델을 다른 말뭉치로 학습해서, 토크나이저 데이터에는 많아 어휘에 들어갔지만 모델 학습 데이터에는 거의 없는 토큰이 생기기 때문입니다. 그 토큰의 임베딩이 제대로 학습되지 않아 이상하게 동작합니다.</p></div></details>
+{% include concepts/token.html %}
+{% include concepts/embedding.html %}
+{% include concepts/bpe.html %}
+{% include concepts/bytes.html %}
+{% include concepts/glitch.html %}
+{% include concepts/xling.html %}
+{% include concepts/llm.html %}
+{% include concepts/hallucination.html %}
+{% include concepts/rag.html %}
+{% include concepts/react.html %}
+{% include concepts/cot.html %}
 
-<details class="qa"><summary><span class="qn">Q5</span>다국어의 저주란? 왜 생기나요?</summary><div class="qa-a"><p>모델 용량을 고정한 채 언어를 계속 추가하면 어느 지점 이후 성능이 떨어지는 현상입니다(XLM-R의 XNLI가 7개 언어 71.8%에서 100개 언어 67.7%로). 유한한 파라미터를 더 많은 언어가 나눠 써서 언어마다 몫이 줄기 때문입니다.</p></div></details>
-
-<details class="qa"><summary><span class="qn">Q6</span>토큰화가 비영어 사용자에게 불공정한 이유는?</summary><div class="qa-a"><p>같은 내용이 언어에 따라 최대 15배 많은 토큰이 되어, 토큰 단위로 과금하고 문맥 창을 재는 API에서 돈을 더 내고 같은 창에 덜 담습니다. 게다가 서브워드 비옥도가 높을수록 다운스트림 성능도 낮아집니다.</p></div></details>
+14강은 모델이 글을 **받아들이는 문**을 보았습니다. 15강은 문 안으로 들어갑니다. 모델의 속에서 무슨 일이 벌어지는지 사람이 알아낼 수 있을까요?
 
 ## 참고문헌
 
-1. Sennrich, Haddow & Birch (2016), *Neural Machine Translation of Rare Words with Subword Units*, ACL; Wu et al. (2016), *Google's Neural Machine Translation System*; Kudo (2018), *Subword Regularization*, ACL.
-2. Kudo & Richardson (2018), *SentencePiece*, EMNLP; Liu et al. (2025), *SuperBPE: Space Travel for Language Models*.
-3. Land & Bartolo (2024), *Fishing for Magikarp: Automatically Detecting Under-trained Tokens in Large Language Models*, EMNLP; Edman et al. (2024), *CUTE: Measuring LLMs' Understanding of Their Tokens*, EMNLP.
-4. Conneau et al. (2020), *Unsupervised Cross-lingual Representation Learning at Scale* (XLM-R), ACL; Limisiewicz et al. (2023), *Tokenization Impacts Multilingual Language Modeling*, Findings of ACL.
-5. Rust et al. (2021), *How Good is Your Tokenizer?*, ACL; Petrov et al. (2023), *Language Model Tokenizers Introduce Unfairness Between Languages*, NeurIPS; Ahia et al. (2023), *Do All Languages Cost the Same? Tokenization in the Era of Commercial Language Models*, EMNLP.
-6. Clark et al. (2022), *CANINE*, TACL; Xue et al. (2022), *ByT5*, TACL; Kallini et al. (2025), *MrT5: Dynamic Token Merging for Efficient Byte-level Language Models*, ICLR.
-7. Pagnoni et al. (2025), *Byte Latent Transformer: Patches Scale Better Than Tokens*, ACL; Hwang et al. (2025), *Dynamic Chunking for End-to-End Hierarchical Sequence Modeling* (H-Nets).
-8. Julie Kallini (2026). *CS224N: Natural Language Processing with Deep Learning*, Lecture 14 (Guest): Tokenization and Multilinguality, Stanford University. <https://web.stanford.edu/class/cs224n/>
-
-<p class="small muted">이 글은 공개된 강의 슬라이드를 바탕으로 공부하며 다시 쓴 비공식 노트입니다. 본문 그림은 원 슬라이드 페이지를 옮겨 왔고, 캡션에 슬라이드 쪽수와 원 그림의 출처를 적었습니다. 해설자가 덧붙인 예시는 본문에 그렇게 표시했습니다.</p>
+1. Julie Kallini (2026). *Tokenization and Multilinguality*, CS224N Lecture 14, Stanford University.
+2. Sennrich et al. (2016). *Neural Machine Translation of Rare Words with Subword Units*. arXiv:1508.07909
+3. Kudo & Richardson (2018). *SentencePiece*. arXiv:1808.06226 · Liu et al. (2025). *SuperBPE*. arXiv:2503.13423
+4. Land & Bartolo (2024). *Fishing for Magikarp*. arXiv:2405.05417
+5. Conneau et al. (2020). *Unsupervised Cross-lingual Representation Learning at Scale (XLM-R)*. arXiv:1911.02116
+6. Ahia et al. (2023). *Do All Languages Cost the Same?* arXiv:2305.13707 · Petrov et al. (2023). arXiv:2305.15425
+7. Clark et al. (2022). *CANINE*. arXiv:2103.06874 · Xue et al. (2022). *ByT5*. arXiv:2105.13626
+8. Kallini et al. (2025). *MrT5: Dynamic Token Merging for Efficient Byte-level Language Models*. arXiv:2410.20771
+9. Pagnoni et al. (2025). *Byte Latent Transformer*. arXiv:2412.09871 · Hwang et al. (2025). *H-Net*. arXiv:2507.07955
