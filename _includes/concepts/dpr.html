@@ -1,0 +1,15 @@
+<details class="concept" id="c-dpr"><summary><span class="qn">Q</span><span class="cq">DPR(dense passage retrieval)이 뭔가요?</span></summary>
+<div class="concept-b">
+<p class="one">물음과 글을 각각 숫자 묶음으로 바꾸고, 둘이 가까운 글을 찾아 주는 검색입니다. 가까워지도록 직접 가르칩니다.</p>
+<p><b class="ch">왜 나왔나</b> 낱말 겹침으로 찾는 <a class="term" href="#c-bm25">BM25</a>는 "휴가"를 물으면 "연차"라고 적힌 글을 놓칩니다. 뜻으로 찾고 싶었지만, 가르치기 어렵다는 것이 그때의 생각이었습니다.</p>
+<figure class="pic">
+<div class="cols">
+<div class="box c-tool"><span class="bt">맞는 짝</span>물음과, 답이 든 글. 숫자가 <b>가까워지게</b> 합니다</div>
+<div class="box c-bad"><span class="bt">안 맞는 짝</span>물음과, 엉뚱한 글. 숫자가 <b>멀어지게</b> 합니다</div>
+</div>
+</figure>
+<p><b class="ch">요령</b> 한 묶음 안에서 다른 물음의 글을 "안 맞는 짝"으로 씁니다. 따로 모을 필요가 없습니다. 낱말은 많이 겹치는데 답은 없는 까다로운 글도 섞습니다.</p>
+<p><b class="ch">어디서 왔나</b> 2020년 메타의 연구입니다. 짝 천 개만으로도 BM25를 앞섰습니다. 지금의 벡터 검색은 대개 이 틀을 따릅니다.</p>
+<p><b class="ch">조심할 점</b> 처음 보는 분야나 제품 번호처럼 글자 그대로가 중요한 물음에는 BM25가 더 나을 때도 많습니다. 그래서 둘을 <a class="term" href="#c-rrf">섞어</a> 씁니다.</p>
+</div>
+</details>
