@@ -1,0 +1,14 @@
+<details class="concept" id="c-vanishgrad"><summary><span class="qn">Q</span><span class="cq">기울기 소실이 뭔가요?</span></summary>
+<div class="concept-b">
+<p class="one">고치라는 신호가 뒤로 거슬러 가는 동안 점점 작아져 거의 사라지는 일입니다.</p>
+<p><b class="ch">왜 생기나</b> <a class="term" href="#c-backprop">역전파</a>는 단계마다 기울기를 곱합니다. 0.8을 20번 곱하면 0.01입니다. 100번이면 0이나 다름없습니다.</p>
+<p><b class="ch">무슨 일이 생기나</b> 앞쪽 층이나 먼 앞의 낱말은 거의 배우지 못합니다.</p>
+<figure class="pic">
+<div class="cols">
+<div class="box c-bad"><span class="bt">소실</span>1보다 작은 수를 거듭 곱함. 알아채기 어렵고 고치기 어렵습니다</div>
+<div class="box c-plan"><span class="bt">폭발</span>1보다 큰 수를 거듭 곱함. 크기를 잘라 내면 됩니다</div>
+</div>
+</figure>
+<p><b class="ch">무엇이 풀었나</b> <a class="term" href="#c-activation">ReLU</a>, <a class="term" href="#c-lstm">LSTM</a>의 기억장, 그리고 층을 건너뛰는 <a class="term" href="#c-residual">잔차 연결</a>입니다. 어텐션은 먼 낱말을 바로 이어 문제를 비껴갑니다.</p>
+</div>
+</details>

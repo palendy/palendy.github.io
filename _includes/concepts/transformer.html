@@ -1,0 +1,17 @@
+<details class="concept" id="c-transformer"><summary><span class="qn">Q</span><span class="cq">트랜스포머가 뭔가요?</span></summary>
+<div class="concept-b">
+<p class="one">어텐션과 작은 신경망을 번갈아 쌓은 구조입니다. 요즘 LLM은 거의 모두 이것으로 만듭니다.</p>
+<p><b class="ch">왜 나왔나</b> <a class="term" href="#c-rnn">RNN</a>은 한 낱말씩 읽어 느리고, 먼 앞을 잊었습니다. 2017년 구글 연구자들이 순환을 버리고 <a class="term" href="#c-attention">어텐션</a>만 남겼습니다. 모든 낱말이 서로를 <b>한꺼번에 바로</b> 봅니다.</p>
+<figure class="pic">
+<div class="flow">
+<div class="st c-mem"><b>낱말 + 위치</b>숫자로 바꾸고 몇 번째인지 더함</div>
+<div class="st c-llm"><b>어텐션</b>다른 낱말을 봄</div>
+<div class="st c-plan"><b>피드포워드</b>낱말마다 혼자 계산</div>
+<div class="st hot"><b>이 둘을 수십 번</b>층을 쌓음</div>
+<div class="st c-tool"><b>다음 낱말의 확률</b></div>
+</div>
+</figure>
+<p><b class="ch">세 가지 모양</b> 앞뒤를 다 보는 <b>인코더</b>(BERT), 앞만 보며 글을 쓰는 <b>디코더</b>(GPT, 요즘 LLM), 둘을 이은 <b>인코더-디코더</b>(T5, 처음의 번역기)가 있습니다.</p>
+<p><b class="ch">약점</b> 글 길이의 제곱으로 계산이 늘어납니다. <a class="term" href="#c-kvcache">KV 캐시</a>나 <a class="term" href="#c-linattn">선형 어텐션</a>이 이 부담을 덜려는 노력입니다.</p>
+</div>
+</details>

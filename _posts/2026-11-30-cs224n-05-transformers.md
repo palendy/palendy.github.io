@@ -1,233 +1,274 @@
 ---
-title: "어텐션과 트랜스포머 — 순환을 버리고 전부를 한 번에 보기"
-subtitle: "CS224N 5강 · seq2seq 어텐션, 셀프 어텐션, 위치 표현, 멀티헤드, 트랜스포머 블록"
+title: "어텐션과 트랜스포머 — 모든 낱말이 서로를 바로 본다"
+subtitle: "CS224N 5강 · 병목을 푼 어텐션에서, 순환을 버린 트랜스포머까지"
 date: 2026-11-30 00:05:00 +0900
+last_modified_at: 2026-12-29
 categories: [lectures, transformers]
 tags: [Attention, Self-Attention, Transformer, Multi-Head Attention, Positional Encoding, LayerNorm]
-summary: "seq2seq의 병목을 푸는 어텐션에서 출발해, 어텐션만으로 순환을 대체하는 셀프 어텐션을 만들고, 순서·비선형성·미래 가리기라는 세 장벽을 넘은 뒤, 멀티헤드 어텐션, 스케일드 닷 프로덕트, 잔차 연결, 레이어 정규화로 트랜스포머 디코더·인코더·인코더-디코더를 조립합니다."
 series: "Stanford CS224N 딥러닝 자연어 처리"
 lecture_no: 5
 lecture_date: "2026-01-20 (화)"
 part: "2부 · 트랜스포머와 기말 프로젝트"
 deck: true
+summary: "책 한 권을 쪽지 한 장으로 기억하던 번역기에게 \"책을 펴 놓고 보라\"고 한 것이 어텐션입니다. 여기서 한 걸음 더 나아가 RNN을 버리고 어텐션만 남긴 트랜스포머를, 부품 하나하나가 왜 필요한지 따라가며 조립합니다."
+lesson: true
+read_min: 28
 ---
 
-<aside class="source-box"><p class="source-h">이 글은</p><p>Stanford CS224N 5강을 공부하며 한국어로 정리한 비공식 노트입니다. 원본 슬라이드와 영상은 아래에 그대로 띄워 두었고, 이 글은 그 내용을 풀어 쓴 해설입니다. 본문 그림은 원본 슬라이드 페이지를 옮겨 온 것으로, 캡션에 쪽수와 출처를 적었습니다.</p><table><tr><th>강의</th><td>Stanford <a href="https://web.stanford.edu/class/cs224n/" rel="noopener">CS224N: Natural Language Processing with Deep Learning</a> (2026 겨울) · Diyi Yang</td></tr><tr><th>회차</th><td>5강 · Transformers · 2026-01-20 (화) · 3주차</td></tr><tr><th>원본 슬라이드</th><td><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf" rel="noopener">PDF 열기</a></td></tr><tr><th>강의 영상</th><td><a href="https://youtu.be/LWMzyfvuehA" rel="noopener">YouTube에서 보기</a> · <span class="muted">2026 겨울 학기 영상은 수강생에게만 공개되어, 같은 주제를 다룬 공개 영상(2023 겨울 8강 · Self-Attention and Transformers)으로 대신합니다.</span></td></tr></table></aside>
+<aside class="source-box"><p class="source-h">이 글은</p><p>Stanford CS224N 5강을 처음 배우는 사람의 눈높이로 다시 쓴 비공식 노트입니다. <a class="term" href="#c-llm">이렇게 표시된 용어</a>를 누르면 자세한 설명이 열리고, 닫으면 읽던 자리로 돌아옵니다. 옆에 붙인 쪽수를 누르면 원본 슬라이드가 열립니다.</p><table><tr><th>강의</th><td>Stanford <a href="https://web.stanford.edu/class/cs224n/" rel="noopener">CS224N: Natural Language Processing with Deep Learning</a> (2026 겨울) · 5강 Attention and Transformers</td></tr><tr><th>원본</th><td><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf" rel="noopener">5강 슬라이드 PDF</a></td></tr><tr><th>영상</th><td><a href="https://youtu.be/LWMzyfvuehA" rel="noopener">비슷한 내용의 공개 영상</a> · 2026 겨울 학기 영상은 수강생에게만 공개됩니다. 링크는 같은 주제를 다룬 2023 겨울 8강입니다.</td></tr></table></aside>
 
 <div class="tldr" markdown="1">
-TL;DR
+먼저 결론만
 
-- **어텐션**은 디코더가 매 단계 인코더의 모든 은닉 상태를 **직접 들여다보고** 필요한 곳에 집중하게 합니다. 병목을 풀고, 기울기 소실에 지름길을 내고, 정렬(alignment)까지 공짜로 줍니다.
-- 어텐션의 본질은 **가중 평균**입니다. 쿼리가 모든 키와 부드럽게 맞춰 보고, 그 가중치로 값을 더합니다. 검색 테이블의 "부드러운" 버전입니다.
-- 어텐션만으로 순환을 대체한 것이 **셀프 어텐션**입니다. 다만 세 장벽이 있습니다. **순서 개념이 없고**(→ 위치 표현), **비선형성이 없고**(→ 피드포워드 층), **미래를 엿볼 수 있습니다**(→ 마스킹).
-- 여기에 **멀티헤드 어텐션**, √(d/h)로 나누는 **스케일링**, **잔차 연결**, **레이어 정규화**를 더하면 트랜스포머 블록이 됩니다. 마스킹하면 디코더, 마스킹을 빼면 인코더입니다.
-- 남은 숙제는 시퀀스 길이에 대해 **제곱으로 늘어나는 계산량**입니다. 그런데 실제 대형 모델은 거의 모두 이 제곱 비용 어텐션을 그대로 씁니다.
+- **어텐션**은 지금 필요한 곳을 골라 보는 방법입니다. 관련 있는 만큼 비율을 매기고, 그 비율대로 섞어 옵니다.
+- 처음에는 번역기의 병목을 푸는 보조 장치였습니다. 2017년 **"이것만 있으면 RNN이 필요 없지 않나?"**라는 물음에서 트랜스포머가 나왔습니다.
+- 어텐션만으로는 순서를 모르고, 구부리지 못하고, 미래를 훔쳐봅니다. 그래서 **위치 정보, 피드포워드, 가리개**를 더합니다.
+- 깊게 쌓으려고 지름길(잔차 연결)과 크기 맞추기(층 정규화)를 넣으면 완성입니다. 지금의 LLM이 이것을 수십 층 쌓은 것입니다.
 </div>
 
-## 원본 슬라이드와 영상
+4강은 두 가지 숙제를 남겼습니다. RNN은 **먼 앞을 잊고**, 번역기는 문장 전체를 **한 칸에 욱여넣습니다.** 이번 강의의 앞부분은 그 이야기를 한 번 더 짚고 시작합니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=3">p.3~21</a> 여기서는 바로 해법으로 가겠습니다.
 
-Stanford가 공개한 2026 겨울 학기 원본 슬라이드입니다. 영상은 2026 학기 것이 공개되지 않아, 같은 주제를 다룬 2023 겨울 학기 8강(Self-Attention and Transformers)을 걸어 두었습니다.
+## 1. 어텐션: 책을 펴 놓고 보자
 
-<div class="orig-block"><div class="orig-pdf-wrap"><iframe class="orig-pdf" data-src="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#view=FitH" title="CS224N 5강 원본 슬라이드"></iframe><button class="orig-load" type="button">원본 슬라이드 펼치기<small>PDF 2MB · Stanford 서버에서 불러옵니다</small></button></div><p class="orig-cap">원본 슬라이드 · Stanford CS224N · <a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf" rel="noopener">새 탭에서 열기</a></p></div>
+### 1.1 첫 생각: 모두의 평균
 
-<div class="orig-block"><div class="orig-video"><iframe src="https://www.youtube-nocookie.com/embed/LWMzyfvuehA" loading="lazy" title="CS224N 2023 겨울 8강 · Self-Attention and Transformers" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div><p class="orig-cap">공개 강의 영상 · 2023 겨울 8강 · Self-Attention and Transformers · <a href="https://youtu.be/LWMzyfvuehA" rel="noopener">YouTube에서 보기</a> (2026 겨울 강의와 내용·순서가 다를 수 있습니다)</p></div>
+마지막 한 칸만 넘기는 대신, 읽는 동안 생긴 **모든 칸의 기억을 평균** 내면 어떨까요? <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=23">p.23</a> 한 칸보다는 낫습니다. 하지만 "나는 그 영화를 아주 좋아했다"에서 "그"와 "좋아했다"를 똑같이 치는 것은 아깝습니다. **중요한 칸을 더 많이** 섞고 싶습니다. 이것이 <a class="term" href="#c-attention">어텐션</a>입니다.
 
-강의 앞부분 약 20쪽은 4강의 기울기 소실, 기계 번역, seq2seq를 다시 정리합니다. 이 글은 [4강 노트](/lectures/nlp-foundations/2026/11/30/cs224n-04-language-models-rnn.html)에서 다룬 부분은 건너뛰고 병목 문제에서 시작합니다.
+<figure class="slide-fig fx"><div class="fx-h"><p class="fx-p">사전에서 낱말을 찾는다고 해 봅시다. 찾는 말과 <b>똑같은</b> 이름표가 있으면 그 옆의 내용을 가져옵니다. 어텐션은 이것을 조금 느슨하게 바꾼 것입니다.</p></div><a class="fx-i" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=24" target="_blank" rel="noopener"><img src="/assets/img/cs224n/05/slides/p024.jpg" width="1280" height="721" alt="오른쪽의 사전 찾기를 먼저 보세요" loading="lazy"><i style="left:54.4%;top:64%">1</i><i style="left:2.4%;top:64%">2</i><i style="left:11.4%;top:81%">3</i><i style="left:31.4%;top:66%">4</i></a><figcaption><p class="fx-o">하나만 고르는 대신, <b>비슷한 만큼 조금씩 모두</b> 가져와 섞습니다.</p><p class="fx-q">오른쪽을 먼저 보고 왼쪽을 보세요. q는 찾는 말, k는 이름표, v는 내용입니다.</p><ol class="fx-s"><li><b>오른쪽: 사전</b> d를 찾으니 이름표 d가 맞고, 내용 v4만 나옵니다.</li><li><b>왼쪽: 어텐션</b> q가 이름표 다섯 개와 모두 비슷함을 잽니다.</li><li><b>굵은 선</b> 선의 굵기가 비율입니다. k4가 가장 비슷해 가장 많이 가져옵니다.</li><li><b>섞기</b> 비율을 곱해 모두 더하면 답이 됩니다.</li></ol><dl class="fx-w"><div><dt>lookup table</dt><dd>찾아보는 표</dd></div><div><dt>softly</dt><dd>느슨하게, 0과 1 사이로</dd></div><div><dt>weighted sum</dt><dd>비율을 곱해 더하기</dd></div><div><dt>query, keys, values</dt><dd>질의, 키, 값</dd></div></dl><p class="fx-g"><b>그래서</b> "느슨하게" 바꾼 덕분에 <b>조금씩 고치며 배울 수</b> 있습니다. 하나만 딱 고르는 일에는 기울기가 없습니다.</p><p class="fx-src"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=24" target="_blank" rel="noopener">5강 슬라이드 p.24</a></p></figcaption></figure>
 
-## 1. 병목을 우회하는 길 — 어텐션
+세 낱말을 기억해 두세요. 이 글 끝까지 나옵니다.
 
-4강 마지막 그림을 떠올려 보세요. 인코더 RNN이 "il a m'entarté"를 읽고 남긴 **마지막 은닉 상태 하나**가 원문에 대한 모든 정보를 디코더에 넘겨야 했습니다.
+<figure class="pic">
+<div class="cols three">
+<div class="box c-bad"><span class="bt">질의 (query)</span>"나는 지금 <b>무엇을 찾고 있나</b>"</div>
+<div class="box c-plan"><span class="bt">키 (key)</span>"나는 <b>이런 것을 갖고 있다</b>"는 이름표</div>
+<div class="box c-tool"><span class="bt">값 (value)</span>실제로 건네줄 <b>내용</b></div>
+</div>
+</figure>
 
-가장 단순한 개선부터 생각해 봅시다. 마지막 상태 하나 대신 **모든 은닉 상태를 평균** 내면 어떨까요? 실제로 문장 분류에서는 마지막 상태보다 모든 상태의 원소별 평균이나 최댓값이 대개 더 낫습니다. 그런데 번역에서 "he"를 생성할 때와 "pie"를 생성할 때 필요한 원문 단어는 다릅니다. 평균은 매번 똑같습니다.
+### 1.2 번역기에 달아 보기
 
-그래서 **가중 평균**이 필요합니다. 그리고 그 가중치를 매번 다르게, 학습으로 정하게 합니다.
+4강의 "그가 내 얼굴에 파이를 던졌다" 번역기입니다. 이제 쓰는 쪽이 한 낱말을 쓸 때마다 원문의 네 칸을 **모두** 돌아봅니다. 순서는 셋입니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=25">p.25~31</a>
 
-<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=24" target="_blank" rel="noopener"><img src="/assets/img/cs224n/05/p024.jpg" alt="어텐션은 가중 평균이다: 쿼리가 모든 키와 부드럽게 맞춰지고, 그 가중치로 값을 더한다 (원본 슬라이드 p.24)" loading="lazy"></a><figcaption>어텐션은 가중 평균이다: 쿼리가 모든 키와 부드럽게 맞춰지고, 그 가중치로 값을 더한다 · 출처: Stanford CS224N 5강 슬라이드 p.24 (Diyi Yang) · <a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=24" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
-슬라이드의 비교가 명쾌합니다. **검색 테이블(lookup table)**에서는 쿼리 d가 키 d 하나와 정확히 일치해 값 v4를 돌려줍니다. **어텐션**에서는 쿼리 q가 모든 키 k1…k5와 **부드럽게** 맞춰져 0과 1 사이 가중치를 얻고, 값들을 그 가중치로 곱해 더합니다. 그림의 선 굵기가 가중치입니다. k4와 가장 잘 맞으니 v4가 가장 많이 섞입니다. 슬라이드의 한 줄 요약. **"어텐션은 그냥 가중 평균이다. 가중치를 학습하면 아주 강력해진다."**
+<figure class="pic">
+<div class="flow">
+<div class="st c-llm"><b>1. 점수</b>지금 쓰는 칸과 원문의 칸마다 얼마나 관련 있나 (내적)</div>
+<div class="st c-plan"><b>2. 비율</b>점수를 합이 1인 비율로 (<a class="term" href="#c-softmax">소프트맥스</a>)</div>
+<div class="st c-tool"><b>3. 섞기</b>비율대로 원문의 기억을 섞어 옴</div>
+</div>
+</figure>
 
-### seq2seq에 어텐션 붙이기
+<figure class="slide-fig fx"><div class="fx-h"><p class="fx-p">프랑스어 "il a m'entarté"를 다 읽고, 영어 문장의 첫 낱말을 쓰려고 합니다. 지금 쓰는 칸이 원문 네 칸과 각각 점수를 매겼습니다.</p></div><a class="fx-i" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=30" target="_blank" rel="noopener"><img src="/assets/img/cs224n/05/slides/p030.jpg" width="1280" height="721" alt="첫 낱말을 쓰려는 순간입니다" loading="lazy"><i style="left:17.4%;top:85%">1</i><i style="left:12.4%;top:51%">2</i><i style="left:12.4%;top:36%">3</i><i style="left:23.4%;top:17%">4</i><i style="left:41.4%;top:84%">5</i></a><figcaption><p class="fx-o">원문 네 칸 가운데 <b>지금 필요한 칸을 가장 많이</b> 가져옵니다. 여기서는 il(그가)입니다.</p><p class="fx-q">맨 아래 네 낱말에서 시작해 위로 올라갑니다.</p><ol class="fx-s"><li><b>원문의 칸</b> 읽는 RNN이 낱말마다 남긴 기억입니다.</li><li><b>점수</b> 지금 쓰는 초록 칸과 하나씩 내적한 값입니다.</li><li><b>비율</b> 소프트맥스로 바꾼 막대입니다. il의 막대만 높이 솟았습니다.</li><li><b>섞은 결과</b> 비율대로 섞은 기억입니다. 거의 il의 뜻입니다.</li><li><b>쓰는 칸</b> 이 결과를 받아 "he"를 씁니다.</li></ol><dl class="fx-w"><div><dt>Attention scores</dt><dd>관련 점수</dd></div><div><dt>Attention distribution</dt><dd>합이 1인 비율</dd></div><div><dt>Attention output</dt><dd>섞어 온 결과</dd></div><div><dt>hidden states</dt><dd>칸마다의 기억</dd></div></dl><p class="fx-g"><b>그래서</b> 쪽지 한 장 대신 <b>책을 펴 놓고</b> 쓰는 모습입니다. 어느 줄을 볼지는 낱말마다 새로 정합니다.</p><p class="fx-src"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=30" target="_blank" rel="noopener">5강 슬라이드 p.30</a></p></figcaption></figure>
 
-디코더가 첫 단어를 만들 차례입니다.
+가져온 것과 자기 기억을 합쳐 첫 낱말 "he"를 씁니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=31">p.31</a> 다음 낱말을 쓸 때는 처음부터 다시 돌아보고, 이번에는 다른 칸에 눈길을 줍니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=32">p.32~36</a>
 
-1. 디코더의 현재 은닉 상태와 인코더의 각 은닉 상태를 **내적**해 **어텐션 점수**를 냅니다.
-2. 점수에 **소프트맥스**를 씌워 **어텐션 분포**(합이 1인 확률)로 바꿉니다. 첫 단계에서는 "il"에 해당하는 첫 인코더 상태에 대부분의 가중치가 갑니다.
-3. 이 분포로 인코더 은닉 상태들의 **가중합**을 구합니다. 이것이 **어텐션 출력**입니다.
+### 1.3 한꺼번에 풀린 것들
 
-<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=30" target="_blank" rel="noopener"><img src="/assets/img/cs224n/05/p030.jpg" alt="어텐션 출력: 어텐션 분포로 인코더 은닉 상태의 가중합을 구한다 (원본 슬라이드 p.30)" loading="lazy"></a><figcaption>어텐션 출력: 어텐션 분포로 인코더 은닉 상태의 가중합을 구한다 · 출처: Stanford CS224N 5강 슬라이드 p.30 (Diyi Yang) · <a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=30" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
-4. 어텐션 출력을 디코더 은닉 상태와 **이어 붙여** ŷ₁을 계산합니다. "he".
+<figure class="slide-fig fx"><div class="fx-h"><p class="fx-p">오른쪽 아래 표는 번역기가 낱말을 쓸 때마다 <b>원문의 어디를 봤는지</b> 칠한 것입니다. 진할수록 많이 봤습니다. 가로가 쓴 영어, 세로가 원문입니다.</p></div><a class="fx-i" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=37" target="_blank" rel="noopener"><img src="/assets/img/cs224n/05/slides/p037.jpg" width="1280" height="721" alt="오른쪽 아래 작은 표도 함께 보세요" loading="lazy"><i style="left:2.2%;top:38%">1</i><i style="left:2.2%;top:51%">2</i><i style="left:2.2%;top:63%">3</i><i style="left:75.4%;top:90%">4</i><i style="left:2.2%;top:84%">5</i></a><figcaption><p class="fx-o">성적이 오르고, 병목이 풀리고, <b>어디를 봤는지까지</b> 보입니다.</p><p class="fx-q">왼쪽 목록을 훑고, 오른쪽 아래 표를 읽으세요.</p><ol class="fx-s"><li><b>병목이 풀림</b> 원문을 바로 보니 한 칸에 욱여넣지 않아도 됩니다.</li><li><b>잊음이 덜함</b> 먼 칸까지 지름길이 생겨 신호가 바로 갑니다.</li><li><b>들여다볼 수 있음</b> he를 쓸 때는 il을 봤습니다.</li><li><b>표의 맨 아랫줄</b> "entarté(파이로 때렸다)" 한 낱말이 hit, with a pie에 걸쳐 진합니다.</li><li><b>작은 경고</b> 글 길이의 제곱만큼 계산이 듭니다.</li></ol><dl class="fx-w"><div><dt>alignment</dt><dd>두 말의 낱말 짝짓기</dd></div><div><dt>interpretability</dt><dd>속을 들여다볼 수 있음</dd></div><div><dt>quadratic cost</dt><dd>길이의 제곱으로 드는 비용</dd></div></dl><p class="fx-g"><b>그래서</b> 낱말끼리 짝지으라고 가르친 적이 없습니다. <b>번역을 잘하려다 보니</b> 저절로 배웠습니다.</p><p class="fx-src"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=37" target="_blank" rel="noopener">5강 슬라이드 p.37</a></p></figcaption></figure>
 
-다음 단계에서도 같은 일을 반복하되, 이번에는 디코더 상태가 바뀌었으니 어텐션이 다른 곳을 봅니다. "hit"를 만들 때는 "a"와 "m'"에, "pie"를 만들 때는 "entarté"에 집중합니다.
+그리고 강사는 괄호 안에 작은 경고를 답니다. 어텐션의 계산은 **글 길이의 제곱**으로 늘어납니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=37">p.37</a> 이 비용은 글 끝에서 다시 만납니다.
 
-### 어텐션이 좋은 이유
+어텐션은 번역에만 쓰는 것이 아닙니다. "질의 하나와 값 여러 개가 있을 때, 질의에 맞춰 값을 섞어 오는 방법"이라면 무엇이든 어텐션입니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=38">p.38</a>
 
-<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=37" target="_blank" rel="noopener"><img src="/assets/img/cs224n/05/p037.jpg" alt="어텐션은 성능을 올리고, 병목을 풀고, 기울기 소실을 돕고, 해석 가능성과 정렬을 공짜로 준다 (원본 슬라이드 p.37)" loading="lazy"></a><figcaption>어텐션은 성능을 올리고, 병목을 풀고, 기울기 소실을 돕고, 해석 가능성과 정렬을 공짜로 준다 · 출처: Stanford CS224N 5강 슬라이드 p.37 (Diyi Yang) · <a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=37" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
-- **NMT 성능을 크게 올립니다.** 디코더가 원문의 특정 부분에 집중할 수 있어서입니다.
-- **사람이 번역하는 방식에 더 가깝습니다.** 사람도 번역하면서 원문을 다시 봅니다. 문장 전체를 외운 뒤 번역하지 않습니다.
-- **병목을 풉니다.** 디코더가 원문을 직접 보니 벡터 하나를 거칠 필요가 없습니다.
-- **기울기 소실을 돕습니다.** 멀리 떨어진 상태로 가는 **지름길**이 생깁니다.
-- **해석할 수 있습니다.** 어텐션 분포를 보면 디코더가 무엇에 집중했는지 보입니다. 그림 오른쪽의 격자가 그것입니다. "m' entarté"가 "hit me with a pie"에 대응하는 **정렬(alignment)이 공짜로** 나옵니다. 아무도 정렬을 가르쳐 주지 않았는데 신경망이 스스로 배웠습니다.
+## 2. 순환을 버리자
 
-괄호 안의 한 줄도 기억해 두세요. **어텐션은 시퀀스 길이에 대해 제곱 비용이 듭니다.** 강의 끝에서 다시 나옵니다.
+### 2.1 대담한 물음
 
-어텐션은 seq2seq 번역 전용 기법이 아닙니다. 일반적으로 정의하면 이렇습니다. **값 벡터들의 집합과 쿼리 벡터 하나가 주어졌을 때, 쿼리에 따라 값들의 가중합을 계산하는 기법.** 이때 "쿼리가 값에 어텐드(attend)한다"고 말합니다. seq2seq에서는 디코더 은닉 상태가 쿼리, 인코더 은닉 상태들이 값입니다.
+RNN이 하는 일은 결국 **앞의 정보를 지금 자리로 나르는 것**입니다. 그런데 어텐션도 그 일을 합니다. 더 멀리서, 더 정확하게요. 그렇다면 RNN은 왜 필요할까요? <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=39">p.39</a>
 
-## 2. 순환이 꼭 필요할까?
+2017년 구글의 연구자들이 논문 제목으로 답했습니다. "Attention Is All You Need(필요한 것은 어텐션뿐)". <a class="term" href="#c-transformer">트랜스포머</a>의 시작입니다.
 
-여기서 강의는 질문을 하나 던집니다. 추상적으로 보면 어텐션은 시퀀스 x의 정보를 신경망의 입력 hₜ로 **전달하는 방법**입니다. 그런데 RNN이 하던 일도 정확히 그것입니다. 정보 전달.
+<figure class="pic">
+<div class="cols">
+<div class="box c-bad"><span class="bt">RNN</span>한 낱말씩 차례로 읽습니다. 백 번째 낱말은 아흔아홉 번을 기다립니다.</div>
+<div class="box c-tool"><span class="bt">어텐션만</span>모든 낱말이 <b>동시에</b> 서로를 봅니다. 한꺼번에 계산하는 데 능한 GPU와 잘 맞습니다.</div>
+</div>
+</figure>
 
-**그렇다면 RNN을 통째로 없애도 되지 않을까요?** 어텐션이 정보를 전달하는 더 나은 방법일지도 모릅니다.
+### 2.2 셀프 어텐션: 같은 글 안에서 서로 보기
 
-슬라이드의 그림은 2014~2017년 무렵의 순환 기반 모델에서 "수많은 시행착오"를 거쳐 2021년의 "??????"로 가는 화살표를 그립니다. 그 물음표 자리에 들어간 것이 트랜스포머입니다.
+번역기에서는 쓰는 문장이 원문을 봤습니다. 이것을 **크로스 어텐션**이라고 합니다. 이제 필요한 것은 **같은 글의 낱말끼리** 보는 <a class="term" href="#c-selfattn">셀프 어텐션</a>입니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=40">p.40</a>
 
-### 교차 어텐션에서 셀프 어텐션으로
+<figure class="slide-fig fx"><div class="fx-h"><p class="fx-p">"I went to Stanford CS 224n and learned(나는 스탠퍼드 CS224n에 가서 배웠다)"라는 글입니다. 지금 learned가 앞의 낱말들을 돌아보고 있습니다.</p></div><a class="fx-i" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=41" target="_blank" rel="noopener"><img src="/assets/img/cs224n/05/slides/p041.jpg" width="1280" height="721" alt="&quot;learned&quot;가 앞의 낱말들을 돌아봅니다" loading="lazy"><i style="left:68.4%;top:62%">1</i><i style="left:15.4%;top:69%">2</i><i style="left:44.4%;top:18%">3</i><i style="left:15.4%;top:48%">4</i></a><figcaption><p class="fx-o">learned의 질의가 낱말마다의 키와 맞춰지고, <b>막대 높이가 가져올 비율</b>입니다.</p><p class="fx-q">맨 아래 낱말과 그 위 막대를 짝지어 보세요.</p><ol class="fx-s"><li><b>묻는 쪽</b> learned 위에만 빨간 q가 있습니다. "나는 무엇을, 어디서 배웠지?"라고 묻는 셈입니다.</li><li><b>대답하는 쪽</b> 낱말마다 이름표 k와 내용 v를 갖고 있습니다.</li><li><b>높은 막대</b> CS와 자기 자신을 가장 많이 봅니다.</li><li><b>낮은 막대</b> I, to, and는 거의 보지 않습니다.</li></ol><dl class="fx-w"><div><dt>Hypothetical Example</dt><dd>꾸며 낸 예</dd></div><div><dt>attention weights</dt><dd>어텐션 비율</dd></div><div><dt>learned</dt><dd>배웠다</dd></div></dl><p class="fx-g"><b>그래서</b> 이 일을 learned만이 아니라 <b>모든 낱말이 동시에</b> 합니다.</p><p class="fx-src"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=41" target="_blank" rel="noopener">5강 슬라이드 p.41</a></p></figcaption></figure>
 
-지금까지 본 어텐션은 **교차 어텐션(cross attention)**이었습니다. yₜ를 만들 때 입력 x에 주의를 기울입니다. 순환을 없애려면 다른 것이 필요합니다. yₜ를 만들 때 **이전 출력 y<ₜ, 즉 자기 자신의 시퀀스**에 주의를 기울이는 것. 이것이 **셀프 어텐션(self attention)**입니다.
+실제 계산은 이렇습니다. 낱말마다 숫자 목록 하나가 있고, 여기에 배운 표 셋(Q, K, V)을 각각 곱해 **질의, 키, 값 세 벌**을 만듭니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=42">p.42</a> 낱말마다 묻는 사람이면서 대답하는 사람이 되는 셈입니다.
 
-<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=42" target="_blank" rel="noopener"><img src="/assets/img/cs224n/05/p042.jpg" alt="셀프 어텐션: 같은 시퀀스에서 쿼리, 키, 값을 만든다 (원본 슬라이드 p.42)" loading="lazy"></a><figcaption>셀프 어텐션: 같은 시퀀스에서 쿼리, 키, 값을 만든다 · 출처: Stanford CS224N 5강 슬라이드 p.42 (Diyi Yang) · <a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=42" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
-"Zuko made his uncle tea"라는 문장이 있습니다. 각 단어의 임베딩 xᵢ에 대해:
+작은 예로 따라가 보겠습니다(해설용 예시). "그 요리사가 만든 **음식**"에서 "음식"이 앞을 봅니다.
 
-1. 세 개의 가중치 행렬 Q, K, V로 변환합니다. **쿼리** qᵢ = Qxᵢ, **키** kᵢ = Kxᵢ, **값** vᵢ = Vxᵢ.
-2. 모든 쿼리-키 쌍의 유사도를 내적으로 구하고 소프트맥스로 정규화합니다. eᵢⱼ = qᵢᵀkⱼ, αᵢⱼ = softmax(eᵢⱼ).
-3. 각 단어의 출력은 값들의 가중합입니다. oᵢ = Σⱼ αᵢⱼvⱼ.
+<figure class="pic">
+<p class="lab">"음식"의 질의와 맞춰 본 비율</p>
+<div class="bars">
+<div class="hot"><span>요리사</span><span class="tr"><span style="width:55.0%"></span></span><span class="v">55%</span></div>
+<div><span>만든</span><span class="tr"><span style="width:35.0%"></span></span><span class="v">35%</span></div>
+<div><span>그</span><span class="tr"><span style="width:10.0%"></span></span><span class="v">10%</span></div>
+</div>
+<figcaption>이 비율로 세 낱말의 값을 섞습니다. 그러면 "음식"의 숫자에 "요리사가 만든"이라는 뜻이 배어듭니다.</figcaption>
+</figure>
 
-"his"의 출력을 만들 때 쿼리 "his"가 모든 단어의 키와 맞춰 봅니다. 아마 "Zuko"에 높은 가중치가 갈 겁니다. 그러면 "his"의 새 표현에는 Zuko의 정보가 많이 섞입니다(해설용 예시). RNN이라면 Zuko의 정보가 made를 거쳐 his까지 한 단계씩 전달되어야 했지만, 셀프 어텐션에서는 **한 번에 직접** 갑니다. 그리고 모든 단어의 출력을 **동시에** 계산할 수 있습니다. 순환이 없으니까요.
+2강의 단어 벡터는 낱말마다 하나뿐이었습니다. 셀프 어텐션을 지나면 **문맥에 따라 달라지는 숫자**가 됩니다. "먹는 배"와 "타는 배"가 드디어 갈라집니다(해설).
 
-## 3. 셀프 어텐션의 세 장벽
+## 3. 어텐션만으로는 모자란 세 가지
 
-셀프 어텐션을 블록으로 쓰려면 넘어야 할 장벽이 셋 있습니다. 슬라이드는 장벽과 해법을 표로 하나씩 채워 갑니다.
+강의는 여기서 표 하나를 채워 갑니다. 왼쪽은 문제, 오른쪽은 해결입니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=43">p.43~51</a>
 
-| 장벽 | 해법 |
-|---|---|
-| 순서 개념이 없다 | 입력에 **위치 표현**을 더한다 |
-| 비선형성이 없다. 전부 가중 평균일 뿐 | 각 출력에 같은 **피드포워드 신경망**을 적용한다 |
-| 시퀀스를 예측할 때 "미래를 볼" 수 있다 | 어텐션 가중치를 인위적으로 **마스킹**한다 |
+### 3.1 순서를 모른다 → 위치를 더한다
 
-### 장벽 1. 순서
+비율대로 섞기는 순서를 보지 않습니다. "개가 사람을 물었다"와 "사람이 개를 물었다"가 똑같아집니다(해설용 예시). 그래서 낱말의 숫자에 **"나는 몇 번째"라는 숫자**를 더해 줍니다. 이것이 <a class="term" href="#c-posenc">위치 정보</a>입니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=44">p.44</a>
 
-셀프 어텐션은 입력의 **순서를 모릅니다.** "Zuko made his uncle tea"와 "tea uncle his made Zuko"는 단어 집합이 같으니 각 단어의 출력도 똑같습니다(순서만 바뀔 뿐). 언어에서 순서는 중요하니 어떻게든 넣어야 합니다.
+<figure class="slide-fig fx"><div class="fx-h"><p class="fx-p">자리마다 다른 숫자 목록을 만들어야 합니다. 1, 2, 3을 그대로 더하면 긴 글에서 숫자가 너무 커집니다. 그래서 빠르고 느린 <b>물결 여러 개</b>를 씁니다.</p></div><a class="fx-i" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=45" target="_blank" rel="noopener"><img src="/assets/img/cs224n/05/slides/p045.jpg" width="1280" height="721" alt="자리마다 다른 무늬를 줍니다" loading="lazy"><i style="left:37.4%;top:28%">1</i><i style="left:45.4%;top:55%">2</i><i style="left:2.4%;top:64%">3</i><i style="left:2.4%;top:88%">4</i></a><figcaption><p class="fx-o">자리마다 물결들의 높이를 읽으면, <b>겹치지 않는 고유한 무늬</b>가 됩니다.</p><p class="fx-q">오른쪽 그림에서 세로로 한 줄을 그어 보세요. 그 줄이 한 자리의 숫자 목록입니다.</p><ol class="fx-s"><li><b>무늬</b> 가로가 몇 번째 낱말인지, 세로가 목록의 칸입니다. 색이 숫자의 크기입니다.</li><li><b>위와 아래</b> 위쪽 칸은 빠르게, 아래쪽 칸은 느리게 바뀝니다.</li><li><b>장점</b> 되풀이되는 물결이라 더 긴 글에도 통할 것 같았습니다.</li><li><b>단점</b> 배울 수 없고, 더 긴 글에는 실제로 잘 통하지 않았습니다.</li></ol><dl class="fx-w"><div><dt>sinusoidal</dt><dd>물결 모양의</dd></div><div><dt>Dimension</dt><dd>목록의 칸</dd></div><div><dt>Index in the sequence</dt><dd>몇 번째 낱말</dd></div><div><dt>extrapolate</dt><dd>배운 범위 밖으로 넓히기</dd></div></dl><p class="fx-g"><b>그래서</b> 시계와 비슷합니다. 초침은 빨리, 시침은 느리게 돌지만 <b>둘을 함께 보면</b> 시각이 하나로 정해집니다.</p><p class="fx-src"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=45" target="_blank" rel="noopener">5강 슬라이드 p.45</a></p></figcaption></figure>
 
-방법은 간단합니다. 위치 i마다 위치 벡터 pᵢ를 만들어 단어 임베딩에 **더합니다.** x̃ᵢ = xᵢ + pᵢ. 이어 붙여도 되지만 대부분은 그냥 더합니다. 그러면 pᵢ는 무엇으로 만들까요?
+물결 대신 자리마다의 숫자를 **그냥 배우게** 할 수도 있습니다. 다만 배운 길이를 넘어서면 쓸 수 없습니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=46">p.46</a> 요즘은 "내가 몇 번째인가"보다 "**너와 나는 몇 칸 떨어졌나**"를 알려 주는 방법을 많이 씁니다(CS329Z 2강).
 
-<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=45" target="_blank" rel="noopener"><img src="/assets/img/cs224n/05/p045.jpg" alt="사인파 위치 표현: 주기가 다른 사인·코사인 함수를 이어 붙인다 (원본 슬라이드 p.45)" loading="lazy"></a><figcaption>사인파 위치 표현: 주기가 다른 사인·코사인 함수를 이어 붙인다 · 출처: Stanford CS224N 5강 슬라이드 p.45 (Diyi Yang) · 원 그림: Timo Denk 블로그 그림 · <a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=45" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
-**사인파 위치 표현(sinusoidal)**은 원래 트랜스포머 논문의 방식입니다. 차원마다 주기가 다른 sin과 cos 값을 씁니다. 장점은 주기성 덕분에 절대 위치보다 상대 위치가 중요하다는 걸 표현할 수 있고, 주기가 반복되니 **더 긴 시퀀스로 외삽할 수 있을지도** 모른다는 것입니다. 단점은 학습할 수 없고, **외삽도 실제로는 잘 안 된다**는 것입니다.
+### 3.2 구부리지 않는다 → 작은 신경망을 붙인다
 
-**학습된 절대 위치 표현**은 pᵢ를 그냥 학습 파라미터로 둡니다. d×n 행렬을 배우고 각 열을 위치 벡터로 씁니다. 데이터에 맞게 유연하게 배우지만, **학습 때 본 길이 n을 넘는 위치는 절대 다룰 수 없습니다.** 슬라이드는 "대부분의 시스템이 이걸 쓴다"고 적었습니다. 상대 위치 어텐션(Shaw et al., 2018), 의존 구문 기반 위치(Wang et al., 2019) 같은 더 유연한 시도도 있습니다.
+3강에서 구부리는 단계가 없으면 층을 쌓아도 소용없다고 했습니다. 어텐션은 값을 섞기만 할 뿐 구부리지 않습니다. 그래서 어텐션이 끝날 때마다 낱말 하나하나를 **작은 신경망**에 통과시킵니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=47">p.47~48</a>
 
-### 장벽 2. 비선형성
+<figure class="slide-fig fx"><div class="fx-h"><p class="fx-p">"The chef who … food"라는 문장이 아래에서 들어갑니다. 넓은 띠가 어텐션이고, 작은 네모 FF가 낱말마다 붙는 작은 신경망입니다.</p></div><a class="fx-i" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=48" target="_blank" rel="noopener"><img src="/assets/img/cs224n/05/slides/p048.jpg" width="1280" height="721" alt="어텐션과 작은 신경망을 번갈아 쌓습니다" loading="lazy"><i style="left:45.4%;top:84%">1</i><i style="left:44.4%;top:70%">2</i><i style="left:43.4%;top:51%">3</i><i style="left:42.4%;top:36%">4</i></a><figcaption><p class="fx-o"><b>함께 보기(띠)와 혼자 생각하기(네모)</b>를 번갈아 쌓습니다.</p><p class="fx-q">아래에서 위로 올라갑니다.</p><ol class="fx-s"><li><b>낱말</b> 낱말마다 숫자 목록 하나입니다.</li><li><b>띠: 어텐션</b> 모든 낱말이 서로를 봅니다.</li><li><b>네모: 작은 신경망</b> 낱말마다 따로, 그러나 <b>같은 신경망</b>을 씁니다. 여기서 구부립니다.</li><li><b>다시 띠</b> 같은 짝을 또 쌓습니다.</li></ol><dl class="fx-w"><div><dt>feed-forward network (FF)</dt><dd>앞으로만 가는 작은 신경망</dd></div><div><dt>nonlinearities</dt><dd>구부리는 단계</dd></div><div><dt>re-averages</dt><dd>다시 섞기만 함</dd></div></dl><p class="fx-g"><b>그래서</b> 네모가 없으면 섞고 또 섞을 뿐이라, 몇 층을 쌓아도 <b>한 번 섞은 것과 크게 다르지 않습니다.</b></p><p class="fx-src"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=48" target="_blank" rel="noopener">5강 슬라이드 p.48</a></p></figcaption></figure>
 
-셀프 어텐션에는 원소별 비선형 함수가 없습니다. 셀프 어텐션 층을 여러 개 쌓아도 **값 벡터를 다시 평균 내는 것**에 불과합니다. 3강에서 본 "선형 층은 쌓아도 하나로 줄어든다"는 문제와 비슷합니다.
+<figure class="pic">
+<div class="cols">
+<div class="box c-llm"><span class="bt">어텐션</span>낱말끼리 <b>이야기를 나누는</b> 시간</div>
+<div class="box c-plan"><span class="bt">피드포워드</span>들은 것을 <b>혼자 곱씹는</b> 시간</div>
+</div>
+<figcaption>해설용 비유입니다.</figcaption>
+</figure>
 
-해법은 쉽습니다. 셀프 어텐션의 각 출력에 **피드포워드 신경망(MLP)**을 붙여 후처리합니다. mᵢ = W₂·ReLU(W₁·outputᵢ + b₁) + b₂. 직관적으로는 **어텐션이 정보를 모으고, 피드포워드가 그 결과를 처리합니다.** 모든 위치에 같은 MLP를 씁니다.
+### 3.3 미래를 훔쳐본다 → 가린다
 
-### 장벽 3. 미래 엿보기
+언어 모델은 다음 낱말을 맞히며 배웁니다. 그런데 모든 낱말이 서로를 보면 **정답이 뻔히 보입니다.** 시험지 뒷장에 답이 붙은 셈입니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=49">p.49</a>
 
-언어 모델이나 번역 디코더에서 셀프 어텐션을 쓰려면, 다음 단어를 예측할 때 **그 단어와 뒤의 단어를 보면 안 됩니다.** 답을 보고 시험 치는 셈이니까요.
+<figure class="slide-fig fx"><div class="fx-h"><p class="fx-p">"The chef who(그 요리사는, ~한)"라는 문장을 배우는 중입니다. 왼쪽 낱말이 위쪽 낱말을 봐도 되는지 표로 나타냈습니다.</p></div><a class="fx-i" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=50" target="_blank" rel="noopener"><img src="/assets/img/cs224n/05/slides/p050.jpg" width="1280" height="721" alt="가로줄 하나가 낱말 하나의 시야입니다" loading="lazy"><i style="left:58.4%;top:45%">1</i><i style="left:58.4%;top:56%">2</i><i style="left:58.4%;top:67%">3</i><i style="left:33.4%;top:85%">4</i></a><figcaption><p class="fx-o">회색 칸은 <b>아직 나오지 않은 낱말</b>이라 못 보게 막았습니다.</p><p class="fx-q">가로줄을 하나씩 읽으세요. 흰 칸만 볼 수 있습니다.</p><ol class="fx-s"><li><b>START 줄</b> 자기만 볼 수 있습니다.</li><li><b>The 줄</b> START와 The를 봅니다.</li><li><b>chef 줄</b> who는 못 봅니다. who가 <b>맞혀야 할 정답</b>이니까요.</li><li><b>왼쪽 아래 식</b> 막을 때는 점수를 음의 무한대로 놓습니다. 소프트맥스를 지나면 비율이 정확히 0이 됩니다.</li></ol><dl class="fx-w"><div><dt>Masking the future</dt><dd>미래 가리기</dd></div><div><dt>peek</dt><dd>훔쳐보기</dd></div><div><dt>parallelization</dt><dd>한꺼번에 계산하기</dd></div><div><dt>chef</dt><dd>요리사</dd></div></dl><p class="fx-g"><b>그래서</b> 계단 모양의 가리개 한 장으로 <b>문장 하나에서 문제 네 개</b>를 동시에 풉니다.</p><p class="fx-src"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=50" target="_blank" rel="noopener">5강 슬라이드 p.50</a></p></figcaption></figure>
 
-<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=50" target="_blank" rel="noopener"><img src="/assets/img/cs224n/05/p050.jpg" alt="미래 마스킹: 아직 오지 않은 단어에 대한 어텐션 점수를 −∞로 둔다 (원본 슬라이드 p.50)" loading="lazy"></a><figcaption>미래 마스킹: 아직 오지 않은 단어에 대한 어텐션 점수를 −∞로 둔다 · 출처: Stanford CS224N 5강 슬라이드 p.50 (Diyi Yang) · <a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=50" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
-매 단계마다 키와 쿼리 집합을 과거 단어로만 바꿀 수도 있지만 비효율적입니다. 대신 **병렬화**를 위해 모든 쌍의 점수를 한꺼번에 계산하되, 미래 단어에 대한 점수를 **−∞**로 둡니다. j > i이면 eᵢⱼ = −∞. 소프트맥스를 지나면 exp(−∞) = 0이니 미래 단어의 가중치는 정확히 0이 됩니다. 그림의 회색 칸이 가려진 미래입니다. "chef"를 인코딩할 때는 [START], The, chef까지만 볼 수 있습니다.
+이렇게 가려 두면 한 문장의 모든 자리를 **한꺼번에** 채점할 수 있습니다. RNN처럼 차례를 기다릴 필요가 없습니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=50">p.50</a> 이것을 <a class="term" href="#c-causalmask">가리개(마스킹)</a>라고 합니다.
 
-## 4. 트랜스포머 디코더 조립하기
+## 4. 트랜스포머 조립하기
 
-세 장벽을 넘은 최소 셀프 어텐션 블록에 몇 가지를 더 얹으면 **트랜스포머 디코더**가 됩니다. 언어 모델 같은 시스템을 만들 때 쓰는 구조입니다.
+### 4.1 여러 개의 눈
 
-### 멀티헤드 어텐션
+한 낱말을 볼 때도 까닭은 여럿입니다. "누가 배웠나"도 궁금하고 "무엇을 배웠나"도 궁금합니다. 눈이 하나면 둘을 섞어 어중간하게 봅니다. 그래서 어텐션을 **여러 벌** 둡니다. <a class="term" href="#c-multihead">멀티헤드 어텐션</a>입니다.
 
-문장의 여러 곳을 **동시에, 서로 다른 이유로** 보고 싶다면 어떻게 할까요?
+<figure class="slide-fig fx"><div class="fx-h"><p class="fx-p">같은 문장, 같은 learned입니다. 이번에는 질의와 키를 두 벌 만들어 따로따로 보게 했습니다.</p></div><a class="fx-i" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=55" target="_blank" rel="noopener"><img src="/assets/img/cs224n/05/slides/p055.jpg" width="1280" height="721" alt="같은 &quot;learned&quot;를 두 눈으로 봅니다" loading="lazy"><i style="left:9.4%;top:28%">1</i><i style="left:52.4%;top:28%">2</i></a><figcaption><p class="fx-o">눈 하나는 <b>이름</b>을, 다른 눈은 <b>문장의 짜임</b>을 봅니다.</p><p class="fx-q">왼쪽과 오른쪽 상자의 막대가 어디서 높은지 견줘 보세요.</p><ol class="fx-s"><li><b>첫 번째 눈</b> Stanford, CS, 224n이 높습니다. "어디서 배웠나"를 봅니다.</li><li><b>두 번째 눈</b> I, went, 그리고 자기 자신이 높습니다. "누가 무엇을 했나"를 봅니다.</li></ol><dl class="fx-w"><div><dt>Attention head</dt><dd>어텐션의 눈 하나</dd></div><div><dt>entities</dt><dd>이름 붙은 것들</dd></div><div><dt>syntactically relevant words</dt><dd>문장 짜임에서 관련 있는 낱말</dd></div></dl><p class="fx-g"><b>그래서</b> 꾸며 낸 예입니다. 실제로 무엇을 볼지는 <b>배우면서 정해지고</b>, 사람이 이름 붙이기 어려운 눈도 많습니다.</p><p class="fx-src"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=55" target="_blank" rel="noopener">5강 슬라이드 p.55</a></p></figcaption></figure>
 
-<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=55" target="_blank" rel="noopener"><img src="/assets/img/cs224n/05/p055.jpg" alt="멀티헤드 어텐션의 가상 예: 헤드 1은 개체에, 헤드 2는 문법적으로 관련된 단어에 집중한다 (원본 슬라이드 p.55)" loading="lazy"></a><figcaption>멀티헤드 어텐션의 가상 예: 헤드 1은 개체에, 헤드 2는 문법적으로 관련된 단어에 집중한다 · 출처: Stanford CS224N 5강 슬라이드 p.55 (Diyi Yang) · <a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=55" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
-"I went to Stanford CS 224n and learned"에서 "learned"의 표현을 만든다고 해 봅시다. 한 헤드는 **개체**(Stanford, CS 224n)에 집중하고, 다른 헤드는 **문법적으로 관련된 단어**(I, went)에 집중할 수 있습니다. 하나의 어텐션으로는 한 가지 기준의 가중치만 만들 수 있으니, **여러 개의 Q, K, V를 둡니다.**
+눈을 여덟 개로 늘려도 계산이 여덟 배가 되지는 않습니다. 낱말의 숫자 목록을 **여덟 토막으로 나눠** 한 토막씩 맡기기 때문입니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=57">p.57~58</a>
 
-헤드가 h개라면 각 헤드의 Qₗ, Kₗ, Vₗ은 d×(d/h) 크기입니다. 헤드마다 독립적으로 어텐션을 계산하고, 결과를 이어 붙인 뒤 행렬 Y로 섞습니다. **각 헤드가 서로 다른 것을 보고, 값 벡터도 서로 다르게 만듭니다.**
+작은 손질이 하나 더 있습니다. 숫자 목록이 길면 내적이 너무 커져 소프트맥스가 한곳으로 쏠리고, 그러면 기울기가 거의 사라집니다. 그래서 점수를 **길이의 제곱근으로 나눠** 달랩니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=59">p.59</a>
 
-헤드를 h개 계산해도 **비용은 거의 늘지 않습니다.** XQ를 n×d로 계산한 뒤 n×h×(d/h)로 모양만 바꾸고, 헤드 축을 배치 축처럼 다루면 됩니다. 행렬 크기는 그대로입니다.
+### 4.2 깊이 쌓기 위한 두 가지 요령
 
-행렬로 쓰면 셀프 어텐션 전체가 두 번의 행렬 곱입니다. XQ(XK)ᵀ로 **모든 쌍의 어텐션 점수**(n×n)를 한 번에 구하고, 소프트맥스를 씌운 뒤 XV를 곱합니다. GPU가 가장 잘하는 일입니다.
+첫 번째는 <a class="term" href="#c-residual">잔차 연결</a>입니다.
 
-### 스케일드 닷 프로덕트
+<figure class="slide-fig fx"><div class="fx-h"><p class="fx-p">층을 아주 많이 쌓으면 오히려 배우지 못하는 일이 있었습니다. 4강의 "신호가 사라지는" 문제입니다. 해법은 놀랄 만큼 단순합니다.</p></div><a class="fx-i" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=61" target="_blank" rel="noopener"><img src="/assets/img/cs224n/05/slides/p061.jpg" width="1280" height="721" alt="층을 건너뛰는 지름길입니다" loading="lazy"><i style="left:6.4%;top:40%">1</i><i style="left:6.4%;top:64%">2</i><i style="left:2.4%;top:79%">3</i><i style="left:60.4%;top:60%">4</i></a><figcaption><p class="fx-o">층의 결과에 <b>들어온 것을 그대로 더해</b> 줍니다.</p><p class="fx-q">위 그림과 아래 그림의 차이를 찾아보세요.</p><ol class="fx-s"><li><b>예전</b> 들어온 것을 층이 통째로 바꿉니다.</li><li><b>지름길을 단 것</b> 아래로 돌아가는 선이 하나 생겼습니다. 층은 <b>바꿀 만큼만</b> 배우면 됩니다.</li><li><b>왜 좋은가</b> 더하기는 기울기를 그대로 넘깁니다. 지름길로 가면 신호가 줄지 않습니다.</li><li><b>오른쪽 산 그림</b> 손실의 땅 모양입니다. 지름길이 없으면 울퉁불퉁하고, 있으면 매끈한 그릇이라 내려가기 쉽습니다.</li></ol><dl class="fx-w"><div><dt>Residual connections</dt><dd>잔차 연결, 지름길</dd></div><div><dt>Layer</dt><dd>층</dd></div><div><dt>identity function</dt><dd>그대로 내보내는 함수</dd></div><div><dt>Loss landscape</dt><dd>손실의 땅 모양</dd></div></dl><p class="fx-g"><b>그래서</b> 글을 처음부터 새로 쓰지 말고, <b>원고에 빨간 펜으로 고칠 곳만</b> 적으라는 것과 같습니다.</p><p class="fx-src"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=61" target="_blank" rel="noopener">5강 슬라이드 p.61</a></p></figcaption></figure>
 
-<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=59" target="_blank" rel="noopener"><img src="/assets/img/cs224n/05/p059.jpg" alt="스케일드 닷 프로덕트: 어텐션 점수를 √(d/h)로 나눈다 (원본 슬라이드 p.59)" loading="lazy"></a><figcaption>스케일드 닷 프로덕트: 어텐션 점수를 √(d/h)로 나눈다 · 출처: Stanford CS224N 5강 슬라이드 p.59 (Diyi Yang) · 원 그림: Vaswani et al. (2017) · <a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=59" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
-차원 d가 커지면 벡터 내적값도 커지는 경향이 있습니다. 소프트맥스에 큰 값이 들어가면 출력이 한 곳에 몰리고 **기울기가 작아집니다.** 그래서 점수를 **√(d/h)**로 나눕니다(d/h는 헤드 하나의 차원).
+두 번째는 <a class="term" href="#c-layernorm">층 정규화</a>입니다. 층을 지날 때마다 숫자의 크기가 들쭉날쭉해지니, 낱말마다 **평균 0, 퍼짐 1**로 맞춰 줍니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=62">p.62</a> 두 요령을 묶어 그림에서는 "Add & Norm"이라고 적습니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=60">p.60</a>
 
-왜 하필 제곱근일까요(해설용 설명)? 평균 0, 분산 1인 값을 k개 곱해 더하면 내적의 분산은 k가 되고, 표준편차는 √k입니다. √k로 나누면 차원과 상관없이 점수의 크기가 일정해집니다. 예를 들어 헤드 차원이 64라면 내적값이 대략 ±8 범위에서 노는데, 8로 나누면 ±1 정도로 돌아옵니다.
+### 4.3 완성
 
-### 잔차 연결과 레이어 정규화
+<figure class="slide-fig fx"><div class="fx-h"><p class="fx-p">지금까지 만든 부품이 모두 나옵니다. 언어 모델로 쓰는 트랜스포머 디코더입니다.</p></div><a class="fx-i" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=63" target="_blank" rel="noopener"><img src="/assets/img/cs224n/05/slides/p063.jpg" width="1280" height="721" alt="아래에서 위로, 부품이 모두 모였습니다" loading="lazy"><i style="left:57.4%;top:90%">1</i><i style="left:57.4%;top:81%">2</i><i style="left:57.4%;top:62%">3</i><i style="left:57.4%;top:52%">4</i><i style="left:57.4%;top:41%">5</i><i style="left:49.4%;top:15%">6</i></a><figcaption><p class="fx-o">낱말이 아래로 들어가 <b>같은 묶음을 여러 번</b> 지나고, 위에서 다음 낱말의 확률이 나옵니다.</p><p class="fx-q">맨 아래에서 위로 올라갑니다.</p><ol class="fx-s"><li><b>낱말을 숫자로</b> 2강의 단어 벡터입니다.</li><li><b>위치 더하기</b> 몇 번째인지 알려 줍니다.</li><li><b>가린 멀티헤드 어텐션</b> 앞의 낱말만, 여러 눈으로 봅니다.</li><li><b>Add & Norm</b> 지름길을 더하고 크기를 맞춥니다.</li><li><b>피드포워드</b> 낱말마다 혼자 곱씹습니다.</li><li><b>맨 위</b> 낱말마다 점수를 내고 확률로 바꿉니다.</li></ol><dl class="fx-w"><div><dt>Masked</dt><dd>미래를 가린</dd></div><div><dt>Block</dt><dd>되풀이하는 한 묶음</dd></div><div><dt>Linear</dt><dd>곱하고 더하기</dd></div><div><dt>Probabilities</dt><dd>확률</dd></div><div><dt>Repeat for number of encoder blocks</dt><dd>묶음 수만큼 되풀이</dd></div></dl><p class="fx-g"><b>그래서</b> GPT, Llama, Claude처럼 글을 쓰는 LLM은 <b>이 그림을 크게 키운 것</b>이라고 보면 됩니다(해설).</p><p class="fx-src"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=63" target="_blank" rel="noopener">5강 슬라이드 p.63</a></p></figcaption></figure>
 
-나머지 두 가지는 학습을 돕는 최적화 요령으로, 트랜스포머 그림에서는 보통 **"Add & Norm"**으로 함께 적힙니다.
+<figure class="pic">
+<div class="eq"><div class="box c-mem"><b>낱말 + 위치</b></div><i>→</i><div class="box c-llm"><b>어텐션</b></div><i>→</i><div class="box c-plan"><b>피드포워드</b></div><i>→</i><div class="box c-tool"><b>확률</b></div></div>
+<figcaption>가운데 두 개를 한 묶음(블록)으로 수십 번 되풀이합니다. GPT 같은 LLM이 바로 이 모양입니다.</figcaption>
+</figure>
 
-<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=61" target="_blank" rel="noopener"><img src="/assets/img/cs224n/05/p061.jpg" alt="잔차 연결: 층이 입력 전체가 아니라 &quot;나머지(잔차)&quot;만 배우게 한다 (원본 슬라이드 p.61)" loading="lazy"></a><figcaption>잔차 연결: 층이 입력 전체가 아니라 "나머지(잔차)"만 배우게 한다 · 출처: Stanford CS224N 5강 슬라이드 p.61 (Diyi Yang) · 원 그림: He et al. (2016); 손실 지형 그림 Li et al. (2018) · <a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=61" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
-**잔차 연결(residual connection)**은 X⁽ⁱ⁾ = Layer(X⁽ⁱ⁻¹⁾) 대신 X⁽ⁱ⁾ = X⁽ⁱ⁻¹⁾ + Layer(X⁽ⁱ⁻¹⁾)로 계산합니다. 층은 이전 층과의 **차이(잔차)만** 배우면 됩니다. 잔차 연결을 지나는 기울기는 **정확히 1**이라 깊은 층에서도 기울기가 잘 흐르고, 모델이 항등 함수 쪽으로 기우는 성질도 생깁니다. 그림의 손실 지형을 보면 잔차 연결이 없을 때 울퉁불퉁하던 표면이 있을 때는 매끈한 그릇 모양이 됩니다. 4강에서 기울기 소실의 두 번째 해법으로 예고했던 "직접적인 통로"가 바로 이것입니다.
+가리개를 없애 앞뒤를 모두 보게 하면 **인코더**가 됩니다. 글을 새로 쓰지는 못하지만 이해하는 데 좋습니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=64">p.64</a> 둘을 이으면 번역에 맞는 **인코더-디코더**가 됩니다.
 
-**레이어 정규화(LayerNorm)**는 은닉 벡터 값의 쓸데없는 변동을 줄이려고, 각 층에서 벡터 하나의 원소들을 **평균 0, 표준편차 1로 정규화**합니다. 그런 뒤 학습된 이득 γ와 편향 β로 다시 조정합니다. output = (x − μ)/(σ + ε) × γ + β. 학습을 빠르게 해 주는데, 그 이유는 기울기를 정규화하기 때문일 수 있다는 연구(Xu et al., 2019)가 있습니다.
+<figure class="slide-fig fx"><div class="fx-h"><p class="fx-p">번역할 때는 원문을 앞뒤로 다 읽어도 됩니다. 훔쳐볼 답이 아니니까요. 그래서 읽는 쪽에는 가리개가 없습니다.</p></div><a class="fx-i" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=65" target="_blank" rel="noopener"><img src="/assets/img/cs224n/05/slides/p065.jpg" width="1280" height="721" alt="처음 나온 트랜스포머의 전체 모습입니다" loading="lazy"><i style="left:45.4%;top:93%">1</i><i style="left:64.4%;top:38%">2</i><i style="left:73.4%;top:93%">3</i><i style="left:88.4%;top:42%">4</i></a><figcaption><p class="fx-o">왼쪽이 <b>원문을 읽고</b>, 오른쪽이 그것을 <b>돌아보며 새 글을 씁니다.</b></p><p class="fx-q">왼쪽 탑을 아래에서 위로 본 뒤, 오른쪽으로 넘어가는 선을 따라가세요.</p><ol class="fx-s"><li><b>왼쪽: 읽는 탑</b> 가리개 없는 어텐션과 피드포워드입니다.</li><li><b>넘어가는 선</b> 읽은 결과가 오른쪽 탑의 가운데로 들어갑니다.</li><li><b>오른쪽: 쓰는 탑</b> 먼저 자기가 쓴 말을 가린 채 봅니다.</li><li><b>가운데 어텐션</b> 질의는 쓰는 쪽, 키와 값은 읽는 쪽에서 옵니다. 크로스 어텐션입니다.</li></ol><dl class="fx-w"><div><dt>bidirectional</dt><dd>앞뒤 양쪽으로</dd></div><div><dt>unidirectional</dt><dd>한쪽으로만</dd></div><div><dt>Encoder-Decoder</dt><dd>읽는 쪽과 쓰는 쪽</dd></div><div><dt>cross-attention</dt><dd>다른 글을 보는 어텐션</dd></div></dl><p class="fx-g"><b>그래서</b> 1.2절에서 RNN에 달았던 어텐션이 <b>그대로 남고</b>, RNN만 사라졌습니다.</p><p class="fx-src"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=65" target="_blank" rel="noopener">5강 슬라이드 p.65</a></p></figcaption></figure>
 
-### 완성된 디코더 블록
+## 5. 결과와 남은 물음
 
-<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=63" target="_blank" rel="noopener"><img src="/assets/img/cs224n/05/p063.jpg" alt="트랜스포머 디코더: (마스킹된) 셀프 어텐션 → Add & Norm → 피드포워드 → Add & Norm 블록을 쌓는다 (원본 슬라이드 p.63)" loading="lazy"></a><figcaption>트랜스포머 디코더: (마스킹된) 셀프 어텐션 → Add & Norm → 피드포워드 → Add & Norm 블록을 쌓는다 · 출처: Stanford CS224N 5강 슬라이드 p.63 (Diyi Yang) · <a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=63" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
-트랜스포머 디코더는 블록을 쌓은 것이고, 각 블록은 네 부분입니다.
+### 5.1 더 좋고, 더 싸다
 
-1. (마스킹된 멀티헤드) 셀프 어텐션
-2. Add & Norm
-3. 피드포워드
-4. Add & Norm
+2017년 논문의 번역 성적입니다. 영어를 독일어로 옮기는 시험에서 가장 좋았고, 가르치는 데 든 계산은 훨씬 적었습니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=67">p.67</a>
 
-맨 아래에는 단어 임베딩과 위치 임베딩, 맨 위에는 선형 층과 소프트맥스가 있습니다. 슬라이드의 마무리. **"이게 다입니다! 트랜스포머 디코더를 끝까지 봤습니다."**
+<figure class="pic">
+<p class="lab">영어 → 독일어 번역 점수 (BLEU, 높을수록 좋음)</p>
+<div class="bars">
+<div><span>구글의 RNN 번역기</span><span class="tr"><span style="width:82.0%"></span></span><span class="v">24.6</span></div>
+<div><span>합성곱 번역기</span><span class="tr"><span style="width:83.9%"></span></span><span class="v">25.16</span></div>
+<div class="hot"><span>트랜스포머</span><span class="tr"><span style="width:94.7%"></span></span><span class="v">28.4</span></div>
+</div>
+<figcaption>앞의 두 숫자는 슬라이드의 표, 트랜스포머의 숫자는 원래 논문의 표에서 가져왔습니다.</figcaption>
+</figure>
 
-## 5. 인코더, 그리고 인코더-디코더
+긴 글을 쓰는 일에서도 어텐션을 단 RNN을 앞질렀습니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=68">p.68</a>
 
-디코더는 언어 모델처럼 **한쪽 방향 문맥**만 봅니다. 양방향 문맥이 필요하다면요? **트랜스포머 인코더**를 씁니다. 디코더와의 차이는 단 하나, **셀프 어텐션의 마스킹을 없앤 것**입니다. 모든 단어가 앞뒤 모든 단어를 봅니다.
+### 5.2 제곱의 비용
 
-<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=65" target="_blank" rel="noopener"><img src="/assets/img/cs224n/05/p065.jpg" alt="트랜스포머 인코더-디코더: 디코더가 인코더 출력에 교차 어텐션을 한다 (원본 슬라이드 p.65)" loading="lazy"></a><figcaption>트랜스포머 인코더-디코더: 디코더가 인코더 출력에 교차 어텐션을 한다 · 출처: Stanford CS224N 5강 슬라이드 p.65 (Diyi Yang) · <a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=65" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
-번역에서는 원문을 양방향 모델로 처리하고 번역문을 한 방향 모델로 생성했습니다. 트랜스포머에서도 마찬가지로 **인코더-디코더**를 씁니다. 인코더는 그대로이고, 디코더에는 인코더 출력에 대한 **교차 어텐션** 층이 하나 더 들어갑니다. 교차 어텐션에서 **키와 값은 인코더 출력**에서(일종의 기억처럼), **쿼리는 디코더**에서 옵니다. 1절의 seq2seq 어텐션과 같은 구조입니다.
+모든 낱말이 서로를 보니, 글이 두 배면 계산은 **네 배**입니다.
 
-세 구조는 7강에서 각각 다른 사전 학습 모델로 이어집니다. 인코더는 BERT, 디코더는 GPT, 인코더-디코더는 T5 계열입니다.
+<figure class="pic">
+<div class="cols three">
+<div class="box c-tool"><span class="bt">1,000 낱말</span>100만 번</div>
+<div class="box c-plan"><span class="bt">1만 낱말</span>1억 번</div>
+<div class="box c-bad"><span class="bt">5만 낱말</span>25억 번</div>
+</div>
+</figure>
 
-## 6. 결과, 그리고 남은 숙제
+수많은 연구가 이 비용을 줄이려고 했습니다. 그런데 강의의 결론은 뜻밖입니다. 큰 LLM은 **거의 모두 제곱짜리를 그대로** 씁니다. 모델이 커질수록 어텐션 밖의 계산이 더 큰 몫을 차지하고, 싸게 만든 방법은 크게 키우면 성적이 떨어지는 편이었기 때문입니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=69">p.69~70</a>
 
-<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=67" target="_blank" rel="noopener"><img src="/assets/img/cs224n/05/p067.jpg" alt="원래 트랜스포머 논문의 기계 번역 비교표(WMT 2014 영-독, 영-불) (원본 슬라이드 p.67)" loading="lazy"></a><figcaption>원래 트랜스포머 논문의 기계 번역 비교표(WMT 2014 영-독, 영-불) · 출처: Stanford CS224N 5강 슬라이드 p.67 (Diyi Yang) · 원 그림: Vaswani et al. (2017) · <a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture05-transformers.pdf#page=67" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
-원래 트랜스포머 논문(Vaswani et al., 2017)은 기계 번역에서 시작했습니다. 슬라이드의 표는 비교 대상인 이전 최고 모델들(GNMT, ConvS2S, MoE와 그 앙상블)의 BLEU와 학습 비용(FLOPs)입니다. 논문에 따르면 트랜스포머는 이들보다 **BLEU가 높으면서도 학습 비용은 훨씬 적었습니다**(논문 기준 큰 모델이 영-독 28.4, 영-불 41.8). 슬라이드는 "더 좋은 번역 점수만이 아니라, **학습도 더 효율적**"이라고 강조합니다. 순환이 없으니 병렬화가 잘 되기 때문입니다. 위키피디아 문서 생성(WikiSum) 같은 과제에서도 트랜스포머가 이전 표준이던 seq2seq 어텐션 모델을 퍼플렉시티에서 크게 앞섰습니다.
+그러면 싼 어텐션은 쓸모없을까요? 아니면 제대로만 하면 훨씬 긴 글을 다루는 모델이 열릴까요? 강의는 물음으로 끝냅니다. 요즘은 두 방식을 섞은 모델이 나오고 있습니다(<a class="term" href="#c-linattn">선형 어텐션</a>).
 
-그렇다면 트랜스포머에서 무엇을 고치고 싶을까요?
+> **핵심:** 어텐션은 "필요한 곳을 비율대로 섞어 오기"입니다. 트랜스포머는 여기에 **순서, 구부리기, 가리개**를 채우고, **지름길과 크기 맞추기**로 깊게 쌓은 것입니다.
 
-- **셀프 어텐션의 제곱 계산량.** 모든 쌍의 상호작용을 계산하니 시퀀스 길이 n에 대해 계산이 **n²으로** 늘어납니다. n이 50,000이 넘는 긴 문서라면?
-- **위치 표현.** 단순한 절대 위치 인덱스가 최선일까요?
+## 6. 마무리: 배운 내용과 용어 QnA
 
-마지막 슬라이드는 반전을 하나 줍니다. 트랜스포머가 커질수록 계산의 **점점 더 큰 비중이 셀프 어텐션 바깥**(피드포워드 층 등)에서 쓰입니다. 그래서 실제 대형 트랜스포머 언어 모델은 **거의 모두 이 강의에서 본 제곱 비용 어텐션을 그대로** 씁니다. 더 싼 대안들은 규모가 커지면 잘 작동하지 않는 경향이 있었습니다. 그럼 더 싼 어텐션을 연구할 필요가 없는 걸까요? 아니면 제대로 해내면 10만 토큰이 넘는 훨씬 긴 문맥으로 훨씬 좋은 모델을 열 수 있을까요? 강의는 이 질문을 열어 둔 채 끝납니다.
+### 6.1 한눈에 다시 보기
 
-## 7. 정리
+<figure class="pic">
+<div class="cols">
+<div class="box c-llm"><span class="bt">순서를 모른다</span>위치 정보를 더합니다</div>
+<div class="box c-plan"><span class="bt">구부리지 않는다</span>낱말마다 작은 신경망을 통과시킵니다</div>
+<div class="box c-bad"><span class="bt">미래를 본다</span>뒤쪽 점수를 음의 무한대로 가립니다</div>
+<div class="box c-mem"><span class="bt">한 가지만 본다</span>눈을 여러 개 둡니다</div>
+<div class="box c-tool"><span class="bt">깊으면 못 배운다</span>지름길을 놓고 크기를 맞춥니다</div>
+</div>
+</figure>
 
-> **핵심:** 트랜스포머는 "정보를 전달하는 방법으로 순환 대신 어텐션을 쓰자"는 결정 하나에서 나왔습니다. 나머지(위치 표현, 피드포워드, 마스킹, 멀티헤드, 스케일링, Add & Norm)는 그 결정을 작동하게 만드는 부품입니다.
-
-- **어텐션** = 쿼리에 따른 값의 가중 평균. 병목을 풀고 기울기에 지름길을 냅니다.
-- **셀프 어텐션** = 같은 시퀀스에서 쿼리, 키, 값을 만들어 모든 위치가 모든 위치를 직접 봅니다.
-- **세 장벽과 해법**: 순서(위치 표현), 비선형성(피드포워드), 미래 엿보기(마스킹).
-- **트랜스포머 블록** = 멀티헤드 셀프 어텐션 + Add & Norm + 피드포워드 + Add & Norm.
-- **디코더**는 마스킹, **인코더**는 마스킹 없음, **인코더-디코더**는 교차 어텐션 추가.
-
-과제 3에서 이 트랜스포머를 처음부터 구현합니다. 그런데 트랜스포머라는 그릇이 생겼다고 끝이 아닙니다. 이 그릇에 무엇을 얼마나 부어 학습시켜야 할까요? 그 전에, 기말 프로젝트를 어떻게 꾸려야 하는지부터 6강에서 봅니다.
-
-## 셀프 체크
+### 6.2 배운 내용 QnA
 
 답을 먼저 떠올려 보고 펼쳐 보세요.
 
-<details class="qa"><summary><span class="qn">Q1</span>어텐션과 검색 테이블의 차이는?</summary><div class="qa-a"><p>검색 테이블은 쿼리가 키 하나와 정확히 일치해 그 값 하나를 돌려줍니다. 어텐션은 쿼리가 모든 키와 부드럽게 맞춰져 0~1 가중치를 얻고, 값들의 가중합을 돌려줍니다.</p></div></details>
+<details class="qa"><summary><span class="qn">Q1</span>질의, 키, 값은 각각 무엇인가요?</summary><div class="qa-a"><p>질의는 지금 찾는 것, 키는 저마다 단 이름표, 값은 건네줄 내용입니다. 질의와 키를 맞춰 비율을 정하고, 그 비율로 값을 섞습니다.</p></div></details>
+<details class="qa"><summary><span class="qn">Q2</span>어텐션이 병목을 푼 까닭은요?</summary><div class="qa-a"><p>쓰는 쪽이 원문의 모든 칸을 그때그때 바로 볼 수 있어서, 한 칸에 모두 담을 필요가 없어졌습니다.</p></div></details>
+<details class="qa"><summary><span class="qn">Q3</span>트랜스포머가 RNN보다 빨리 배우는 까닭은요?</summary><div class="qa-a"><p>앞 낱말이 끝나기를 기다리지 않습니다. 가리개 덕분에 문장의 모든 자리를 동시에 계산하고 채점합니다.</p></div></details>
+<details class="qa"><summary><span class="qn">Q4</span>가리개가 없으면 무슨 일이 생기나요?</summary><div class="qa-a"><p>다음 낱말을 맞히는 문제에서 정답을 미리 보게 됩니다. 배울 때는 만점이지만, 실제로 쓸 때는 아무것도 못 합니다.</p></div></details>
+<details class="qa"><summary><span class="qn">Q5</span>잔차 연결은 무엇을 해 주나요?</summary><div class="qa-a"><p>층을 건너뛰는 길을 놓아, 고치라는 신호가 작아지지 않고 앞쪽 층까지 닿게 합니다.</p></div></details>
 
-<details class="qa"><summary><span class="qn">Q2</span>어텐션이 기울기 소실을 돕는 이유는?</summary><div class="qa-a"><p>디코더에서 멀리 떨어진 인코더 상태로 가는 직접 연결(지름길)이 생겨, 기울기가 여러 단계를 거치지 않고 바로 전달됩니다.</p></div></details>
+### 6.3 용어 QnA
 
-<details class="qa"><summary><span class="qn">Q3</span>셀프 어텐션의 세 장벽과 각각의 해법은?</summary><div class="qa-a"><p>순서 개념 없음 → 위치 표현을 입력에 더함. 비선형성 없음 → 각 출력에 피드포워드 신경망. 미래 엿보기 → 미래 위치의 어텐션 점수를 −∞로 마스킹.</p></div></details>
+본문에서 누르면 열리던 설명을 모았습니다. 한 줄로 답해 본 뒤 펼쳐 보세요.
 
-<details class="qa"><summary><span class="qn">Q4</span>학습된 절대 위치 표현의 장단점은?</summary><div class="qa-a"><p>각 위치를 데이터에 맞게 유연하게 학습하지만, 학습 때 본 최대 길이 n을 넘는 위치로는 외삽할 수 없습니다.</p></div></details>
+{% include concepts/attention.html %}
+{% include concepts/transformer.html %}
+{% include concepts/selfattn.html %}
+{% include concepts/posenc.html %}
+{% include concepts/causalmask.html %}
+{% include concepts/multihead.html %}
+{% include concepts/residual.html %}
+{% include concepts/layernorm.html %}
+{% include concepts/softmax.html %}
+{% include concepts/linattn.html %}
+{% include concepts/llm.html %}
+{% include concepts/rnn.html %}
+{% include concepts/kvcache.html %}
+{% include concepts/dot.html %}
+{% include concepts/vanishgrad.html %}
+{% include concepts/decoding.html %}
+{% include concepts/hallucination.html %}
+{% include concepts/lstm.html %}
+{% include concepts/embedding.html %}
+{% include concepts/backprop.html %}
+{% include concepts/activation.html %}
+{% include concepts/rag.html %}
+{% include concepts/react.html %}
+{% include concepts/cot.html %}
 
-<details class="qa"><summary><span class="qn">Q5</span>어텐션 점수를 √(d/h)로 나누는 이유는?</summary><div class="qa-a"><p>차원이 커지면 내적값이 커져 소프트맥스가 한쪽으로 몰리고 기울기가 작아집니다. 헤드 차원의 제곱근으로 나누면 차원과 상관없이 점수 크기가 일정해집니다.</p></div></details>
-
-<details class="qa"><summary><span class="qn">Q6</span>트랜스포머 인코더와 디코더의 유일한 차이는? 인코더-디코더의 교차 어텐션에서 쿼리와 키·값은 각각 어디서 오나요?</summary><div class="qa-a"><p>인코더는 셀프 어텐션에서 마스킹을 하지 않습니다. 교차 어텐션의 쿼리는 디코더에서, 키와 값은 인코더 출력에서 옵니다.</p></div></details>
+여기까지가 신경망의 바닥입니다. 6강은 잠깐 숨을 고르며 **연구 프로젝트를 어떻게 하는지** 이야기하고, 7강에서 이 트랜스포머에게 인터넷을 읽힙니다.
 
 ## 참고문헌
 
-1. Bahdanau, Cho & Bengio (2015), *Neural Machine Translation by Jointly Learning to Align and Translate*, ICLR.
-2. Vaswani et al. (2017), *Attention Is All You Need*, NeurIPS.
-3. He et al. (2016), *Deep Residual Learning for Image Recognition*, CVPR.
-4. Ba, Kiros & Hinton (2016), *Layer Normalization*, arXiv:1607.06450.
-5. Shaw, Uszkoreit & Vaswani (2018), *Self-Attention with Relative Position Representations*, NAACL.
-6. Liu et al. (2018), *Generating Wikipedia by Summarizing Long Sequences*, ICLR.
-7. Diyi Yang (2026). *CS224N: Natural Language Processing with Deep Learning*, Lecture 5: Attention and Transformers, Stanford University. <https://web.stanford.edu/class/cs224n/>
-
-<p class="small muted">이 글은 공개된 강의 슬라이드를 바탕으로 공부하며 다시 쓴 비공식 노트입니다. 본문 그림은 원 슬라이드 페이지를 옮겨 왔고, 캡션에 슬라이드 쪽수와 원 그림의 출처를 적었습니다. 해설자가 덧붙인 예시는 본문에 그렇게 표시했습니다.</p>
+1. Diyi Yang (2026). *Attention and Transformers*, CS224N Lecture 5, Stanford University.
+2. Bahdanau, Cho, Bengio (2014). *Neural Machine Translation by Jointly Learning to Align and Translate*. arXiv:1409.0473
+3. Vaswani et al. (2017). *Attention Is All You Need*. arXiv:1706.03762
+4. He et al. (2016). *Deep Residual Learning for Image Recognition*. CVPR.
+5. Ba, Kiros, Hinton (2016). *Layer Normalization*. arXiv:1607.06450

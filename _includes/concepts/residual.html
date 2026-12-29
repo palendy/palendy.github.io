@@ -1,0 +1,11 @@
+<details class="concept" id="c-residual"><summary><span class="qn">Q</span><span class="cq">잔차 연결이 뭔가요?</span></summary>
+<div class="concept-b">
+<p class="one">층의 결과에 들어온 값을 그대로 더하는 지름길입니다. 깊은 신경망을 가르칠 수 있게 했습니다.</p>
+<p><b class="ch">왜 나왔나</b> 2015년 무렵, 층을 더 쌓으면 오히려 성적이 떨어지는 일이 있었습니다. 고치라는 신호가 앞쪽 층까지 닿지 못했습니다(<a class="term" href="#c-vanishgrad">기울기 소실</a>).</p>
+<figure class="pic">
+<div class="eq"><div class="box"><b>들어온 값</b></div><i>+</i><div class="box c-llm"><b>층이 바꾼 만큼</b></div><i>=</i><div class="box c-tool"><b>나가는 값</b></div></div>
+</figure>
+<p><b class="ch">왜 통하나</b> 더하기는 기울기를 깎지 않고 넘깁니다. 그리고 층은 처음부터 다 만들 필요 없이 <b>고칠 것만</b> 배우면 됩니다.</p>
+<p><b class="ch">어디서 왔나</b> 사진을 알아보는 신경망 ResNet입니다. 이 덕에 152층까지 쌓았습니다.</p>
+</div>
+</details>

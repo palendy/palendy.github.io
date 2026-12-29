@@ -1,0 +1,11 @@
+<details class="concept" id="c-rnn"><summary><span class="qn">Q</span><span class="cq">RNN(순환 신경망)이 뭔가요?</span></summary>
+<div class="concept-b">
+<p class="one">낱말을 하나씩 읽으며, 같은 계산으로 기억을 고쳐 쓰는 신경망입니다.</p>
+<p><b class="ch">왜 나왔나</b> 보통 신경망은 넣을 칸 수가 정해져 있습니다. 글은 길이가 제각각입니다. 그래서 <b>같은 칸을 되풀이</b>해 쓰게 했습니다.</p>
+<figure class="pic">
+<div class="eq"><div class="box c-mem"><b>앞의 기억</b></div><i>+</i><div class="box"><b>새 낱말</b></div><i>→</i><div class="box c-llm"><b>새 기억</b></div></div>
+</figure>
+<p><b class="ch">막힌 곳</b> 둘입니다. 앞 칸이 끝나야 다음 칸을 하니 <b>느립니다.</b> 그리고 멀리서 온 신호가 사라져 <b>먼 앞을 잊습니다</b>(<a class="term" href="#c-vanishgrad">기울기 소실</a>).</p>
+<p><b class="ch">그 뒤</b> <a class="term" href="#c-lstm">LSTM</a>이 잊는 문제를 덜었고, 2017년 <a class="term" href="#c-transformer">트랜스포머</a>가 순환을 아예 없앴습니다.</p>
+</div>
+</details>
