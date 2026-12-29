@@ -1,0 +1,17 @@
+<details class="concept" id="c-vq"><summary><span class="qn">Q</span><span class="cq">그림 토크나이저(image tokenizer)가 뭔가요?</span></summary>
+<div class="concept-b">
+<p class="one">그림을 잘게 나눠, 칸마다 미리 정한 타일 가운데 가장 비슷한 것의 번호를 적는 도구입니다.</p>
+<p><b class="ch">왜 필요한가</b> 언어 모델은 정해진 목록에서 다음 <a class="term" href="#c-token">토큰</a>을 고릅니다. 그림의 색은 끝없이 많아 목록을 만들 수 없습니다. 그래서 비슷한 것끼리 묶어 가짓수를 줄입니다.</p>
+<figure class="pic">
+<div class="flow">
+<div class="st"><b>그림 조각</b></div>
+<div class="st c-llm"><b>숫자 줄로 바꿈</b></div>
+<div class="st c-plan"><b>가장 가까운 타일을 찾음</b>8,192가지</div>
+<div class="st c-tool"><b>타일 번호</b></div>
+</div>
+</figure>
+<p><b class="ch">되돌리기</b> 번호를 받아 타일을 깔고 이음매를 매끈하게 다듬는 신경망이 짝으로 있습니다. 둘을 함께 가르칩니다.</p>
+<p><b class="ch">한계</b> 타일에 없는 섬세한 것은 사라집니다. 작은 글씨와 얼굴이 특히 어렵습니다.</p>
+<p><b class="ch">어디서 왔나</b> 2017년의 VQ-VAE(vector quantized variational autoencoder)에서 왔습니다.</p>
+</div>
+</details>
