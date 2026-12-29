@@ -20,10 +20,10 @@ read_min: 24
 <div class="tldr" markdown="1">
 먼저 결론만
 
-- **언어 모델**은 지금까지의 말을 보고 다음 낱말의 확률을 내는 기계입니다. 챗GPT도 언어 모델입니다.
+- **언어 모델**(language model)은 지금까지의 말을 보고 다음 낱말의 확률을 내는 기계입니다. 챗GPT도 언어 모델입니다.
 - 옛 방법은 앞 낱말 몇 개를 보고 **횟수를 셌습니다**. 못 본 말 앞에서 막히고, 먼 앞의 말을 버렸습니다.
 - **RNN**은 한 낱말씩 읽으며 기억을 고쳐 씁니다. 아무리 긴 글도 같은 크기로 읽지만, 실제로는 **먼 옛일을 잊습니다.**
-- 읽는 RNN과 쓰는 RNN을 이은 번역기가 2년 만에 옛 방법을 밀어냈습니다. 그러나 문장 전체를 한 칸에 욱여넣는 **병목**이 남았습니다.
+- 읽는 RNN과 쓰는 RNN을 이은 번역기가 2년 만에 옛 방법을 밀어냈습니다. 그러나 문장 전체를 한 칸에 욱여넣는 **병목**(bottleneck)이 남았습니다.
 </div>
 
 강의 계획표의 첫 줄에는 이런 메모가 붙어 있습니다. "이것이 이 수업에서 **가장 중요한 개념**이다! 오늘날 NLP의 대부분이 여기서 나온다." <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture04-rnnlm.pdf#page=2">p.2</a> 그 개념이 다음 낱말 맞히기입니다.
@@ -58,7 +58,7 @@ read_min: 24
 
 ### 2.1 앞의 몇 낱말만 보기
 
-딥러닝 전의 답은 <a class="term" href="#c-ngram">n-gram</a>이었습니다. 낱말 n개짜리 토막이 글에 몇 번 나왔는지 셉니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture04-rnnlm.pdf#page=9">p.9</a> 앞의 말을 모두 보면 좋겠지만, 똑같은 긴 문장은 두 번 나오지 않습니다. 그래서 **바로 앞 몇 낱말만 중요하다**고 치고 나머지는 버립니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture04-rnnlm.pdf#page=10">p.10</a>
+딥러닝(deep learning) 전의 답은 <a class="term" href="#c-ngram">n-gram</a>이었습니다. 낱말 n개짜리 토막이 글에 몇 번 나왔는지 셉니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture04-rnnlm.pdf#page=9">p.9</a> 앞의 말을 모두 보면 좋겠지만, 똑같은 긴 문장은 두 번 나오지 않습니다. 그래서 **바로 앞 몇 낱말만 중요하다**고 치고 나머지는 버립니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture04-rnnlm.pdf#page=10">p.10</a>
 
 <figure class="slide-fig fx"><div class="fx-h"><p class="fx-p">"시험 감독이 시계를 누르자, 학생들이 자기 ___을 폈다"라는 글입니다. 네 낱말 토막만 세는 기계는 바로 앞 세 낱말만 봅니다.</p></div><a class="fx-i" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture04-rnnlm.pdf#page=11" target="_blank" rel="noopener"><img src="/assets/img/cs224n/04/slides/p011.jpg" width="1280" height="721" alt="네 낱말 토막으로 세는 예입니다" loading="lazy"><i style="left:6.4%;top:27%">1</i><i style="left:64.4%;top:39%">2</i><i style="left:2.2%;top:60%">3</i><i style="left:2.2%;top:71%">4</i><i style="left:2.2%;top:85%">5</i></a><figcaption><p class="fx-o">앞 세 낱말 뒤에 무엇이 몇 번 왔는지 세면 확률이 되지만, <b>중요한 앞말을 버렸습니다.</b></p><p class="fx-q">맨 위 문장에서 지워진 부분부터 보세요.</p><ol class="fx-s"><li><b>버린 말</b> "감독이 시계를 누르자"가 지워졌습니다.</li><li><b>남긴 말</b> "학생들이 자기 ~을 폈다"의 세 낱말만 봅니다.</li><li><b>세기</b> 이 세 낱말이 1,000번 나왔습니다.</li><li><b>책</b> 뒤에 책이 온 것이 400번이니 40%입니다.</li><li><b>시험지</b> 시험지는 100번이니 10%입니다.</li></ol><dl class="fx-w"><div><dt>4-gram</dt><dd>네 낱말 토막</dd></div><div><dt>condition on this</dt><dd>이것만 보고</dd></div><div><dt>discard</dt><dd>버리다</dd></div><div><dt>corpus</dt><dd>모아 둔 글</dd></div><div><dt>proctor</dt><dd>시험 감독</dd></div></dl><p class="fx-g"><b>그래서</b> 감독이 시계를 눌렀다면 답은 <b>시험지</b>입니다. 그 말을 버렸기 때문에 책을 고릅니다.</p><p class="fx-src"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture04-rnnlm.pdf#page=11" target="_blank" rel="noopener">4강 슬라이드 p.11</a></p></figcaption></figure>
 
@@ -86,7 +86,7 @@ read_min: 24
 
 ### 3.1 벤지오의 첫걸음
 
-2000년 무렵 요슈아 벤지오(Yoshua Bengio)는 세는 대신 신경망에게 배우게 했습니다. 3강의 땅 이름 신경망과 거의 같습니다. 달라진 것은 마지막에 "예, 아니오" 대신 **낱말마다의 확률**을 내는 것뿐입니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture04-rnnlm.pdf#page=19">p.19~21</a>
+2000년 무렵 요슈아 벤지오(Yoshua Bengio)는 세는 대신 신경망(neural network)에게 배우게 했습니다. 3강의 땅 이름 신경망과 거의 같습니다. 달라진 것은 마지막에 "예, 아니오" 대신 **낱말마다의 확률**을 내는 것뿐입니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture04-rnnlm.pdf#page=19">p.19~21</a>
 
 <figure class="slide-fig fx"><div class="fx-h"><p class="fx-p">"the students opened their" 네 낱말을 숫자로 바꿔 옆으로 이은 뒤 신경망에 넣습니다. 나오는 것은 낱말마다의 확률입니다.</p></div><a class="fx-i" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture04-rnnlm.pdf#page=22" target="_blank" rel="noopener"><img src="/assets/img/cs224n/04/slides/p022.jpg" width="1280" height="721" alt="네 낱말을 이어 붙여 다음을 맞힙니다" loading="lazy"><i style="left:52.4%;top:85%">1</i><i style="left:58.4%;top:54%">2</i><i style="left:62.4%;top:31%">3</i><i style="left:2.2%;top:22%">4</i><i style="left:2.2%;top:44%">5</i></a><figcaption><p class="fx-o">횟수표가 사라져 <b>못 본 말도 짐작</b>하지만, 볼 수 있는 낱말은 여전히 네 개뿐입니다.</p><p class="fx-q">오른쪽 그림을 아래에서 위로 본 다음, 왼쪽 글을 읽으세요.</p><ol class="fx-s"><li><b>넣는 낱말</b> 낱말마다 숫자 목록으로 바꿉니다.</li><li><b>중간 층</b> 곱하고 더하고 구부립니다. 3강의 신경망 그대로입니다.</li><li><b>나오는 것</b> a부터 zoo까지 낱말마다 막대가 하나씩입니다. books와 laptops가 높습니다.</li><li><b>좋아진 점</b> 표를 저장할 필요도, 0%가 될 일도 없습니다.</li><li><b>남은 문제</b> 창이 좁고, 넓히면 숫자가 늘어납니다. 그리고 첫째 칸에서 배운 것을 둘째 칸에서 <b>다시 배워야</b> 합니다.</li></ol><dl class="fx-w"><div><dt>fixed window</dt><dd>정해진 칸 수</dd></div><div><dt>sparsity</dt><dd>못 본 것이 너무 많음</dd></div><div><dt>symmetry</dt><dd>어느 자리든 똑같이 다룸</dd></div><div><dt>any length input</dt><dd>길이에 상관없는 입력</dd></div></dl><p class="fx-g"><b>그래서</b> 자리마다 다른 숫자를 쓰는 대신 <b>같은 숫자를 돌려 쓰면</b> 어떨까요? 그것이 RNN입니다.</p><p class="fx-src"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture04-rnnlm.pdf#page=22" target="_blank" rel="noopener">4강 슬라이드 p.22</a></p></figcaption></figure>
 
@@ -115,11 +115,11 @@ read_min: 24
 
 <figure class="slide-fig fx"><div class="fx-h"><p class="fx-p">글에 "the students opened their exams"라고 적혀 있습니다. the까지 읽고 students를, students까지 읽고 opened를 맞혀야 합니다.</p></div><a class="fx-i" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture04-rnnlm.pdf#page=31" target="_blank" rel="noopener"><img src="/assets/img/cs224n/04/slides/p031.jpg" width="1280" height="721" alt="자리마다 채점해 모두 더합니다" loading="lazy"><i style="left:19.4%;top:95%">1</i><i style="left:11.4%;top:32%">2</i><i style="left:15.4%;top:16%">3</i><i style="left:68.4%;top:9%">4</i></a><figcaption><p class="fx-o">한 문장에서 낱말 수만큼 <b>시험을 여러 번</b> 치르고, 틀린 정도를 모두 더합니다.</p><p class="fx-q">한 칸을 아래에서 위로 본 뒤 옆 칸으로 갑니다.</p><ol class="fx-s"><li><b>진짜 글</b> 정답이 글 안에 있습니다.</li><li><b>짐작</b> 칸마다 다음 낱말의 확률을 냅니다.</li><li><b>채점</b> 정답 낱말에 준 확률이 낮을수록 점수(손실)가 큽니다.</li><li><b>"Teacher forcing"</b> 앞에서 틀렸더라도 다음 칸에는 <b>진짜 정답</b>을 넣어 줍니다. 선생님이 옆에서 바로잡아 주는 셈입니다.</li></ol><dl class="fx-w"><div><dt>Loss</dt><dd>틀린 정도</dd></div><div><dt>Predicted prob dists</dt><dd>짐작한 확률들</dd></div><div><dt>Corpus</dt><dd>모아 둔 글</dd></div><div><dt>Teacher forcing</dt><dd>정답을 넣어 주며 가르치기</dd></div></dl><p class="fx-g"><b>그래서</b> 사람이 정답을 달 필요가 없으니 <b>인터넷의 글이 모두 교재</b>가 됩니다. LLM도 이렇게 배웁니다.</p><p class="fx-src"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture04-rnnlm.pdf#page=31" target="_blank" rel="noopener">4강 슬라이드 p.31</a></p></figcaption></figure>
 
-점수가 나오면 3강의 <a class="term" href="#c-backprop">역전파</a>로 고칩니다. 다만 같은 숫자 W가 칸마다 쓰였으니, **모든 칸에서 온 기울기를 더합니다.** 3강에서 "두 갈래로 나갔으면 더한다"던 규칙 그대로입니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture04-rnnlm.pdf#page=33">p.33~35</a> 시간을 거슬러 간다고 해서 "시간을 거스르는 역전파"라고 부릅니다. 글이 길면 비싸서 보통 20칸쯤에서 끊습니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture04-rnnlm.pdf#page=35">p.35</a>
+점수가 나오면 3강의 <a class="term" href="#c-backprop">역전파</a>(backpropagation)로 고칩니다. 다만 같은 숫자 W가 칸마다 쓰였으니, **모든 칸에서 온 기울기(gradient)를 더합니다.** 3강에서 "두 갈래로 나갔으면 더한다"던 규칙 그대로입니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture04-rnnlm.pdf#page=33">p.33~35</a> 시간을 거슬러 간다고 해서 "시간을 거스르는 역전파"라고 부릅니다. 글이 길면 비싸서 보통 20칸쯤에서 끊습니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture04-rnnlm.pdf#page=35">p.35</a>
 
 ### 4.2 글을 지어내기
 
-<figure class="slide-fig fx"><div class="fx-h"><p class="fx-p">이번에는 정답을 넣어 줄 글이 없습니다. "<s>"는 시작 신호, "</s>"는 끝 신호입니다.</p></div><a class="fx-i" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture04-rnnlm.pdf#page=36" target="_blank" rel="noopener"><img src="/assets/img/cs224n/04/slides/p036.jpg" width="1280" height="721" alt="뽑은 낱말이 다음 칸의 입력이 됩니다" loading="lazy"><i style="left:22.4%;top:93%">1</i><i style="left:22.4%;top:26%">2</i><i style="left:32.4%;top:93%">3</i><i style="left:73.4%;top:26%">4</i></a><figcaption><p class="fx-o"><b>방금 뽑은 낱말을 다음 칸에 넣으며</b> 문장을 이어 갑니다.</p><p class="fx-q">왼쪽 아래에서 시작해, 위로 올라가 뽑고, 그 낱말이 다음 칸 아래로 내려오는 것을 따라가세요.</p><ol class="fx-s"><li><b>시작 신호</b> 아무 말도 없이 시작합니다.</li><li><b>첫 낱말</b> my를 뽑았습니다. 이것이 둘째 칸 아래로 갑니다.</li><li><b>둘째 칸</b> my를 읽고 favorite을 뽑습니다.</li><li><b>끝 신호</b> "내가 좋아하는 계절은 봄이다"를 쓰고 스스로 멈췄습니다.</li></ol><dl class="fx-w"><div><dt>sample</dt><dd>확률대로 뽑기</dd></div><div><dt>Generating roll outs</dt><dd>끝까지 이어서 지어내기</dd></div><div><dt>favorite season</dt><dd>좋아하는 계절</dd></div></dl><p class="fx-g"><b>그래서</b> LLM이 글자를 하나씩 흘리듯 내보내는 까닭이 이것입니다. <b>앞 낱말이 정해져야</b> 다음을 정할 수 있습니다.</p><p class="fx-src"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture04-rnnlm.pdf#page=36" target="_blank" rel="noopener">4강 슬라이드 p.36</a></p></figcaption></figure>
+<figure class="slide-fig fx"><div class="fx-h"><p class="fx-p">이번에는 정답을 넣어 줄 글이 없습니다. "&lt;s&gt;"는 시작 신호, "&lt;/s&gt;"는 끝 신호입니다.</p></div><a class="fx-i" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture04-rnnlm.pdf#page=36" target="_blank" rel="noopener"><img src="/assets/img/cs224n/04/slides/p036.jpg" width="1280" height="721" alt="뽑은 낱말이 다음 칸의 입력이 됩니다" loading="lazy"><i style="left:22.4%;top:93%">1</i><i style="left:22.4%;top:26%">2</i><i style="left:32.4%;top:93%">3</i><i style="left:73.4%;top:26%">4</i></a><figcaption><p class="fx-o"><b>방금 뽑은 낱말을 다음 칸에 넣으며</b> 문장을 이어 갑니다.</p><p class="fx-q">왼쪽 아래에서 시작해, 위로 올라가 뽑고, 그 낱말이 다음 칸 아래로 내려오는 것을 따라가세요.</p><ol class="fx-s"><li><b>시작 신호</b> 아무 말도 없이 시작합니다.</li><li><b>첫 낱말</b> my를 뽑았습니다. 이것이 둘째 칸 아래로 갑니다.</li><li><b>둘째 칸</b> my를 읽고 favorite을 뽑습니다.</li><li><b>끝 신호</b> "내가 좋아하는 계절은 봄이다"를 쓰고 스스로 멈췄습니다.</li></ol><dl class="fx-w"><div><dt>sample</dt><dd>확률대로 뽑기</dd></div><div><dt>Generating roll outs</dt><dd>끝까지 이어서 지어내기</dd></div><div><dt>favorite season</dt><dd>좋아하는 계절</dd></div></dl><p class="fx-g"><b>그래서</b> LLM이 글자를 하나씩 흘리듯 내보내는 까닭이 이것입니다. <b>앞 낱말이 정해져야</b> 다음을 정할 수 있습니다.</p><p class="fx-src"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture04-rnnlm.pdf#page=36" target="_blank" rel="noopener">4강 슬라이드 p.36</a></p></figcaption></figure>
 
 어떤 글로 가르쳤느냐에 따라 말투가 달라집니다. 요리법으로 가르친 RNN은 이런 것을 내놓았습니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture04-rnnlm.pdf#page=38">p.38</a>
 
@@ -134,7 +134,7 @@ read_min: 24
 
 ### 4.3 얼마나 잘 맞히나: 퍼플렉시티
 
-언어 모델의 성적은 <a class="term" href="#c-perplexity">퍼플렉시티</a>로 잽니다. "다음 낱말을 두고 **몇 개 가운데서 헷갈리나**"라고 읽으면 됩니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture04-rnnlm.pdf#page=39">p.39</a> 낮을수록 좋습니다.
+언어 모델의 성적은 <a class="term" href="#c-perplexity">퍼플렉시티</a>(perplexity)로 잽니다. "다음 낱말을 두고 **몇 개 가운데서 헷갈리나**"라고 읽으면 됩니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture04-rnnlm.pdf#page=39">p.39</a> 낮을수록 좋습니다.
 
 <figure class="pic">
 <p class="lab">퍼플렉시티의 뜻 (해설용 예시)</p>
@@ -170,7 +170,7 @@ read_min: 24
 </div>
 </figure>
 
-이것을 <a class="term" href="#c-vanishgrad">기울기 소실</a>이라고 합니다.
+이것을 <a class="term" href="#c-vanishgrad">기울기 소실</a>(vanishing gradient)이라고 합니다.
 
 <figure class="slide-fig fx"><div class="fx-h"><p class="fx-p">칸 네 개가 이어져 있습니다. 2번 칸의 채점 결과와 4번 칸의 채점 결과가 각각 왼쪽으로 거슬러 갑니다. 화살표의 굵기가 신호의 세기입니다.</p></div><a class="fx-i" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture04-rnnlm.pdf#page=46" target="_blank" rel="noopener"><img src="/assets/img/cs224n/04/slides/p046.jpg" width="1280" height="721" alt="가까운 신호와 먼 신호를 견줘 보세요" loading="lazy"><i style="left:66.4%;top:12%">1</i><i style="left:42.4%;top:51%">2</i><i style="left:34.4%;top:12%">3</i><i style="left:2.2%;top:78%">4</i></a><figcaption><p class="fx-o">멀리서 온 신호는 <b>가늘어져</b>, 가까운 신호에 묻힙니다.</p><p class="fx-q">화살표를 오른쪽에서 왼쪽으로 따라가며 굵기를 보세요.</p><ol class="fx-s"><li><b>먼 곳의 채점</b> 4번 칸에서 온 파란 신호입니다. 처음에는 굵습니다.</li><li><b>가는 동안</b> 한 칸 거스를 때마다 가늘어집니다.</li><li><b>가까운 곳의 채점</b> 2번 칸에서 온 주황 신호는 바로 옆이라 아직 굵습니다.</li><li><b>아래 글</b> 그래서 가까운 일만 배우고 먼 일은 배우지 못합니다.</li></ol><dl class="fx-w"><div><dt>Gradient signal</dt><dd>기울기 신호, 고치라는 신호</dd></div><div><dt>from far away</dt><dd>멀리서 온</dd></div><div><dt>from close-by</dt><dd>가까이서 온</dd></div><div><dt>near effects</dt><dd>가까운 영향</dd></div><div><dt>long-term effects</dt><dd>먼 영향</dd></div></dl><p class="fx-g"><b>그래서</b> 이야기 끝의 빈칸이 "표"였다는 신호가 <b>이야기 첫머리까지 닿지 못합니다.</b></p><p class="fx-src"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture04-rnnlm.pdf#page=46" target="_blank" rel="noopener">4강 슬라이드 p.46</a></p></figcaption></figure>
 
@@ -183,7 +183,7 @@ read_min: 24
 <figure class="pic">
 <div class="cols">
 <div class="box c-mem"><span class="bt">지우지 말고 더하기</span>따로 둔 기억장에 필요한 것만 더하고 지웁니다. 1997년에 나온 <a class="term" href="#c-lstm">LSTM</a>입니다.</div>
-<div class="box c-llm"><span class="bt">지름길 놓기</span>몇 칸을 건너 바로 이어 주는 길을 만듭니다. 어텐션과 잔차 연결이 이쪽입니다. 5강의 주인공입니다.</div>
+<div class="box c-llm"><span class="bt">지름길 놓기</span>몇 칸을 건너 바로 이어 주는 길을 만듭니다. 어텐션(attention)과 잔차 연결(residual connection)이 이쪽입니다. 5강의 주인공입니다.</div>
 </div>
 </figure>
 
@@ -191,7 +191,7 @@ read_min: 24
 
 ### 6.1 읽는 RNN과 쓰는 RNN
 
-RNN 두 개를 이으면 번역기가 됩니다. <a class="term" href="#c-encdec">인코더-디코더</a>, 또는 시퀀스 투 시퀀스(seq2seq)라고 합니다.
+RNN 두 개를 이으면 번역기가 됩니다. <a class="term" href="#c-encdec">인코더-디코더</a>(encoder-decoder), 또는 시퀀스 투 시퀀스(seq2seq)라고 합니다.
 
 <figure class="slide-fig fx"><div class="fx-h"><p class="fx-p">프랑스어 "il m'a entarté"는 "그가 내 얼굴에 파이를 던졌다"입니다. 영어로는 한 낱말로 못 옮기고 "he hit me with a pie"로 풀어 써야 합니다.</p></div><a class="fx-i" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture04-rnnlm.pdf#page=53" target="_blank" rel="noopener"><img src="/assets/img/cs224n/04/slides/p053.jpg" width="1280" height="721" alt="프랑스어를 영어로 옮깁니다" loading="lazy"><i style="left:15.4%;top:69%">1</i><i style="left:33.4%;top:37%">2</i><i style="left:43.4%;top:69%">3</i><i style="left:45.4%;top:23%">4</i><i style="left:58.4%;top:48%">5</i></a><figcaption><p class="fx-o">왼쪽 RNN이 <b>끝까지 읽어 한 칸에 담고</b>, 오른쪽 RNN이 거기서 새 문장을 씁니다.</p><p class="fx-q">왼쪽 아래에서 시작해 오른쪽 위로 끝납니다.</p><ol class="fx-s"><li><b>원래 문장</b> 프랑스어를 한 낱말씩 읽습니다.</li><li><b>주황 네모</b> 다 읽은 순간의 기억입니다. 문장 전체의 뜻이 담겼습니다.</li><li><b>쓰기 시작</b> 이 기억을 이어받아 시작 신호부터 씁니다.</li><li><b>만든 낱말</b> 확률이 가장 높은 것을 고릅니다.</li><li><b>분홍 점선</b> 쓴 낱말이 다음 칸으로 들어갑니다.</li></ol><dl class="fx-w"><div><dt>Encoder RNN</dt><dd>읽는 RNN</dd></div><div><dt>Decoder RNN</dt><dd>쓰는 RNN</dd></div><div><dt>Source sentence</dt><dd>원래 문장</dd></div><div><dt>Target sentence</dt><dd>만들 문장</dd></div><div><dt>argmax</dt><dd>가장 큰 것을 고르기</dd></div><div><dt>conditioned on</dt><dd>~을 조건으로</dd></div></dl><p class="fx-g"><b>그래서</b> 네 낱말이 일곱 낱말이 됐습니다. <b>낱말끼리 짝짓지 않고</b> 뜻을 통해 옮기니 길이가 달라도 됩니다.</p><p class="fx-src"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture04-rnnlm.pdf#page=53" target="_blank" rel="noopener">4강 슬라이드 p.53</a></p></figcaption></figure>
 

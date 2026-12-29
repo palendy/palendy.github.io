@@ -1,272 +1,256 @@
 ---
-title: "사전 학습 — 입력의 일부를 가리고 맞히게 하면 언어를 배운다"
-subtitle: "CS224N 7강 · 서브워드, 인코더·인코더-디코더·디코더 사전 학습, BERT·T5·GPT, 인컨텍스트 학습과 스케일링 법칙"
+title: "사전학습 — 인터넷을 통째로 읽히면 무슨 일이 생기나"
+subtitle: "CS224N 7강 · 빈칸 채우기 하나로 배운 BERT, T5, GPT, 그리고 GPT-3"
 date: 2026-11-30 00:07:00 +0900
+last_modified_at: 2026-12-29
 categories: [lectures, llm-training]
 tags: [Pretraining, BPE, BERT, T5, GPT, In-context Learning, Scaling Laws, Chinchilla]
-summary: "서브워드 토큰화(BPE)에서 출발해, 단어 임베딩만 미리 학습하던 시절에서 모델 전체를 사전 학습하는 시대로 넘어간 이유를 보고, 인코더(BERT의 마스크 언어 모델), 인코더-디코더(T5의 스팬 손상), 디코더(GPT) 세 가지 사전 학습 방식과 GPT-3의 인컨텍스트 학습, 스케일링 법칙과 Chinchilla, 그리고 사전 학습이 가르치는 것과 가르치지 말았으면 하는 것까지 따라갑니다."
 series: "Stanford CS224N 딥러닝 자연어 처리"
 lecture_no: 7
 lecture_date: "2026-01-27 (화)"
 part: "3부 · LLM 만들기와 길들이기"
 deck: true
+summary: "내 문제의 자료는 적지만 인터넷에는 글이 넘칩니다. 먼저 인터넷으로 말을 배우게 하고 그다음 내 일에 맞추자는 생각이 모든 것을 바꿨습니다. 글을 어떻게 자르고, 어디를 가리고, 왜 크게 키웠는지 차례로 봅니다."
+lesson: true
+read_min: 28
 ---
 
-<aside class="source-box"><p class="source-h">이 글은</p><p>Stanford CS224N 7강을 공부하며 한국어로 정리한 비공식 노트입니다. 원본 슬라이드와 영상은 아래에 그대로 띄워 두었고, 이 글은 그 내용을 풀어 쓴 해설입니다. 본문 그림은 원본 슬라이드 페이지를 옮겨 온 것으로, 캡션에 쪽수와 출처를 적었습니다.</p><table><tr><th>강의</th><td>Stanford <a href="https://web.stanford.edu/class/cs224n/" rel="noopener">CS224N: Natural Language Processing with Deep Learning</a> (2026 겨울) · Diyi Yang</td></tr><tr><th>회차</th><td>7강 · Pretraining (Scaling, Systems, Data) · 2026-01-27 (화) · 4주차</td></tr><tr><th>원본 슬라이드</th><td><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf" rel="noopener">PDF 열기</a></td></tr><tr><th>강의 영상</th><td><a href="https://youtu.be/DGfCRXuNA2w" rel="noopener">YouTube에서 보기</a> · <span class="muted">2026 겨울 학기 영상은 수강생에게만 공개되어, 같은 주제를 다룬 공개 영상(2023 겨울 9강 · Pretraining)으로 대신합니다.</span></td></tr></table></aside>
+<aside class="source-box"><p class="source-h">이 글은</p><p>Stanford CS224N 7강을 처음 배우는 사람의 눈높이로 다시 쓴 비공식 노트입니다. <a class="term" href="#c-llm">이렇게 표시된 용어</a>를 누르면 자세한 설명이 열리고, 닫으면 읽던 자리로 돌아옵니다. 옆에 붙인 쪽수를 누르면 원본 슬라이드가 열립니다.</p><table><tr><th>강의</th><td>Stanford <a href="https://web.stanford.edu/class/cs224n/" rel="noopener">CS224N: Natural Language Processing with Deep Learning</a> (2026 겨울) · 7강 Pretraining</td></tr><tr><th>원본</th><td><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf" rel="noopener">7강 슬라이드 PDF</a></td></tr><tr><th>영상</th><td><a href="https://youtu.be/DGfCRXuNA2w" rel="noopener">비슷한 내용의 공개 영상</a> · 2026 겨울 학기 영상은 수강생에게만 공개됩니다. 링크는 같은 주제를 다룬 2023 겨울 9강으로 상당 부분 겹칩니다.</td></tr></table></aside>
 
 <div class="tldr" markdown="1">
-TL;DR
+먼저 결론만
 
-- 사전 학습의 세 원칙: **대규모의 다양한 데이터**를 처리할 수 있게, **레이블 없는 데이터**로(레이블이 있으면 규모를 키울 수 없으니), **계산량을 의식하며** 키운다.
-- 고정 어휘 대신 **BPE 같은 서브워드**로 쪼개면 오타나 신조어도 처리할 수 있습니다.
-- 2017년 무렵엔 단어 임베딩만 미리 학습했습니다. 지금은 **모델의 (거의) 모든 파라미터를 사전 학습**합니다. 방법은 하나, **입력의 일부를 가리고 복원하게** 하는 것입니다.
-- 구조에 따라 사전 학습 방식이 다릅니다. **인코더**는 마스크 언어 모델(BERT, 15% 예측), **인코더-디코더**는 스팬 손상(T5), **디코더**는 그냥 언어 모델(GPT). **가장 큰 모델들은 모두 디코더**입니다.
-- GPT-3(1,750억 파라미터)는 기울기 업데이트 없이 **문맥 안의 예시만으로 과제를 배우는** 인컨텍스트 학습을 보였습니다. 그런데 Chinchilla(**700억 파라미터, 1.4조 토큰**)가 훨씬 큰 모델들을 이기면서, GPT-3는 **파라미터에 비해 데이터가 부족했다**는 게 드러났습니다.
+- **사전학습(pretraining)**은 정답을 달지 않은 많은 글에서 "가린 곳 맞히기"를 시켜 말을 먼저 배우게 하는 일입니다. 그다음 내 일에 맞게 조금만 다듬습니다.
+- 어디를 가리느냐에 따라 셋으로 갈립니다. 가운데를 가리면 **BERT**, 토막을 가리면 **T5**, 뒤를 가리면 **GPT**입니다.
+- 크게 키우니 뜻밖의 일이 생겼습니다. GPT-3은 다듬지 않아도 **예시 몇 개만 보고** 새 일을 해냈습니다.
+- 얼마나 키우면 얼마나 좋아질지 미리 짐작할 수 있습니다. 이것을 스케일링 법칙(scaling laws)이라고 합니다.
 </div>
 
-## 원본 슬라이드와 영상
+5강에서 트랜스포머(Transformer)를 조립했습니다. 하지만 갓 만든 트랜스포머는 속의 숫자가 모두 아무 값이라 아무것도 모릅니다. 이번 강의는 여기에 **무엇을, 어떻게 먼저 읽힐까** 하는 이야기입니다.
 
-Stanford가 공개한 2026 겨울 학기 원본 슬라이드입니다. 영상은 2026 학기 것이 공개되지 않아, 같은 주제를 다룬 2023 겨울 학기 9강(Pretraining)을 걸어 두었습니다. 슬라이드 내용과 상당 부분 겹칩니다.
+## 1. 무엇이 바뀌었나
 
-<div class="orig-block"><div class="orig-pdf-wrap"><iframe class="orig-pdf" data-src="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#view=FitH" title="CS224N 7강 원본 슬라이드"></iframe><button class="orig-load" type="button">원본 슬라이드 펼치기<small>PDF 3MB · Stanford 서버에서 불러옵니다</small></button></div><p class="orig-cap">원본 슬라이드 · Stanford CS224N · <a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf" rel="noopener">새 탭에서 열기</a></p></div>
+### 1.1 두 번 뛴 그래프
 
-<div class="orig-block"><div class="orig-video"><iframe src="https://www.youtube-nocookie.com/embed/DGfCRXuNA2w" loading="lazy" title="CS224N 2023 겨울 9강 · Pretraining" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div><p class="orig-cap">공개 강의 영상 · 2023 겨울 9강 · Pretraining · <a href="https://youtu.be/DGfCRXuNA2w" rel="noopener">YouTube에서 보기</a> (2026 겨울 강의와 내용·순서가 다를 수 있습니다)</p></div>
+<figure class="slide-fig fx"><div class="fx-h"><p class="fx-p">글씨 알아보기, 말소리 받아 적기, 사진 알아보기, 글 읽고 답하기 같은 시험이 있습니다. 시험마다 사람의 점수를 0으로 놓고, 기계가 <b>얼마나 모자란지</b>를 해마다 그렸습니다.</p></div><a class="fx-i" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=3" target="_blank" rel="noopener"><img src="/assets/img/cs224n/07/slides/p003.jpg" width="1280" height="721" alt="여러 시험에서 기계가 사람을 따라잡은 때입니다" loading="lazy"><i style="left:35.4%;top:16%">1</i><i style="left:31.4%;top:33%">2</i><i style="left:61.4%;top:28%">3</i><i style="left:35.4%;top:62%">4</i></a><figcaption><p class="fx-o">예전 시험은 따라잡는 데 스무 해가 걸렸지만, <b>2018년 뒤의 언어 시험은 한두 해</b> 만에 따라잡았습니다.</p><p class="fx-q">위 그림의 가로는 해, 세로는 사람과의 차이입니다. 빨간 가로선에 닿으면 사람만큼 하는 것입니다.</p><ol class="fx-s"><li><b>빨간 선</b> 사람의 점수입니다.</li><li><b>완만한 선</b> 1998년 무렵 시작한 글씨와 말소리 시험입니다. 천천히 올라갑니다.</li><li><b>가파른 선</b> 글 읽고 답하기(SQuAD)와 언어 종합 시험(GLUE)입니다. 거의 곧추섭니다.</li><li><b>아래 그림</b> 가운데 표시에서 미리 배운 언어 모델이 나온 뒤 점수가 껑충 뜁니다.</li></ol><dl class="fx-w"><div><dt>Normalized Distance from Human</dt><dd>사람과의 차이</dd></div><div><dt>Gains from pretrained language models</dt><dd>미리 배운 언어 모델 덕에 오른 점수</dd></div></dl><p class="fx-g"><b>그래서</b> 선이 가팔라진 때가 바로 <b>사전학습이 퍼진 때</b>입니다.</p><p class="fx-src"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=3" target="_blank" rel="noopener">7강 슬라이드 p.3</a></p></figcaption></figure>
 
-## 1. 사전 학습 혁명
+비결은 세 가지로 요약됩니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=4">p.4</a>
 
-<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=3" target="_blank" rel="noopener"><img src="/assets/img/cs224n/07/p003.jpg" alt="사전 학습 혁명: 여러 벤치마크가 사람 수준에 도달하는 속도가 빨라졌고, SQuAD에서는 사전 학습 언어 모델이 큰 폭의 향상을 만들었다 (원본 슬라이드 p.3)" loading="lazy"></a><figcaption>사전 학습 혁명: 여러 벤치마크가 사람 수준에 도달하는 속도가 빨라졌고, SQuAD에서는 사전 학습 언어 모델이 큰 폭의 향상을 만들었다 · 출처: Stanford CS224N 7강 슬라이드 p.3 (Diyi Yang) · <a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=3" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
-위 그래프는 여러 벤치마크에서 모델 성능이 사람 수준(빨간 선, 0)에 도달하기까지 걸린 시간을 보여 줍니다. MNIST는 20년 가까이 걸렸습니다. SQuAD, GLUE, SuperGLUE는 **몇 년, 심지어 1~2년** 만에 사람을 따라잡았습니다. 아래 그래프는 SQuAD 리더보드입니다. 2018년 말 BERT가 나오면서 점수가 **한 계단 뛰어오릅니다.** 슬라이드의 문장 그대로, 사전 학습은 NLP 시스템의 성능에 크고 실질적인 영향을 줬습니다.
+<figure class="pic">
+<div class="cols three">
+<div class="box c-llm"><span class="bt">크고 다양한 글을 삼킬 것</span>책, 뉴스, 백과사전, 코드</div>
+<div class="box c-plan"><span class="bt">정답표를 쓰지 말 것</span>사람이 정답을 달면 양을 늘릴 수 없습니다</div>
+<div class="box c-tool"><span class="bt">계산을 따져 가며 키울 것</span>어디에 돈을 쓸지 미리 재 봅니다</div>
+</div>
+</figure>
 
-사전 학습의 핵심 아이디어는 세 줄입니다.
+### 1.2 그 전에, 글을 어떻게 자르나
 
-- 모델이 **대규모의 다양한 데이터셋**을 처리할 수 있게 한다.
-- **레이블이 있는 데이터는 쓰지 않는다.** 그렇지 않으면 규모를 키울 수 없다.
-- **계산량을 의식하며** 키운다.
+모델에 글을 넣으려면 잘라야 합니다. 낱말 단위로 자르면 곧 문제가 생깁니다. **처음 보는 낱말**입니다. "맛있어어어엉"이나 오타, 새로 만든 말은 모두 "모름(UNK)" 하나로 뭉개집니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=5">p.5</a>
 
-## 2. 서브워드 — 단어보다 작은 단위로 쪼개기
+글자 단위로 자르면 모르는 것은 없어지지만 토막이 너무 많아집니다. 그래서 **가운데 길**을 택했습니다. 자주 붙어 다니는 글자끼리 묶어 갑니다. <a class="term" href="#c-bpe">바이트 페어 인코딩(BPE)</a>입니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=6">p.6</a>
 
-사전 학습 이야기 전에 짚을 것이 하나 있습니다. 지금까지 우리는 **고정된 어휘**를 가정했습니다. 훈련 세트에서 수만 개 단어를 모아 어휘를 만들고, 테스트 때 처음 보는 단어는 모두 UNK(unknown) 하나로 보냈습니다.
+<figure class="pic">
+<div class="flow">
+<div class="st"><b>1. 글자에서 시작</b>h, a, t, l, e, r, n …</div>
+<div class="st c-llm"><b>2. 가장 자주 붙어 다니는 짝 찾기</b>"a"와 "t"</div>
+<div class="st c-plan"><b>3. 한 토막으로 묶기</b>"at"</div>
+<div class="st hot"><b>4. 되풀이</b>토막 수가 정한 개수가 될 때까지</div>
+</div>
+</figure>
 
-그러면 이런 일이 생깁니다. hat, learn 같은 흔한 단어는 괜찮습니다. 그런데 "taaaaasty"(변형), "laern"(오타), "Transformerify"(신조어)는 모두 **똑같은 UNK**가 됩니다. 의미가 전부 사라집니다.
+<figure class="slide-fig fx"><div class="fx-h"><p class="fx-p">자주 붙어 다니는 글자를 묶어 만든 토막 목록이 있습니다. 이제 낱말 다섯 개를 그 토막으로 나타내 봅니다. "##"은 "여기서 낱말이 끝나지 않았다"는 표시입니다.</p></div><a class="fx-i" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=7" target="_blank" rel="noopener"><img src="/assets/img/cs224n/07/slides/p007.jpg" width="1280" height="721" alt="낱말 다섯 개를 토막 낸 모습입니다" loading="lazy"><i style="left:15.4%;top:53%">1</i><i style="left:15.4%;top:67%">2</i><i style="left:15.4%;top:74%">3</i><i style="left:15.4%;top:81%">4</i><i style="left:60.4%;top:53%">5</i></a><figcaption><p class="fx-o">흔한 말은 통째로, <b>드문 말은 여러 토막</b>으로 나뉘어 "모름"이 사라집니다.</p><p class="fx-q">왼쪽 낱말, 가운데 토막, 오른쪽 숫자 목록의 개수를 짝지어 보세요.</p><ol class="fx-s"><li><b>흔한 낱말</b> hat(모자), learn(배우다)은 토막 하나입니다.</li><li><b>늘려 쓴 말</b> taaaaasty(맛있어어어)는 세 토막입니다.</li><li><b>오타</b> laern은 두 토막입니다.</li><li><b>새로 만든 말</b> Transformerify는 Transformer와 ify로 나뉩니다. 뜻을 짐작하기 좋습니다.</li><li><b>빨간 막대</b> 토막마다 숫자 목록이 하나씩 붙습니다.</li></ol><dl class="fx-w"><div><dt>subword</dt><dd>낱말보다 작은 토막</dd></div><div><dt>vocab mapping</dt><dd>토막 목록에서 찾기</dd></div><div><dt>misspellings</dt><dd>오타</dd></div><div><dt>novel items</dt><dd>새로 만든 말</dd></div></dl><p class="fx-g"><b>그래서</b> 아무리 이상한 말도 <b>최악에는 글자 하나씩</b> 나뉠 뿐, 모르는 말은 없습니다.</p><p class="fx-src"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=7" target="_blank" rel="noopener">7강 슬라이드 p.7</a></p></figcaption></figure>
 
-현대의 해법은 **단어의 부분(서브워드) 어휘**를 학습하는 것입니다. 가장 대표적인 방법이 **바이트 쌍 인코딩(Byte-Pair Encoding, BPE)**입니다(Sennrich et al., 2016).
+이 토막이 LLM 이야기에 늘 나오는 <a class="term" href="#c-token">토큰</a>(token)입니다. 한국어에서 이 방식이 왜 불리한지는 14강에서 자세히 봅니다.
 
-1. 글자와 "단어 끝" 기호만으로 어휘를 시작합니다.
-2. 말뭉치에서 가장 자주 붙어 나오는 두 단위 "a, b"를 찾아 "ab"를 새 서브워드로 추가합니다.
-3. 그 쌍을 새 서브워드로 바꾸고, 원하는 어휘 크기가 될 때까지 반복합니다.
+## 2. 낱말만 말고 모델 전체를 미리 가르치자
 
-숫자 예를 들어 보겠습니다(해설용 예시). 말뭉치에 "low"가 5번, "lower"가 2번, "newest"가 6번, "widest"가 3번 나온다고 합시다. 처음엔 글자뿐입니다. 가장 흔한 인접 쌍은 "e s"(newest 6 + widest 3 = 9번, "s t"와 동률)이니 "es"를 만듭니다. 다음은 "es t"(9번)로 "est", 그다음 "l o"(7번)로 "lo"… 이렇게 합치다 보면 흔한 조각이 어휘가 됩니다.
+### 2.1 2017년까지: 낱말만 미리 배웠다
 
-<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=7" target="_blank" rel="noopener"><img src="/assets/img/cs224n/07/p007.jpg" alt="서브워드 모델: 흔한 단어는 통째로, 드문 단어는 조각으로 쪼개진다 (원본 슬라이드 p.7)" loading="lazy"></a><figcaption>서브워드 모델: 흔한 단어는 통째로, 드문 단어는 조각으로 쪼개진다 · 출처: Stanford CS224N 7강 슬라이드 p.7 (Diyi Yang) · <a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=7" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
-결과적으로 흔한 단어(hat, learn)는 그대로 어휘에 들어가고, 드문 단어는 조각으로 쪼개집니다. taaaaasty → taa## aaa## sty, laern → la## ern##, Transformerify → Transformer## ify. 쪼개는 방식이 직관적일 때도 있고 아닐 때도 있습니다. 최악의 경우 글자 수만큼 쪼개지지만, 적어도 UNK는 사라집니다. 원래 기계 번역에서 쓰이던 방법이고, 사전 학습 모델에서는 비슷한 방법(WordPiece 등)을 씁니다. 14강에서 토큰화를 훨씬 깊게 다룹니다.
+2강의 단어 벡터(word vector)도 미리 배운 것입니다. 하지만 약점이 있었습니다. 퍼스는 유명한 말을 하기 스무 해 전에 이미 이렇게 적었습니다. "**낱말의 온전한 뜻은 언제나 문맥에 달렸다.**" <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=9">p.9</a> 영어 "I record the record(나는 그 기록을 녹음한다)"의 두 record는 뜻이 다른데, 단어 벡터는 하나뿐입니다.
 
-## 3. 단어 임베딩에서 모델 전체로
+<figure class="slide-fig fx"><div class="fx-h"><p class="fx-p">2017년 무렵, 영화평이 좋은 말인지 맞히는 모델을 만든다고 합시다. 색이 다른 부분은 <b>미리 배운 것과 아닌 것</b>입니다.</p></div><a class="fx-i" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=10" target="_blank" rel="noopener"><img src="/assets/img/cs224n/07/slides/p010.jpg" width="1280" height="721" alt="미리 배운 것은 맨 아래 한 줄뿐이었습니다" loading="lazy"><i style="left:76.4%;top:71%">1</i><i style="left:76.4%;top:35%">2</i><i style="left:2.2%;top:51%">3</i></a><figcaption><p class="fx-o">맨 아래 단어 벡터만 미리 배웠고, <b>위의 큰 부분은 아무것도 모른 채</b> 시작했습니다.</p><p class="fx-q">오른쪽 그림을 아래에서 위로 보세요.</p><ol class="fx-s"><li><b>빨간 줄</b> 미리 배운 단어 벡터입니다. movie는 어느 문장에서나 같은 숫자입니다.</li><li><b>회색 층들</b> 문맥을 읽는 부분인데 아무 숫자나 들어 있습니다. 내 자료로 처음부터 배워야 합니다.</li><li><b>왼쪽 아래 글</b> 그래서 내 자료만으로 말의 <b>모든 것</b>을 가르쳐야 했습니다.</li></ol><dl class="fx-w"><div><dt>pretrained</dt><dd>미리 배운</dd></div><div><dt>downstream task</dt><dd>실제로 하려는 일</dd></div><div><dt>randomly initialized</dt><dd>아무 숫자로 시작한</dd></div></dl><p class="fx-g"><b>그래서</b> 영화평 만 개로 한국어를 처음부터 가르치는 것과 같습니다. <b>무리한 부탁</b>이었습니다.</p><p class="fx-src"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=10" target="_blank" rel="noopener">7강 슬라이드 p.10</a></p></figcaption></figure>
 
-2강에서 Firth의 말을 인용했습니다. "단어는 그 친구들을 보면 안다." 그런데 Firth는 1935년에 이런 말도 했습니다. **"단어의 완전한 의미는 언제나 문맥에 달려 있으며, 완전한 문맥과 떨어진 의미 연구는 진지하게 받아들일 수 없다."**
+<figure class="slide-fig fx"><div class="fx-h"><p class="fx-p">같은 영화평 모델입니다. 이번에는 시작하기 전에 많은 글로 가르쳐 두었습니다.</p></div><a class="fx-i" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=11" target="_blank" rel="noopener"><img src="/assets/img/cs224n/07/slides/p011.jpg" width="1280" height="721" alt="이제는 전체를 미리 가르칩니다" loading="lazy"><i style="left:59.4%;top:38%">1</i><i style="left:2.2%;top:36%">2</i><i style="left:2.2%;top:55%">3</i></a><figcaption><p class="fx-o">회색이 사라졌습니다. <b>전체가 이미 말을 아는 채로</b> 시작합니다.</p><p class="fx-q">색이 있는 부분이 어디까지인지 보세요.</p><ol class="fx-s"><li><b>빨간 전체</b> 낱말뿐 아니라 문장을 읽는 층까지 모두 미리 배웠습니다.</li><li><b>어떻게</b> 글의 일부를 가리고 되살리게 했습니다.</li><li><b>무엇을 얻나</b> 좋은 문장 표현, 좋은 출발점, 그리고 글을 지어낼 수 있는 확률입니다.</li></ol><dl class="fx-w"><div><dt>Pretrained jointly</dt><dd>모두 함께 미리 배움</dd></div><div><dt>reconstruct</dt><dd>되살리기</dd></div><div><dt>representations</dt><dd>숫자로 나타낸 것</dd></div><div><dt>parameter initializations</dt><dd>숫자의 출발점</dd></div></dl><p class="fx-g"><b>그래서</b> 이제 내 자료는 말을 가르치는 데가 아니라 <b>내 일을 알려 주는 데</b>만 쓰면 됩니다.</p><p class="fx-src"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=11" target="_blank" rel="noopener">7강 슬라이드 p.11</a></p></figcaption></figure>
 
-"I **record** the **record**." 두 record는 뜻이 다릅니다(녹음하다, 음반). 그런데 word2vec은 record에 **벡터 하나**만 줍니다.
+### 2.2 무엇을 시켜서 가르치나: 가린 곳 맞히기
 
-### 2017년 무렵: 단어 임베딩만 사전 학습
+방법은 글의 일부를 **가리고 맞히게** 하는 것입니다. 4강에서 본 빈칸들이 다시 나옵니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=12">p.12~17</a> 스탠퍼드가 어느 주에 있는지, 영화가 재미없었는지, 수열의 다음 수가 무엇인지. 빈칸 하나를 채우려면 지리도, 감정도, 셈도 알아야 합니다. 사람이 정답을 달지 않아도 글 자체가 문제집이 됩니다. 이런 방식을 <a class="term" href="#c-selfsup">자기지도 학습(self-supervised learning)</a>이라고 합니다.
 
-- word2vec이나 GloVe 같은 **사전 학습된 단어 임베딩**(문맥 없음)으로 시작합니다.
-- 그 위에 LSTM이나 트랜스포머를 얹고, **과제를 학습하면서** 문맥을 반영하는 법을 배웁니다.
+### 2.3 두 단계로 배우기
 
-문제가 둘 있습니다. 질의응답 같은 다운스트림 과제의 학습 데이터가 **언어의 모든 문맥적 측면을 가르칠 만큼 충분해야** 합니다. 그리고 신경망 파라미터의 **대부분이 무작위로 초기화**됩니다. "movie"는 어떤 문장에 나오든 같은 임베딩을 받습니다.
+<figure class="slide-fig fx"><div class="fx-h"><p class="fx-p">같은 모델이 두 번 배웁니다. 1단계에서는 글을 읽고, 2단계에서는 영화평이 좋은지 나쁜지 맞힙니다.</p></div><a class="fx-i" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=19" target="_blank" rel="noopener"><img src="/assets/img/cs224n/07/slides/p019.jpg" width="1280" height="721" alt="넓게 배우고, 좁게 다듬습니다" loading="lazy"><i style="left:11.4%;top:51%">1</i><i style="left:57.4%;top:51%">2</i><i style="left:90.4%;top:46%">3</i></a><figcaption><p class="fx-o"><b>많은 글로 넓게</b> 배운 뒤, <b>적은 정답으로 좁게</b> 다듬습니다.</p><p class="fx-q">왼쪽이 먼저, 오른쪽이 나중입니다. 상자는 같은 모델입니다.</p><ol class="fx-s"><li><b>1단계 사전학습</b> "아이로가 맛있는 차를 끓이러 간다"를 읽으며 다음 말을 맞힙니다.</li><li><b>2단계 파인튜닝</b> 1단계의 숫자를 그대로 물려받아 시작합니다.</li><li><b>웃는 얼굴과 찡그린 얼굴</b> 이번 답은 낱말이 아니라 "좋다, 나쁘다"입니다.</li></ol><dl class="fx-w"><div><dt>Pretrain</dt><dd>미리 가르치기</dd></div><div><dt>Finetune</dt><dd>다듬기</dd></div><div><dt>labels</dt><dd>정답</dd></div><div><dt>adapt to the task</dt><dd>일에 맞추기</dd></div></dl><p class="fx-g"><b>그래서</b> 1단계는 비싸지만 <b>한 번만</b> 하면 됩니다. 2단계는 싸서 일마다 할 수 있습니다.</p><p class="fx-src"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=19" target="_blank" rel="noopener">7강 슬라이드 p.19</a></p></figcaption></figure>
 
-### 지금: 모델 전체를 사전 학습
+먼저 넓게 배우는 것이 <a class="term" href="#c-pretrain">사전학습</a>, 내 일에 맞추는 것이 <a class="term" href="#c-finetune">파인튜닝(fine-tuning)</a>입니다. 의대생이 먼저 의학 전체를 배우고 나서 전공을 정하는 것과 비슷합니다(해설용 비유). 덕분에 내 자료가 적어도 됩니다.
 
-- NLP 신경망의 **모든(또는 거의 모든) 파라미터**를 사전 학습으로 초기화합니다.
-- 사전 학습은 **입력의 일부를 가리고, 그 부분을 복원하도록** 모델을 학습시킵니다.
+### 2.4 그 많은 글은 어디서 왔나
 
-이 방법은 세 가지를 만드는 데 놀랍도록 효과적이었습니다. 강력한 **언어 표현**, 강력한 NLP 모델을 위한 **파라미터 초기값**, 그리고 샘플링할 수 있는 **언어의 확률 분포**.
+<figure class="slide-fig fx"><div class="fx-h"><p class="fx-p">모델을 가르치려고 모은 글 묶음 "더 파일(The Pile)"입니다. 네모의 넓이가 양이고, 색이 종류입니다.</p></div><a class="fx-i" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=20" target="_blank" rel="noopener"><img src="/assets/img/cs224n/07/slides/p020.jpg" width="1280" height="721" alt="The Pile이라는 글 모음을 크기대로 나눈 그림입니다" loading="lazy"><i style="left:3.4%;top:77%">1</i><i style="left:27.4%;top:62%">2</i><i style="left:49.4%;top:48%">3</i><i style="left:49.4%;top:79%">4</i><i style="left:69.4%;top:91%">5</i></a><figcaption><p class="fx-o">인터넷 글만이 아니라 <b>논문, 책, 코드, 대화</b>를 골고루 섞었습니다.</p><p class="fx-q">큰 네모부터 이름을 찾아보세요. 오른쪽 표는 다른 모델들이 읽은 것입니다.</p><ol class="fx-s"><li><b>파란 쪽</b> 논문과 특허, 판결문 같은 전문 글입니다. PubMed는 의학 논문입니다.</li><li><b>초록 쪽</b> 웹에서 긁은 글과 질문 답변 게시판입니다.</li><li><b>주황 쪽</b> 책입니다. PG-19는 저작권이 끝난 옛 책입니다.</li><li><b>회색 쪽</b> GitHub의 코드와 수학 문제 등입니다.</li><li><b>오른쪽 표</b> GPT-3.5부터는 "밝히지 않음"입니다.</li></ol><dl class="fx-w"><div><dt>Composition</dt><dd>무엇으로 이루어졌나</dd></div><div><dt>Academic, Internet, Prose, Dialogue</dt><dd>학술, 인터넷, 산문, 대화</dd></div><div><dt>Undisclosed</dt><dd>밝히지 않음</dd></div></dl><p class="fx-g"><b>그래서</b> 무엇을 읽혔느냐가 곧 <b>무엇을 아느냐</b>입니다. 그래서 회사들이 감춥니다.</p><p class="fx-src"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=20" target="_blank" rel="noopener">7강 슬라이드 p.20</a></p></figcaption></figure>
 
-입력을 복원하면서 무엇을 배울까요? 4강에서 본 빈칸 채우기 예시들이 그대로 다시 나옵니다. "Stanford University is located in ___, California"(상식), "I put ___ fork down"(문법), "checking for traffic over ___ shoulder"(상호참조), "The movie was ___"(감성), 피보나치 수열(산술). 빈칸을 잘 채우려면 이 모든 걸 배워야 합니다.
+BERT는 책 모음과 영어 위키백과를 읽었습니다. GPT-3은 인터넷을 긁은 글, 위키백과, 책 묶음 둘을 읽었고, GPT-3.5부터는 **무엇을 읽혔는지 밝히지 않습니다.** <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=20">p.20</a> 책 모음은 저자의 허락 없이 모은 전자책이라 논란이 큽니다. 저작물을 배우는 데 쓰는 것이 "공정 이용(fair use)"인지를 두고 지금도 다툽니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=21">p.21~22</a>
 
-### 사전 학습 / 파인튜닝 패러다임
+## 3. 어디를 가리느냐에 따라 셋으로
 
-<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=19" target="_blank" rel="noopener"><img src="/assets/img/cs224n/07/p019.jpg" alt="사전 학습/파인튜닝 패러다임: 많은 텍스트로 일반적인 것을 배우고, 적은 레이블로 과제에 적응한다 (원본 슬라이드 p.19)" loading="lazy"></a><figcaption>사전 학습/파인튜닝 패러다임: 많은 텍스트로 일반적인 것을 배우고, 적은 레이블로 과제에 적응한다 · 출처: Stanford CS224N 7강 슬라이드 p.19 (Diyi Yang) · <a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=19" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
-가장 단순한 사전 학습은 언어 모델링입니다(Dai & Le, 2015). 대량의 텍스트로 신경망을 언어 모델로 학습시키고, 파라미터를 저장합니다.
+5강의 세 가지 모양이 그대로 돌아옵니다.
 
-1. **사전 학습**(언어 모델링): 많은 텍스트로 **일반적인 것**을 배웁니다.
-2. **파인튜닝**(여러분의 과제): 레이블이 많지 않아도 **과제에 적응**합니다.
+<figure class="slide-fig fx"><div class="fx-h"><p class="fx-p">5강에서 본 세 가지 모양입니다. 글을 읽을 때 <b>뒤쪽까지 볼 수 있는가</b>가 다릅니다.</p></div><a class="fx-i" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=24" target="_blank" rel="noopener"><img src="/assets/img/cs224n/07/slides/p024.jpg" width="1280" height="721" alt="볼 수 있는 방향이 다릅니다" loading="lazy"><i style="left:2.2%;top:30%">1</i><i style="left:2.2%;top:55%">2</i><i style="left:2.2%;top:80%">3</i></a><figcaption><p class="fx-o">모양에 따라 <b>가릴 수 있는 곳</b>이 달라지고, 그래서 잘하는 일도 다릅니다.</p><p class="fx-q">그림 속 선이 양쪽으로 뻗는지, 한쪽으로만 뻗는지 보세요.</p><ol class="fx-s"><li><b>인코더</b> 선이 양쪽으로 뻗습니다. 앞뒤를 다 봅니다. 읽고 이해하는 데 좋습니다.</li><li><b>인코더-디코더</b> 아래는 양쪽, 위는 한쪽입니다. 글을 받아 글을 냅니다.</li><li><b>디코더</b> 앞쪽으로만 봅니다. 글을 이어 쓰는 데 좋습니다.</li></ol><dl class="fx-w"><div><dt>bidirectional context</dt><dd>앞뒤 양쪽 문맥</dd></div><div><dt>condition on future</dt><dd>뒤의 말을 봄</dd></div><div><dt>Nice to generate from</dt><dd>글을 지어내기 좋음</dd></div></dl><p class="fx-g"><b>그래서</b> 이름표로 외우면 쉽습니다. <b>BERT는 인코더, T5는 둘 다, GPT는 디코더</b>입니다.</p><p class="fx-src"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=24" target="_blank" rel="noopener">7강 슬라이드 p.24</a></p></figcaption></figure>
 
-사전 학습은 좋은 **파라미터 초기값** 역할을 합니다. 무작위에서 출발하는 대신, 이미 언어를 꽤 아는 상태에서 출발합니다.
+### 3.1 가운데를 가린다: BERT
 
-### 데이터는 어디서 오나
+인코더(encoder)는 앞뒤를 다 보므로 "다음 말 맞히기"를 시킬 수 없습니다. 답이 보이니까요. 그래서 **글 가운데를 군데군데 가립니다.** <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=26">p.26</a>
 
-| 모델 | 학습 데이터 |
-|---|---|
-| BERT | BookCorpus, 영어 위키피디아 |
-| GPT-1 | BookCorpus |
-| GPT-3 | CommonCrawl, WebText, 영어 위키피디아, 두 개의 도서 DB("Books 1", "Books 2") |
-| GPT-3.5 이후 | **비공개** |
+<figure class="slide-fig fx"><div class="fx-h"><p class="fx-p">원래 문장은 "I went to the store(나는 가게에 갔다)"입니다. 토큰 가운데 15%를 골라 맞히게 합니다. 그런데 모두 가리지는 않습니다.</p></div><a class="fx-i" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=27" target="_blank" rel="noopener"><img src="/assets/img/cs224n/07/slides/p027.jpg" width="1280" height="721" alt="BERT가 푸는 빈칸 문제입니다" loading="lazy"><i style="left:67.4%;top:78%">1</i><i style="left:83.4%;top:94%">2</i><i style="left:93.4%;top:64%">3</i><i style="left:2.2%;top:43%">4</i></a><figcaption><p class="fx-o">가리고, <b>엉뚱한 말로 바꾸고</b>, 그대로 두기를 섞어 방심하지 못하게 합니다.</p><p class="fx-q">오른쪽 그림에서 아래가 넣은 글, 위가 맞혀야 할 답입니다.</p><ol class="fx-s"><li><b>바꾼 것</b> went 자리에 pizza를 넣었습니다. 그래도 went라고 맞혀야 합니다.</li><li><b>그대로 둔 것</b> to는 그대로인데 이것도 맞히게 합니다.</li><li><b>가린 것</b> store 자리를 [MASK]로 가렸습니다.</li><li><b>왼쪽 글: 비율</b> 고른 것 가운데 80%는 가리고, 10%는 바꾸고, 10%는 그대로 둡니다.</li></ol><dl class="fx-w"><div><dt>Masked LM</dt><dd>빈칸 채우기 언어 모델</dd></div><div><dt>Replaced</dt><dd>바꿔치기한</dd></div><div><dt>complacent</dt><dd>방심한</dd></div><div><dt>fine-tuning time</dt><dd>다듬을 때</dd></div></dl><p class="fx-g"><b>그래서</b> 실제로 쓸 때는 빈칸이 없습니다. 그래서 <b>안 가린 낱말도 의심하며</b> 읽도록 훈련했습니다.</p><p class="fx-src"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=27" target="_blank" rel="noopener">7강 슬라이드 p.27</a></p></figcaption></figure>
 
-BookCorpus가 뭘까요? 인터넷에서 전자책을 긁어 모은 것으로, **논란이 많습니다.** 슬라이드는 공정 이용(fair use)과 저작권 문제를 짚는 기사들을 함께 보여 줍니다. 강의 끝에서 이 이야기가 다시 나옵니다.
+<a class="term" href="#c-bert">BERT</a>는 2018년에 나왔습니다. 큰 것이 숫자(파라미터(parameter)) 3억 4천만 개였고, 특별한 칩(TPU) 64개로 나흘을 배웠습니다. 다듬는 일은 보통 GPU 하나로도 됐습니다. **"한 번 미리 배우고, 여러 번 다듬는다."** <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=29">p.29</a> 배운 모델을 공개했기 때문에 누구나 가져다 쓸 수 있었습니다.
 
-## 4. 세 가지 구조, 세 가지 사전 학습
+<figure class="slide-fig fx"><div class="fx-h"><p class="fx-p">언어 시험 여덟 가지를 모은 종합 시험입니다. 비슷한 질문 알아채기, 문법 맞히기, 영화평 읽기 같은 것입니다. 숫자는 모두 높을수록 좋습니다.</p></div><a class="fx-i" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=30" target="_blank" rel="noopener"><img src="/assets/img/cs224n/07/slides/p030.jpg" width="1280" height="721" alt="여덟 가지 시험의 성적표입니다" loading="lazy"><i style="left:10.4%;top:69%">1</i><i style="left:10.4%;top:77%">2</i><i style="left:10.4%;top:85%">3</i></a><figcaption><p class="fx-o">BERT 하나를 다듬어 <b>여덟 시험 모두에서</b> 앞선 방법을 눌렀습니다.</p><p class="fx-q">맨 오른쪽 "Average(평균)" 칸을 위에서 아래로 내려가며 보세요.</p><ol class="fx-s"><li><b>그 전의 최고</b> 시험마다 가장 잘하던 방법을 모은 것이 평균 74.0입니다.</li><li><b>첫 GPT</b> 75.1입니다.</li><li><b>큰 BERT</b> 82.1입니다.</li></ol><dl class="fx-w"><div><dt>Pre-OpenAI SOTA</dt><dd>그 전까지의 최고 기록</dd></div><div><dt>Average</dt><dd>평균</dd></div><div><dt>paraphrase</dt><dd>같은 뜻의 다른 문장</dd></div><div><dt>sentiment analysis</dt><dd>좋은 말인지 나쁜 말인지</dd></div><div><dt>inference</dt><dd>앞 문장에서 뒤 문장이 나오는지</dd></div></dl><p class="fx-g"><b>그래서</b> 시험마다 다른 기계를 만들던 시대가 끝났습니다. <b>하나를 배워 두고 돌려 쓰게</b> 됐습니다.</p><p class="fx-src"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=30" target="_blank" rel="noopener">7강 슬라이드 p.30</a></p></figcaption></figure>
 
-5강에서 본 세 구조가 각기 다른 사전 학습 방식과 쓰임새로 이어집니다.
+뒤이어 나온 RoBERTa는 재미있는 교훈을 줬습니다. 구조는 그대로 두고 **더 오래, 더 많이 읽혔더니** 더 좋아졌습니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=32">p.32~33</a> 앞으로 되풀이될 이야기입니다.
 
-| 구조 | 특징 | 질문 |
-|---|---|---|
-| **디코더** | 지금까지 본 언어 모델. 생성하기 좋지만 미래 단어를 조건으로 쓸 수 없음 | — |
-| **인코더** | 양방향 문맥. 미래를 볼 수 있음 | 강한 표현을 만들려면 어떻게 학습하나? |
-| **인코더-디코더** | 둘의 장점을 합친 것? | 가장 좋은 사전 학습 방법은? |
+그런데 요즘 LLM은 왜 BERT 모양이 아닐까요?
 
-### 인코더: BERT와 마스크 언어 모델
+<figure class="slide-fig fx"><div class="fx-h"><p class="fx-p">"아이로가 맛있는 차를 ___ 간다" 비슷한 문장입니다. 왼쪽은 빈칸 하나를 채우고, 오른쪽은 처음부터 끝까지 이어 씁니다.</p></div><a class="fx-i" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=31" target="_blank" rel="noopener"><img src="/assets/img/cs224n/07/slides/p031.jpg" width="1280" height="721" alt="빈칸 채우기와 이어 쓰기의 차이입니다" loading="lazy"><i style="left:2.4%;top:43%">1</i><i style="left:47.4%;top:43%">2</i></a><figcaption><p class="fx-o">인코더는 <b>가운데 한 칸</b>을, 디코더는 <b>다음 한 칸을 계속</b> 맞힙니다.</p><p class="fx-q">두 그림의 위쪽, 곧 나오는 답의 개수를 견줘 보세요.</p><ol class="fx-s"><li><b>왼쪽: 미리 배운 인코더</b> 답이 하나입니다. make, brew, craft 가운데 어느 것도 됩니다. 뒤의 "맛있는 차"를 보고 맞혔습니다.</li><li><b>오른쪽: 미리 배운 디코더</b> 칸마다 다음 말이 나옵니다. 그대로 이어 붙이면 글이 됩니다.</li></ol><dl class="fx-w"><div><dt>autoregressive</dt><dd>앞의 것을 보고 하나씩 이어 가는</dd></div><div><dt>Limitations</dt><dd>한계</dd></div><div><dt>generation</dt><dd>글 지어내기</dd></div></dl><p class="fx-g"><b>그래서</b> 대화와 글쓰기가 중요해지면서 <b>디코더가 주인공</b>이 됐습니다.</p><p class="fx-src"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=31" target="_blank" rel="noopener">7강 슬라이드 p.31</a></p></figcaption></figure>
 
-인코더는 양방향 문맥을 봅니다. 그러면 언어 모델링을 할 수 없습니다. 다음 단어를 맞히라고 하면 그냥 보고 베끼면 되니까요.
+### 3.2 토막을 가린다: T5
 
-아이디어는 이렇습니다. 입력 단어 중 일부를 특수 토큰 **[MASK]**로 바꾸고, 그 단어를 맞히게 합니다. "[M] to the [M]" → went, store. 가려진 단어에 대해서만 손실을 계산합니다. 이를 **마스크 언어 모델(Masked LM)**이라고 부릅니다.
+인코더와 디코더(decoder)를 이은 모양에서는 **길고 짧은 토막을 통째로** 가리는 것이 가장 좋았습니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=35">p.35~37</a>
 
-<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=27" target="_blank" rel="noopener"><img src="/assets/img/cs224n/07/p027.jpg" alt="BERT의 마스크 언어 모델: 토큰의 15%를 골라 80%는 [MASK]로, 10%는 무작위 토큰으로, 10%는 그대로 두고 모두 예측한다 (원본 슬라이드 p.27)" loading="lazy"></a><figcaption>BERT의 마스크 언어 모델: 토큰의 15%를 골라 80%는 [MASK]로, 10%는 무작위 토큰으로, 10%는 그대로 두고 모두 예측한다 · 출처: Stanford CS224N 7강 슬라이드 p.27 (Diyi Yang) · 원 그림: Devlin et al. (2018) · <a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=27" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
-**BERT**(Devlin et al., 2018)는 이 목표로 사전 학습한 트랜스포머 인코더를 공개했습니다. 세부는 이렇습니다.
+<figure class="slide-fig fx"><div class="fx-h"><p class="fx-p">원래 글은 "Thank you for inviting me to your party last week(지난주 파티에 초대해 줘서 고마워요)"입니다. 여기서 두 토막을 떼어 냈습니다.</p></div><a class="fx-i" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=36" target="_blank" rel="noopener"><img src="/assets/img/cs224n/07/slides/p036.jpg" width="1280" height="721" alt="초대장 문장에서 두 토막을 가렸습니다" loading="lazy"><i style="left:2.2%;top:50%">1</i><i style="left:39.4%;top:88%">2</i><i style="left:68.4%;top:28%">3</i></a><figcaption><p class="fx-o">토막을 빼고 <b>번호표를 붙인 글</b>을 읽고, 빠진 토막을 써내는 문제입니다.</p><p class="fx-q">가운데 원래 글, 오른쪽 아래 넣는 글, 오른쪽 위 답의 순서로 보세요.</p><ol class="fx-s"><li><b>원래 글</b> "for inviting"과 "last"에 줄이 그어져 있습니다.</li><li><b>넣는 글</b> 빠진 자리에 &lt;X&gt;와 &lt;Y&gt;라는 번호표만 있습니다.</li><li><b>써내는 답</b> "&lt;X&gt; for inviting &lt;Y&gt; last"처럼 번호표마다 빠진 말을 적습니다.</li></ol><dl class="fx-w"><div><dt>span corruption</dt><dd>토막 망가뜨리기</dd></div><div><dt>placeholders</dt><dd>자리표</dd></div><div><dt>Original text, Inputs, Targets</dt><dd>원래 글, 넣는 글, 써낼 답</dd></div></dl><p class="fx-g"><b>그래서</b> 답이 문장 전체가 아니라 <b>빠진 토막뿐</b>이라 짧고, 그만큼 빨리 배웁니다.</p><p class="fx-src"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=36" target="_blank" rel="noopener">7강 슬라이드 p.36</a></p></figcaption></figure>
 
-- (서브)워드 토큰의 **무작위 15%**를 예측합니다.
-  - 그중 **80%**는 [MASK]로 바꿉니다.
-  - **10%**는 무작위 토큰으로 바꿉니다.
-  - **10%**는 그대로 둡니다(그래도 예측합니다).
+T5에는 신기한 점이 있었습니다. 책을 펴 주지 않고 "프랭클린 루스벨트는 언제 태어났나?"라고 물어도 "1882"라고 답했습니다. 미리 읽은 것이 **모델 속 숫자에 스며든** 것입니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=38">p.38</a>
 
-왜 이렇게 복잡할까요? [MASK]만 쓰면 모델이 "[MASK]가 있는 자리만 신경 쓰면 된다"고 게을러질 수 있습니다. 그런데 파인튜닝 때는 [MASK]가 **한 번도 나오지 않습니다.** 무작위 대체와 그대로 두기를 섞으면, 모델은 어느 단어가 바뀌었을지 모르니 **모든 단어에 대해 강한 표현**을 만들어야 합니다.
+<figure class="pic">
+<p class="lab">자료 없이 상식 문제 맞히기 (TriviaQA, 맞힌 %)</p>
+<div class="bars">
+<div><span>2억 2천만 개</span><span class="tr"><span style="width:51.0%"></span></span><span class="v">30.6</span></div>
+<div><span>7억 7천만 개</span><span class="tr"><span style="width:62.0%"></span></span><span class="v">37.2</span></div>
+<div><span>30억 개</span><span class="tr"><span style="width:75.2%"></span></span><span class="v">45.1</span></div>
+<div class="hot"><span>110억 개</span><span class="tr"><span style="width:87.5%"></span></span><span class="v">52.5</span></div>
+</div>
+<figcaption>같은 T5를 숫자(파라미터) 개수만 늘린 것입니다. 클수록 많이 기억합니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=38">p.38</a></figcaption>
+</figure>
 
-BERT는 두 텍스트 덩어리를 받아 둘째가 첫째의 **다음 문장인지** 맞히는 과제도 함께 학습했습니다. 다만 이후 연구는 이 "다음 문장 예측"이 **필요 없다**고 주장했습니다.
+### 3.3 뒤를 가린다: GPT
 
-| | BERT-base | BERT-large |
-|---|---|---|
-| 층 | 12 | 24 |
-| 은닉 차원 | 768 | 1024 |
-| 어텐션 헤드 | 12 | 16 |
-| 파라미터 | **1억 1천만** | **3억 4천만** |
+디코더는 앞만 보니, 하던 대로 <a class="term" href="#c-langmodel">다음 말 맞히기</a>를 시키면 됩니다. 2018년 OpenAI의 GPT가 이 길을 갔습니다. 숫자 1억 1,700만 개, 책 7천여 권을 읽었습니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=42">p.42</a>
 
-학습 데이터는 BooksCorpus 8억 단어와 영어 위키피디아 25억 단어. **TPU 64개로 4일** 걸렸습니다. 사전 학습은 GPU 하나로는 비현실적이지만, **파인튜닝은 GPU 하나로도 충분합니다.** "한 번 사전 학습하고, 여러 번 파인튜닝한다."
+다듬는 요령도 단순합니다. 문장 둘의 관계를 묻는 시험이라면, 문장 사이에 구분 표시를 넣어 **한 줄의 글**로 만들고 마지막 자리에서 답을 읽습니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=43">p.43</a>
 
-BERT는 엄청나게 인기를 끌었고, 파인튜닝만으로 바꿔 쓰기 판별(QQP, MRPC), 자연어 추론(QNLI, RTE), 감성 분석(SST-2), 문법성 판단(CoLA), 의미 유사도(STS-B) 등 광범위한 과제에서 최고 성능을 갈아치웠습니다.
+<figure class="pic">
+<div class="trace">
+<div class="c-llm"><i>넣는 글</i><span>[시작] 남자가 문간에 있다 [구분] 사람이 문 가까이 있다 [답 읽기]</span></div>
+<div class="c-tool"><i>답</i><span>앞 문장이 맞으면 뒤 문장도 맞다 (entailment)</span></div>
+</div>
+</figure>
 
-### BERT의 한계와 개선
+2019년의 GPT-2(15억 개)는 제법 그럴듯한 글을 지어냈습니다. "안데스산맥에서 영어를 하는 유니콘 떼가 발견됐다"는 첫머리를 주자 연구자 이름과 인용까지 만들어 기사를 이어 썼습니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=45">p.45</a> 오늘날 **가장 큰 모델은 모두 디코더**입니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=39">p.39</a>
 
-결과가 그렇게 좋다면 모든 걸 인코더로 하면 되지 않을까요? **생성이 필요하면** 안 됩니다. BERT 같은 인코더는 한 단어씩 생성하는 자기회귀(autoregressive) 방식으로 자연스럽게 이어지지 않습니다. "Iroh goes [MASK] tasty tea"의 빈칸은 채울 수 있지만, 문장을 처음부터 써 내려가지는 못합니다.
+## 4. GPT-3: 다듬지 않아도 된다
 
-<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=32" target="_blank" rel="noopener"><img src="/assets/img/cs224n/07/p032.jpg" alt="BERT의 확장: RoBERTa는 더 오래 학습하고 다음 문장 예측을 뺐고, SpanBERT는 연속된 구간을 가린다 (원본 슬라이드 p.32)" loading="lazy"></a><figcaption>BERT의 확장: RoBERTa는 더 오래 학습하고 다음 문장 예측을 뺐고, SpanBERT는 연속된 구간을 가린다 · 출처: Stanford CS224N 7강 슬라이드 p.32 (Diyi Yang) · 원 그림: Liu et al. (2019); Joshi et al. (2020) · <a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=32" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
-BERT 변형도 많습니다. 일반적으로 받아들여진 개선은 두 가지입니다.
+### 4.1 예시만 보여 줬을 뿐인데
 
-- **RoBERTa**: 주로 **BERT를 더 오래 학습**하고 다음 문장 예측을 뺐습니다.
-- **SpanBERT**: 단어를 흩어서 가리는 대신 **연속된 구간(span)**을 가립니다. "irr## esi## sti## bly"에서 한 조각만 가리면 나머지 조각으로 쉽게 맞히지만, 통째로 가리면 더 어렵고 더 쓸모 있는 과제가 됩니다.
+2020년의 GPT-3은 1,750억 개입니다. 가장 큰 T5보다 열여섯 배쯤 큽니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=46">p.46</a> 여기서 뜻밖의 일이 벌어집니다.
 
-RoBERTa 논문의 교훈은 슬라이드에 한 줄로 적혀 있습니다. **트랜스포머 인코더 구조는 그대로 두고 계산과 데이터만 늘려도 사전 학습이 좋아진다.** 이 교훈은 이 강의의 마지막 절, 스케일링 법칙으로 이어집니다.
+<figure class="pic">
+<div class="trace">
+<div class="c-llm"><i>넣은 글</i><span>thanks -> merci, hello -> bonjour, mint -> menthe, otter -></span></div>
+<div class="c-tool"><i>이어 쓴 글</i><span>loutre (수달)</span></div>
+</div>
+<figcaption>영어를 프랑스어로 옮기라고 시킨 적이 없습니다. 예시의 <b>모양을 보고</b> 알아챘습니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=47">p.47</a></figcaption>
+</figure>
 
-### 인코더-디코더: T5와 스팬 손상
+속의 숫자는 하나도 고치지 않았습니다. 읽는 동안 배운 셈입니다. 이것을 <a class="term" href="#c-icl">맥락 내 학습</a>(in-context learning)이라고 합니다.
 
-인코더-디코더는 어떻게 사전 학습할까요? 언어 모델링처럼 하되, 입력의 앞부분(접두사)은 인코더에 주고 예측하지 않는 방법이 있습니다. 인코더는 양방향 문맥의 이득을 보고, 디코더는 언어 모델링으로 전체 모델을 학습시킵니다.
+<figure class="slide-fig fx"><div class="fx-h"><p class="fx-p">인터넷 글에는 비슷한 것이 줄줄이 이어지는 곳이 많습니다. 덧셈 문제지, 틀린 글자 고친 목록, 영어와 프랑스어 단어장 같은 것입니다.</p></div><a class="fx-i" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=48" target="_blank" rel="noopener"><img src="/assets/img/cs224n/07/slides/p048.jpg" width="1280" height="721" alt="왜 이런 일이 생기는지 보여 주는 그림입니다" loading="lazy"><i style="left:7.4%;top:32%">1</i><i style="left:10.4%;top:43%">2</i><i style="left:40.4%;top:43%">3</i><i style="left:70.4%;top:43%">4</i></a><figcaption><p class="fx-o">이런 글을 이어 쓰다 보니, <b>앞의 예시에서 규칙을 알아채는 법</b>까지 배웠습니다.</p><p class="fx-q">가로 화살표는 긴 시간, 세로 화살표는 글 하나를 읽는 짧은 시간입니다.</p><ol class="fx-s"><li><b>가로 화살표</b> 몇 달 동안 숫자를 고치며 배웁니다. 이것이 사전학습입니다.</li><li><b>첫 글</b> 5+8=13처럼 덧셈이 이어집니다. 읽다 보면 다음 답을 맞힐 수 있습니다.</li><li><b>둘째 글</b> gaot를 goat로 고치듯 틀린 철자를 바로잡습니다.</li><li><b>셋째 글</b> thanks를 merci로 옮깁니다.</li></ol><dl class="fx-w"><div><dt>Learning via SGD</dt><dd>숫자를 고치며 배우기</dd></div><div><dt>In-context learning</dt><dd>읽는 동안 배우기</dd></div><div><dt>unsupervised pre-training</dt><dd>정답 없는 사전학습</dd></div><div><dt>sequence</dt><dd>글 하나</dd></div></dl><p class="fx-g"><b>그래서</b> 프롬프트에 예시 몇 개를 적으면, 모델은 <b>이런 글 가운데 하나</b>를 만났다고 여기고 이어 씁니다.</p><p class="fx-src"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=48" target="_blank" rel="noopener">7강 슬라이드 p.48</a></p></figcaption></figure>
 
-<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=36" target="_blank" rel="noopener"><img src="/assets/img/cs224n/07/p036.jpg" alt="T5의 스팬 손상: 길이가 다른 구간을 고유한 자리 표시자로 바꾸고, 지워진 구간을 디코딩한다 (원본 슬라이드 p.36)" loading="lazy"></a><figcaption>T5의 스팬 손상: 길이가 다른 구간을 고유한 자리 표시자로 바꾸고, 지워진 구간을 디코딩한다 · 출처: Stanford CS224N 7강 슬라이드 p.36 (Diyi Yang) · 원 그림: Raffel et al. (2018) · <a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=36" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
-그런데 Raffel 등(2018)이 찾은 가장 좋은 방법은 **스팬 손상(span corruption)**이었습니다. 그들의 모델이 **T5**입니다. "Thank you **for inviting** me to your party **last** week."에서 "for inviting"과 "last"를 지우고 각각 &lt;X&gt;, &lt;Y&gt;로 바꿉니다. 인코더에는 "Thank you &lt;X&gt; me to your party &lt;Y&gt; week."가 들어가고, 디코더는 "&lt;X&gt; for inviting &lt;Y&gt; last &lt;Z&gt;"를 생성합니다. 텍스트 전처리만으로 구현되고, 디코더 쪽에서는 여전히 언어 모델링처럼 보입니다.
+### 4.2 키우면 얼마나 좋아지나
 
-Raffel 등은 자기 과제들에서 **인코더-디코더가 디코더보다**, **스팬 손상(잡음 제거)이 언어 모델링보다** 낫다는 걸 발견했습니다.
+<figure class="slide-fig fx"><div class="fx-h"><p class="fx-p">세로는 모두 틀린 정도(손실)이고 낮을수록 좋습니다. 가로는 왼쪽부터 들인 계산, 읽은 글, 모델 크기입니다. 눈금 하나가 <b>몇 배씩</b> 커집니다.</p></div><a class="fx-i" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=49" target="_blank" rel="noopener"><img src="/assets/img/cs224n/07/slides/p049.jpg" width="1280" height="721" alt="자를 대고 그은 듯한 세 직선입니다" loading="lazy"><i style="left:13.4%;top:58%">1</i><i style="left:39.4%;top:58%">2</i><i style="left:63.4%;top:58%">3</i></a><figcaption><p class="fx-o">셋 가운데 무엇을 늘려도 <b>곧은 선을 따라</b> 좋아집니다.</p><p class="fx-q">선이 오른쪽 아래로 곧게 내려가는지 보세요.</p><ol class="fx-s"><li><b>계산</b> 옅은 선은 크기가 다른 모델들입니다. 저마다 멈추는 곳이 있지만, 맨 아래를 이으면 직선입니다.</li><li><b>읽은 글</b> 글을 열 배 늘리면 늘 비슷한 만큼 좋아집니다.</li><li><b>모델 크기</b> 역시 직선입니다.</li></ol><dl class="fx-w"><div><dt>Test Loss</dt><dd>새 글에서 틀린 정도</dd></div><div><dt>Compute</dt><dd>들인 계산</dd></div><div><dt>Dataset Size</dt><dd>읽은 글의 양</dd></div><div><dt>Parameters</dt><dd>모델 속 숫자의 개수</dd></div></dl><p class="fx-g"><b>그래서</b> 직선이라는 것은 <b>앞으로도 이어질 것이라고 짐작</b>할 수 있다는 뜻입니다. 회사들이 큰돈을 걸 수 있었던 까닭입니다. 다만 눈금이 배수라, 같은 만큼 더 좋아지려면 열 배씩 더 써야 합니다.</p><p class="fx-src"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=49" target="_blank" rel="noopener">7강 슬라이드 p.49</a></p></figcaption></figure>
 
-<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=38" target="_blank" rel="noopener"><img src="/assets/img/cs224n/07/p038.jpg" alt="T5는 파인튜닝하면 파라미터에 저장된 지식만으로 다양한 질문에 답한다. 모델이 클수록 잘한다 (원본 슬라이드 p.38)" loading="lazy"></a><figcaption>T5는 파인튜닝하면 파라미터에 저장된 지식만으로 다양한 질문에 답한다. 모델이 클수록 잘한다 · 출처: Stanford CS224N 7강 슬라이드 p.38 (Diyi Yang) · 원 그림: Raffel et al. (2018) · <a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=38" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
-T5의 매혹적인 성질이 하나 있습니다. 파인튜닝하면 **외부 문서 없이 파라미터에 저장된 지식만으로** 넓은 범위의 질문에 답합니다. Natural Questions, WebQuestions, TriviaQA의 오픈 도메인 버전에서 2억 2천만 → 7억 7천만 → 30억 → 110억 파라미터로 커질수록 점수가 꾸준히 오릅니다. 모델이 일종의 지식 저장소가 된 셈입니다. 10강의 RAG는 이 "파라미터 속 지식"의 한계에서 출발합니다.
+이 규칙을 <a class="term" href="#c-scaling">스케일링 법칙</a>이라고 합니다. 작은 모델 몇 개로 직선을 그어 보면 **수백억 원짜리 큰 모델의 결과를 미리 짐작**할 수 있습니다. 층을 몇 개로 할지, 트랜스포머와 LSTM 가운데 무엇이 나은지도 작은 실험으로 정합니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=50">p.50~51</a>
 
-### 디코더: GPT
+### 4.3 크기와 글, 어디에 돈을 쓸까
 
-디코더 사전 학습은 이미 본 것입니다. 언어 모델로 학습합니다. 그런데 표의 디코더 칸에 한 줄이 추가됐습니다. **"가장 큰 사전 학습 모델은 모두 디코더다."**
+가르치는 비용은 대략 **모델 크기 × 읽힌 글의 양**입니다. 같은 돈이면 큰 모델에게 조금 읽힐 수도, 작은 모델에게 많이 읽힐 수도 있습니다.
 
-디코더를 쓰는 방법은 두 가지입니다.
+<figure class="slide-fig fx"><div class="fx-h"><p class="fx-p">두 숫자를 견줍니다. 모델 크기와 읽은 글의 양입니다. 비용은 대략 둘을 곱한 값입니다.</p></div><a class="fx-i" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=52" target="_blank" rel="noopener"><img src="/assets/img/cs224n/07/slides/p052.jpg" width="1280" height="721" alt="2022년의 큰 모델들입니다" loading="lazy"><i style="left:12.4%;top:59%">1</i><i style="left:12.4%;top:73%">2</i><i style="left:12.4%;top:80%">3</i></a><figcaption><p class="fx-o">가장 작은 친칠라가 <b>글을 네 배 넘게</b> 읽고 나머지를 이겼습니다.</p><p class="fx-q">맨 아랫줄을 위의 줄들과 견줘 보세요. 단위는 십억(Billion)과 조(Trillion)입니다.</p><ol class="fx-s"><li><b>GPT-3</b> 1,750억 개가 3,000억 토큰을 읽었습니다.</li><li><b>가장 큰 모델</b> 5,300억 개가 2,700억 토큰을 읽었습니다.</li><li><b>친칠라</b> 700억 개가 <b>1조 4천억</b> 토큰을 읽었습니다.</li></ol><dl class="fx-w"><div><dt>Size (# Parameters)</dt><dd>숫자의 개수</dd></div><div><dt>Training Tokens</dt><dd>배우며 읽은 토큰</dd></div><div><dt>tradeoff</dt><dd>하나를 얻으려면 하나를 덜 갖는 관계</dd></div></dl><p class="fx-g"><b>그래서</b> 머리만 크고 책을 안 읽은 학생보다, <b>책을 많이 읽은 학생</b>이 나았습니다.</p><p class="fx-src"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=52" target="_blank" rel="noopener">7강 슬라이드 p.52</a></p></figcaption></figure>
 
-1. **분류기로**: 마지막 단어의 은닉 상태 위에 선형 분류기를 얹어 파인튜닝합니다. 이 선형 층은 사전 학습되지 않았으니 처음부터 배워야 합니다.
-2. **생성기로**: 언어 모델 그대로 파인튜닝합니다. 출력이 사전 학습 때와 같은 어휘의 시퀀스인 대화(문맥 = 대화 이력), 요약(문맥 = 문서) 같은 과제에 잘 맞습니다. 이때는 출력 층까지 사전 학습된 상태입니다.
+답은 뜻밖이었습니다. 모두들 **모델은 너무 크고 글은 너무 적었습니다.** 700억 개짜리 친칠라(Chinchilla)가 글을 네 배 넘게 읽고, 두 배에서 일곱 배 큰 모델들을 이겼습니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=52">p.52</a>
 
-**GPT**(Radford et al., 2018)는 디코더 사전 학습의 첫 큰 성공이었습니다. 12층, 1억 1,700만 파라미터, 768차원 은닉 상태, 3072차원 피드포워드, BPE 4만 번 병합, 7,000권 넘는 책으로 이루어진 BooksCorpus로 학습했습니다. 책을 고른 이유는 긴 연속 텍스트에서 **먼 거리 의존**을 배우기 위해서였습니다. 재미있게도 원 논문에는 "GPT"라는 약어가 한 번도 나오지 않습니다. "Generative PreTraining"인지 "Generative Pretrained Transformer"인지 지금도 해석이 갈립니다.
+## 5. 그래서 무엇을 배웠나
 
-자연어 추론처럼 문장 쌍을 다루는 과제는 입력을 이렇게 형식화했습니다.
+빈칸 채우기로 지리, 문법, 감정, 간단한 추론(reasoning)까지 익혔습니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=54">p.54</a> 하지만 배우지 말았으면 하는 것도 배웠습니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=54">p.54~56</a>
 
-[START] The man is in the doorway [DELIM] The person is near the door [EXTRACT]
+<figure class="pic">
+<div class="cols three">
+<div class="box c-bad"><span class="bt">편견</span>글에 있는 인종 차별과 성차별을 배우고, 때로는 <b>더 키웁니다</b></div>
+<div class="box c-env"><span class="bt">저작물</span>노래 가사나 기사를 통째로 외워 내놓아 소송이 이어집니다</div>
+<div class="box c-plan"><span class="bt">개인 정보</span>웹에 흩어진 이름, 주소, 전자우편을 되뱉게 만들 수 있었습니다</div>
+</div>
+</figure>
 
-[EXTRACT] 토큰의 표현에 선형 분류기를 얹어 "함의(entailment)"를 예측합니다. 이어서 15억 파라미터로 키우고 더 많은 데이터로 학습한 **GPT-2**는 꽤 그럴듯한 글을 써 내 화제가 됐습니다.
+> **핵심:** 정답을 달지 않은 많은 글에서 **가린 곳을 맞히게** 하는 것만으로, 거의 모든 언어 일의 바탕이 만들어졌습니다. 그리고 크게 키우자 바탕을 다듬을 필요조차 줄었습니다.
 
-## 5. GPT-3와 인컨텍스트 학습
+## 6. 마무리: 배운 내용과 용어 QnA
 
-지금까지 사전 학습 모델과 상호작용하는 방법은 두 가지였습니다. (프롬프트를 주고) 분포에서 **샘플링**하거나, 과제에 **파인튜닝**하거나.
+### 6.1 한눈에 다시 보기
 
-그런데 아주 큰 언어 모델은 세 번째 방법을 보였습니다. **기울기 업데이트 없이, 문맥 안에 넣어 준 예시만으로 일종의 학습을 하는 것.** GPT-3가 대표적인 예입니다. 가장 큰 T5가 110억 파라미터였는데, GPT-3는 **1,750억 파라미터**입니다.
+<ul class="timeline">
+  <li class="era"><span class="when">2013</span><span class="era-name">단어 벡터</span><span class="why">낱말만 미리 배움<br><b>막힌 곳:</b> 문맥에 따른 뜻을 모름</span></li>
+  <li class="era"><span class="when">2018</span><span class="era-name">BERT, GPT</span><span class="why">모델 전체를 미리 배움<br><b>막힌 곳:</b> 일마다 다듬어야 함</span></li>
+  <li class="era"><span class="when">2019</span><span class="era-name">T5, GPT-2</span><span class="why">모든 일을 "글 받아 글 내기"로<br><b>막힌 곳:</b> 여전히 다듬기에 기댐</span></li>
+  <li class="era"><span class="when">2020</span><span class="era-name">GPT-3</span><span class="why">예시 몇 개로 새 일을 함<br><b>막힌 곳:</b> 시킨 말을 잘 따르지는 않음</span></li>
+  <li class="era"><span class="when">2022</span><span class="era-name">친칠라</span><span class="why">크기보다 글을 더<br><b>막힌 곳:</b> 읽을 글이 모자라기 시작함</span></li>
+</ul>
 
-<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=47" target="_blank" rel="noopener"><img src="/assets/img/cs224n/07/p047.jpg" alt="인컨텍스트 학습: 문맥 안의 예시가 과제를 지정하고, 모델은 그 과제를 수행하는 것처럼 생성한다 (원본 슬라이드 p.47)" loading="lazy"></a><figcaption>인컨텍스트 학습: 문맥 안의 예시가 과제를 지정하고, 모델은 그 과제를 수행하는 것처럼 생성한다 · 출처: Stanford CS224N 7강 슬라이드 p.47 (Diyi Yang) · <a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=47" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
-트랜스포머 디코더 하나의 문맥에 이렇게 넣습니다.
-
-```
-thanks -> merci
-hello -> bonjour
-mint -> menthe
-otter ->
-```
-
-그러면 모델이 "loutre"(프랑스어로 수달)를 생성합니다. 아무도 "영어를 프랑스어로 번역하라"고 하지 않았고, 가중치도 바뀌지 않았습니다. **문맥 속 예시가 과제를 지정**했고, 조건부 분포가 그 과제를 어느 정도 흉내 낸 겁니다. 이를 **인컨텍스트 학습(in-context learning)**이라고 부릅니다. 9강에서 프롬프팅으로 이어집니다.
-
-## 6. 왜 키우나 — 스케일링 법칙
-
-<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=49" target="_blank" rel="noopener"><img src="/assets/img/cs224n/07/p049.jpg" alt="스케일링 법칙: 계산, 데이터, 파라미터를 늘리면 손실이 예측 가능하게 줄어든다 (원본 슬라이드 p.49)" loading="lazy"></a><figcaption>스케일링 법칙: 계산, 데이터, 파라미터를 늘리면 손실이 예측 가능하게 줄어든다 · 출처: Stanford CS224N 7강 슬라이드 p.49 (Diyi Yang) · <a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=49" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
-왜 이렇게까지 모델을 키울까요? 경험적 관찰 때문입니다. **모델을 키우면 퍼플렉시티가 믿을 만하게 좋아집니다.** 계산량, 데이터셋 크기, 파라미터 수를 로그 축에 놓고 테스트 손실을 그리면 거의 **직선**이 나옵니다. 하나를 열 배 늘리면 손실이 일정 비율로 줄어든다는 뜻입니다.
-
-이 예측 가능성은 쓸모가 큽니다. 모델 크기와 데이터의 트레이드오프를 정하는 데 쓰고, 층 수나 LSTM 대 트랜스포머 같은 **구조 결정을 작은 규모에서 미리** 내리는 데도 씁니다. 슬라이드의 그래프에서는 파라미터가 늘수록 트랜스포머가 LSTM보다 손실이 더 빨리 떨어집니다.
-
-### 계산을 가장 잘 쓰는 법 — Chinchilla
-
-<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=52" target="_blank" rel="noopener"><img src="/assets/img/cs224n/07/p052.jpg" alt="Chinchilla(700억 파라미터, 1.4조 토큰)가 훨씬 큰 모델들을 이겼다 (원본 슬라이드 p.52)" loading="lazy"></a><figcaption>Chinchilla(700억 파라미터, 1.4조 토큰)가 훨씬 큰 모델들을 이겼다 · 출처: Stanford CS224N 7강 슬라이드 p.52 (Diyi Yang) · 원 그림: Hoffmann et al. (2022) · <a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=52" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
-GPT-3는 1,750억 파라미터를 3,000억 토큰으로 학습했습니다. 큰 트랜스포머의 학습 비용은 대략 **파라미터 수 × 토큰 수**에 비례합니다. 그렇다면 OpenAI는 같은 계산으로 가장 좋은 모델을 얻는 파라미터와 토큰의 비율을 맞췄을까요? 슬라이드의 답은 짧습니다. **아니요.**
-
-표를 보면 당시 큰 모델들(LaMDA 1,370억, GPT-3 1,750억, Jurassic 1,780억, Gopher 2,800억, MT-NLG 5,300억)은 모두 **1,680억~3,000억 토큰**으로 학습했습니다. 그런데 **Chinchilla는 700억 파라미터를 1.4조 토큰**으로 학습했고, 이 훨씬 작은 모델이 **훨씬 큰 다른 모델들보다 나았습니다.** 같은 계산이라면 모델을 키우는 것만큼 **데이터도 늘려야** 한다는 것입니다.
-
-계산해 보면 실감이 납니다(해설용 추산). 비용을 파라미터 × 토큰으로 어림하면 GPT-3는 175B × 300B ≈ 5.3×10²², Chinchilla는 70B × 1.4T ≈ 9.8×10²²로 계산량은 두 배가 안 되는데, 파라미터는 2.5배 작습니다. 추론할 때는 작은 모델이 훨씬 싸니, 이 차이는 서비스 비용에서 더 크게 벌어집니다.
-
-## 7. 사전 학습은 무엇을 가르치나
-
-사전 학습 모델이 언어의 통계적 성질에 대해 아주 다양한 것을 배운다는 증거가 쌓이고 있습니다. 앞의 빈칸 예시로 돌아가면, 상식, 문법, 상호참조, 어휘 의미, 감성, 약간의 추론까지. 다만 슬라이드는 단서를 답니다. 피보나치 수열은 **"기초 산술은 좀 하지만 피보나치 수열 자체를 배우지는 않는다."**
-
-그리고 배우지 말았으면 하는 것도 배웁니다.
-
-- **편향**: 인종차별, 성차별, 온갖 나쁜 편향을 배우고 **증폭**할 수 있습니다.
-- **저작권 자료 암기**: 때로는 저작권이 있는 글을 외워서 그대로 내놓습니다. 슬라이드는 관련 소송 기사들을 보여 줍니다.
-- **학습 데이터 유출**: **멤버십 추론(membership inference)**으로 학습 데이터 일부를 복원할 수 있습니다.
-
-<figure class="slide-fig"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=56" target="_blank" rel="noopener"><img src="/assets/img/cs224n/07/p056.jpg" alt="멤버십 추론: 프롬프트로 학습 데이터 속 개인 정보를 끌어낼 수 있다 (원본 슬라이드 p.56)" loading="lazy"></a><figcaption>멤버십 추론: 프롬프트로 학습 데이터 속 개인 정보를 끌어낼 수 있다 · 출처: Stanford CS224N 7강 슬라이드 p.56 (Diyi Yang) · <a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture07-pretraining.pdf#page=56" target="_blank" rel="noopener">원본 보기</a></figcaption></figure>
-그림은 GPT-2에 특정 접두사를 넣자 학습 데이터에 있던 실제 이름, 주소, 이메일 같은 정보가 그대로 나오는 사례입니다. 웹에서 긁어 온 학습 데이터에는 반쯤 사적인 정보도 섞여 있습니다. 16강(사회적 영향)에서 이 문제를 더 넓게 다룹니다.
-
-## 8. 정리
-
-> **핵심:** 사전 학습은 "입력의 일부를 가리고 복원하게 하라"는 단순한 목표를 **레이블 없는 거대한 데이터**에 적용한 것입니다. 무엇을 가리느냐가 구조마다 다를 뿐입니다.
-
-- **서브워드(BPE)**로 UNK 문제를 풀었습니다.
-- **인코더**(BERT): 15%를 가리고 맞힙니다. 표현은 강하지만 생성에는 맞지 않습니다.
-- **인코더-디코더**(T5): 구간을 지우고 디코더가 복원합니다. 파라미터 속 지식으로 질문에 답합니다.
-- **디코더**(GPT): 그냥 다음 단어 예측. 가장 큰 모델들은 모두 디코더이고, 충분히 크면 **인컨텍스트 학습**이 나타납니다.
-- **스케일링 법칙**은 성능을 예측 가능하게 만들었고, **Chinchilla**는 데이터를 파라미터만큼 키워야 한다는 걸 보였습니다.
-
-그런데 이렇게 사전 학습한 모델에게 "에세이를 써 줘"라고 하면 어떻게 될까요? 다음 단어 예측만 배운 모델은 지시를 따르는 법을 모릅니다. 에세이 대신 비슷한 질문 목록을 이어 쓸지도 모릅니다. 사전 학습 모델을 쓸모 있는 조수로 만드는 일, 8강의 사후 학습입니다.
-
-## 셀프 체크
+### 6.2 배운 내용 QnA
 
 답을 먼저 떠올려 보고 펼쳐 보세요.
 
-<details class="qa"><summary><span class="qn">Q1</span>BPE는 어떻게 어휘를 만드나요? 고정 어휘에 비해 무엇이 나은가요?</summary><div class="qa-a"><p>글자에서 시작해 가장 자주 붙어 나오는 쌍을 하나의 서브워드로 합치기를 원하는 어휘 크기까지 반복합니다. 오타·변형·신조어가 UNK 하나로 뭉개지지 않고 조각으로 표현됩니다.</p></div></details>
+<details class="qa"><summary><span class="qn">Q1</span>사전학습에 정답표가 필요 없는 까닭은요?</summary><div class="qa-a"><p>글의 일부를 가리면 가린 말이 곧 정답이기 때문입니다. 그래서 인터넷의 글을 그대로 교재로 쓸 수 있습니다.</p></div></details>
+<details class="qa"><summary><span class="qn">Q2</span>BERT는 왜 글쓰기에 맞지 않나요?</summary><div class="qa-a"><p>앞뒤를 모두 보며 가운데 빈칸을 채우도록 배웠습니다. 앞만 보고 하나씩 이어 쓰는 일은 해 본 적이 없습니다.</p></div></details>
+<details class="qa"><summary><span class="qn">Q3</span>맥락 내 학습과 파인튜닝의 차이는요?</summary><div class="qa-a"><p>파인튜닝은 모델 속 숫자를 고칩니다. 맥락 내 학습은 숫자를 그대로 두고, 프롬프트에 넣은 예시만 보고 그 자리에서 해냅니다.</p></div></details>
+<details class="qa"><summary><span class="qn">Q4</span>친칠라가 알려 준 것은 무엇인가요?</summary><div class="qa-a"><p>같은 비용이면 모델을 무작정 키우기보다 글을 더 많이 읽히는 편이 나을 수 있다는 것입니다.</p></div></details>
 
-<details class="qa"><summary><span class="qn">Q2</span>2017년 방식(단어 임베딩만 사전 학습)의 두 가지 문제는?</summary><div class="qa-a"><p>다운스트림 과제 데이터가 언어의 모든 문맥적 측면을 가르칠 만큼 충분해야 하고, 네트워크 파라미터 대부분이 무작위로 초기화됩니다. 또 같은 단어는 문맥과 상관없이 같은 임베딩을 받습니다.</p></div></details>
+### 6.3 용어 QnA
 
-<details class="qa"><summary><span class="qn">Q3</span>BERT가 가릴 토큰의 10%를 그대로 두고도 예측하게 하는 이유는?</summary><div class="qa-a"><p>파인튜닝 때는 [MASK]가 나오지 않으므로, 모델이 [MASK] 자리만 신경 쓰지 않고 모든 단어에 대해 강한 표현을 만들도록 하기 위해서입니다.</p></div></details>
+본문에서 누르면 열리던 설명을 모았습니다. 한 줄로 답해 본 뒤 펼쳐 보세요.
 
-<details class="qa"><summary><span class="qn">Q4</span>T5의 스팬 손상은 어떻게 작동하나요?</summary><div class="qa-a"><p>입력에서 길이가 다른 구간들을 지우고 고유한 자리 표시자로 바꾼 뒤, 디코더가 자리 표시자와 지워진 구간을 차례로 생성하게 합니다.</p></div></details>
+{% include concepts/pretrain.html %}
+{% include concepts/selfsup.html %}
+{% include concepts/bpe.html %}
+{% include concepts/token.html %}
+{% include concepts/bert.html %}
+{% include concepts/icl.html %}
+{% include concepts/scaling.html %}
+{% include concepts/finetune.html %}
+{% include concepts/langmodel.html %}
+{% include concepts/llm.html %}
+{% include concepts/embedding.html %}
+{% include concepts/rerank.html %}
+{% include concepts/rag.html %}
+{% include concepts/ngram.html %}
+{% include concepts/rnn.html %}
+{% include concepts/transformer.html %}
+{% include concepts/hallucination.html %}
+{% include concepts/vanishgrad.html %}
+{% include concepts/lstm.html %}
+{% include concepts/attention.html %}
+{% include concepts/kvcache.html %}
+{% include concepts/linattn.html %}
+{% include concepts/react.html %}
+{% include concepts/backprop.html %}
+{% include concepts/activation.html %}
+{% include concepts/residual.html %}
+{% include concepts/cot.html %}
 
-<details class="qa"><summary><span class="qn">Q5</span>인컨텍스트 학습이란? 파인튜닝과 무엇이 다른가요?</summary><div class="qa-a"><p>문맥 안에 넣어 준 예시만으로 모델이 과제를 파악해 수행하는 것입니다. 파인튜닝과 달리 기울기 업데이트가 없어 가중치가 바뀌지 않습니다.</p></div></details>
-
-<details class="qa"><summary><span class="qn">Q6</span>Chinchilla가 보인 것은?</summary><div class="qa-a"><p>당시 큰 모델들은 파라미터에 비해 데이터가 부족했습니다. 700억 파라미터를 1.4조 토큰으로 학습한 Chinchilla가 1,750억~5,300억 파라미터 모델들을 이겼습니다. 같은 계산이면 데이터도 모델 크기만큼 늘려야 합니다.</p></div></details>
+GPT-3은 이어 쓰기의 달인이지만 **시키는 일을 하지는 않습니다.** "6살에게 달 착륙을 설명해 줘"라고 하면 비슷한 질문을 더 늘어놓기도 했습니다. 8강에서는 이 모델을 말을 듣는 비서로 바꿉니다.
 
 ## 참고문헌
 
-1. Sennrich, Haddow & Birch (2016), *Neural Machine Translation of Rare Words with Subword Units*, ACL.
-2. Dai & Le (2015), *Semi-supervised Sequence Learning*, NeurIPS.
-3. Devlin et al. (2018), *BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding*, NAACL 2019.
-4. Liu et al. (2019), *RoBERTa: A Robustly Optimized BERT Pretraining Approach*; Joshi et al. (2020), *SpanBERT*, TACL.
-5. Raffel et al. (2020), *Exploring the Limits of Transfer Learning with a Unified Text-to-Text Transformer* (T5), JMLR.
-6. Radford et al. (2018), *Improving Language Understanding by Generative Pre-Training*; Brown et al. (2020), *Language Models are Few-Shot Learners*, NeurIPS.
-7. Kaplan et al. (2020), *Scaling Laws for Neural Language Models*; Hoffmann et al. (2022), *Training Compute-Optimal Large Language Models*.
-8. Diyi Yang (2026). *CS224N: Natural Language Processing with Deep Learning*, Lecture 7: Pretraining, Stanford University. <https://web.stanford.edu/class/cs224n/>
-
-<p class="small muted">이 글은 공개된 강의 슬라이드를 바탕으로 공부하며 다시 쓴 비공식 노트입니다. 본문 그림은 원 슬라이드 페이지를 옮겨 왔고, 캡션에 슬라이드 쪽수와 원 그림의 출처를 적었습니다. 해설자가 덧붙인 예시는 본문에 그렇게 표시했습니다.</p>
+1. Diyi Yang (2026). *Pretraining*, CS224N Lecture 7, Stanford University.
+2. Devlin et al. (2018). *BERT*. arXiv:1810.04805
+3. Raffel et al. (2019). *Exploring the Limits of Transfer Learning with T5*. arXiv:1910.10683
+4. Brown et al. (2020). *Language Models are Few-Shot Learners*. arXiv:2005.14165
+5. Kaplan et al. (2020). *Scaling Laws for Neural Language Models*. arXiv:2001.08361
+6. Hoffmann et al. (2022). *Training Compute-Optimal Large Language Models (Chinchilla)*. arXiv:2203.15556

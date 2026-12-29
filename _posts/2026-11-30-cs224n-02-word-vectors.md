@@ -20,13 +20,13 @@ read_min: 24
 <div class="tldr" markdown="1">
 먼저 결론만
 
-- 컴퓨터는 낱말의 뜻을 모릅니다. 그래서 낱말마다 **숫자 수백 개로 된 목록**을 주고, 뜻이 비슷하면 숫자도 비슷하게 만듭니다. 이것이 단어 벡터입니다.
+- 컴퓨터는 낱말의 뜻을 모릅니다. 그래서 낱말마다 **숫자 수백 개로 된 목록**을 주고, 뜻이 비슷하면 숫자도 비슷하게 만듭니다. 이것이 단어 벡터(word vector)입니다.
 - 숫자는 사람이 정하지 않습니다. 많은 글을 읽으며 **"이 낱말 옆에는 어떤 낱말이 올까?"** 맞히기를 하다 보면 저절로 정해집니다.
-- 틀릴 때마다 숫자를 조금씩 고칩니다. 이 고치는 방법(**경사하강법**)은 LLM을 가르칠 때도 똑같이 씁니다.
+- 틀릴 때마다 숫자를 조금씩 고칩니다. 이 고치는 방법(**경사하강법**(gradient descent))은 LLM을 가르칠 때도 똑같이 씁니다.
 - 그렇게 만든 숫자로 "왕 − 남자 + 여자 ≈ 여왕" 같은 계산이 됩니다.
 </div>
 
-1강에서 신경망의 시대는 **낱말을 숫자로 바꾸는 일**에서 시작했다고 했습니다. 오늘은 그 숫자가 어디서 오는지 처음부터 끝까지 봅니다. 수식이 몇 개 나오지만, 하는 일은 모두 "비슷한 것끼리 가까이 두기"입니다.
+1강에서 신경망(neural network)의 시대는 **낱말을 숫자로 바꾸는 일**에서 시작했다고 했습니다. 오늘은 그 숫자가 어디서 오는지 처음부터 끝까지 봅니다. 수식이 몇 개 나오지만, 하는 일은 모두 "비슷한 것끼리 가까이 두기"입니다.
 
 ## 1. 컴퓨터에게 뜻을 어떻게 알려 줄까
 
@@ -53,7 +53,7 @@ read_min: 24
 <figcaption>해설용 그림입니다. 진짜로는 칸이 아는 낱말 수만큼, 50만 개도 됩니다.</figcaption>
 </figure>
 
-이런 표시를 <a class="term" href="#c-onehot">원핫 벡터</a>라고 합니다. 문제는 **모든 낱말이 서로 똑같이 남남**이라는 것입니다. "시애틀 모텔"을 찾는 사람에게 "시애틀 호텔"을 보여 주고 싶어도, 컴퓨터 눈에 모텔과 호텔은 모텔과 바나나만큼 다릅니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=8">p.8</a>
+이런 표시를 <a class="term" href="#c-onehot">원핫 벡터</a>(one-hot vector)라고 합니다. 문제는 **모든 낱말이 서로 똑같이 남남**이라는 것입니다. "시애틀 모텔"을 찾는 사람에게 "시애틀 호텔"을 보여 주고 싶어도, 컴퓨터 눈에 모텔과 호텔은 모텔과 바나나만큼 다릅니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=8">p.8</a>
 
 필요한 것은 분명합니다. **비슷함이 숫자 안에 들어 있어야** 합니다.
 
@@ -71,7 +71,7 @@ read_min: 24
 
 <figure class="slide-fig fx"><div class="fx-h"><p class="fx-p">낱말 하나를 놓고, 실제 글에서 그 낱말이 나온 자리를 여럿 모아 봅니다. 앞뒤에 놓인 낱말들을 그 낱말의 <b>문맥</b>이라고 합니다.</p></div><a class="fx-i" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=9" target="_blank" rel="noopener"><img src="/assets/img/cs224n/02/slides/p009.jpg" width="1280" height="721" alt="&quot;banking&quot;의 뜻은 어디에 있을까요" loading="lazy"><i style="left:9.4%;top:69%">1</i><i style="left:9.4%;top:74%">2</i><i style="left:9.4%;top:79%">3</i><i style="left:23.4%;top:93%">4</i></a><figcaption><p class="fx-o">한 낱말의 뜻을 <b>그 낱말 앞뒤에 온 낱말들</b>로 나타낸다는 그림입니다.</p><p class="fx-q">아래의 회색 상자에 신문 문장 세 개가 있습니다. 가운데 분홍 칸을 가려도 무슨 낱말일지 짐작해 보세요.</p><ol class="fx-s"><li><b>첫 문장</b> "정부의 빚 문제가 <b>은행</b> 위기로 번지며"입니다.</li><li><b>둘째 문장</b> "유럽에는 하나로 된 <b>은행</b> 규제가 필요하다"입니다.</li><li><b>셋째 문장</b> "인도가 <b>은행</b> 제도에 활력을 줬다"입니다.</li><li><b>양옆의 낱말</b> 빚, 위기, 규제, 제도. 이런 이웃들이 모여 banking을 설명합니다.</li></ol><dl class="fx-w"><div><dt>Distributional semantics</dt><dd>이웃에서 뜻을 찾는 생각</dd></div><div><dt>context</dt><dd>문맥, 앞뒤 낱말</dd></div><div><dt>window</dt><dd>앞뒤로 볼 범위</dd></div><div><dt>banking</dt><dd>은행업의</dd></div></dl><p class="fx-g"><b>그래서</b> 이웃을 모두 적어 둘 수는 없으니, 이 정보를 <b>숫자 목록 하나로 눌러 담는</b> 것이 다음 할 일입니다.</p><p class="fx-src"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=9" target="_blank" rel="noopener">2강 슬라이드 p.9</a></p></figcaption></figure>
 
-이 생각을 분포 의미론이라고 합니다. 매닝 교수와 강의진은 "현대 통계 언어 처리에서 가장 성공한 생각 가운데 하나"라고 소개합니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=9">p.9</a>
+이 생각을 분포 의미론(distributional semantics)이라고 합니다. 매닝 교수와 강의진은 "현대 통계 언어 처리에서 가장 성공한 생각 가운데 하나"라고 소개합니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=9">p.9</a>
 
 ### 2.2 숫자 목록으로 담기
 
@@ -85,7 +85,7 @@ read_min: 24
 <figcaption>슬라이드의 숫자입니다. 칸 하나하나에 "돈", "건물" 같은 이름은 없습니다. 모든 칸이 <b>함께</b> 뜻을 나타냅니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=10">p.10</a></figcaption>
 </figure>
 
-두 목록이 비슷한지는 <a class="term" href="#c-dot">내적</a>으로 잽니다. 같은 자리끼리 곱해 모두 더하는 것입니다. 큰 자리에 함께 크고, 음수인 자리에 함께 음수면 점수가 커집니다.
+두 목록이 비슷한지는 <a class="term" href="#c-dot">내적</a>(dot product)으로 잽니다. 같은 자리끼리 곱해 모두 더하는 것입니다. 큰 자리에 함께 크고, 음수인 자리에 함께 음수면 점수가 커집니다.
 
 남은 문제는 하나입니다. **이 숫자를 누가 정할까요?**
 
@@ -115,7 +115,7 @@ read_min: 24
 
 모든 자리에서 진짜 이웃을 맞힌 확률을 곱하면 **전체 점수**가 됩니다. 이 점수가 높을수록 좋은 숫자입니다. 다만 1보다 작은 수를 수십억 번 곱하면 0에 가까워져 컴퓨터가 다루기 어렵습니다. 그래서 로그를 취해 **더하기**로 바꾸고, 앞에 마이너스를 붙여 **작을수록 좋은 점수**로 바꿉니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=14">p.14</a>
 
-이렇게 "얼마나 틀렸나"를 숫자 하나로 나타낸 것을 <a class="term" href="#c-loss">손실</a>이라고 합니다. 이제 할 일은 하나입니다. **손실을 줄이자.**
+이렇게 "얼마나 틀렸나"를 숫자 하나로 나타낸 것을 <a class="term" href="#c-loss">손실</a>(loss)이라고 합니다. 이제 할 일은 하나입니다. **손실을 줄이자.**
 
 ### 3.3 비슷함을 확률로 바꾸기
 
@@ -123,7 +123,7 @@ read_min: 24
 
 <figure class="slide-fig fx"><div class="fx-h"><p class="fx-p">가운데 낱말 c와 후보 낱말 o가 있습니다. 두 낱말의 숫자 목록으로 "c 옆에 o가 올 확률"을 구하고 싶습니다. 확률이려면 <b>음수가 없어야</b> 하고 <b>모두 더해 1</b>이어야 합니다.</p></div><a class="fx-i" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=17" target="_blank" rel="noopener"><img src="/assets/img/cs224n/02/slides/p017.jpg" width="1280" height="721" alt="비슷함이 확률이 되는 세 걸음입니다" loading="lazy"><i style="left:34.4%;top:14%">1</i><i style="left:2.2%;top:10%">2</i><i style="left:38.4%;top:35%">3</i><i style="left:26.4%;top:61%">4</i></a><figcaption><p class="fx-o">비슷함을 재고, 양수로 만들고, 전체로 나누면 <b>확률</b>이 됩니다.</p><p class="fx-q">맨 위의 분수를 봅니다. ①, ②, ③ 순서로 붙은 설명을 따라가세요.</p><ol class="fx-s"><li><b>① 비슷함을 잰다</b> 두 목록을 곱해 더합니다(내적). 비슷할수록 큰 수가 나옵니다.</li><li><b>② 양수로 만든다</b> exp는 어떤 수를 넣어도 양수를 돌려주고, 큰 수는 더 크게 키웁니다.</li><li><b>③ 전체로 나눈다</b> 아는 낱말 모두의 값을 더해 나눕니다. 그러면 합이 1이 됩니다.</li><li><b>아래의 식</b> 같은 일을 일반적으로 쓴 것입니다. 이름이 소프트맥스입니다.</li></ol><dl class="fx-w"><div><dt>Dot product</dt><dd>내적</dd></div><div><dt>Exponentiation</dt><dd>지수로 만들기</dd></div><div><dt>Normalize</dt><dd>합이 1이 되게 맞추기</dd></div><div><dt>vocabulary</dt><dd>아는 낱말 전부</dd></div><div><dt>probability distribution</dt><dd>합이 1인 확률들</dd></div></dl><p class="fx-g"><b>그래서</b> 가장 큰 것을 더 키워서 "맥스", 작은 것도 조금은 남겨서 "소프트"입니다.</p><p class="fx-src"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=17" target="_blank" rel="noopener">2강 슬라이드 p.17</a></p></figcaption></figure>
 
-이 "점수를 확률로 바꾸는 식"을 <a class="term" href="#c-softmax">소프트맥스</a>라고 합니다. 이름을 기억해 두세요. LLM이 다음 토큰을 고르는 마지막 단계도 바로 이것입니다.
+이 "점수를 확률로 바꾸는 식"을 <a class="term" href="#c-softmax">소프트맥스</a>(softmax)라고 합니다. 이름을 기억해 두세요. LLM이 다음 토큰(token)을 고르는 마지막 단계도 바로 이것입니다.
 
 숫자를 넣어 보겠습니다(해설용 예시). 후보가 셋뿐이고, 가운데 낱말과의 비슷함이 각각 2, 1, 0이라고 합시다.
 
@@ -141,11 +141,11 @@ read_min: 24
 
 ### 4.1 안개 낀 산에서 내려오기
 
-손실은 산의 높이, 우리가 고를 수 있는 숫자들은 서 있는 자리라고 합시다. 안개 때문에 산 아래는 안 보입니다. 하지만 **발밑이 어느 쪽으로 기울었는지**는 압니다. 그쪽으로 한 걸음 내딛고, 다시 기울기를 느끼고, 또 내딛습니다. 이것이 <a class="term" href="#c-graddesc">경사하강법</a>입니다.
+손실은 산의 높이, 우리가 고를 수 있는 숫자들은 서 있는 자리라고 합시다. 안개 때문에 산 아래는 안 보입니다. 하지만 **발밑이 어느 쪽으로 기울었는지**는 압니다. 그쪽으로 한 걸음 내딛고, 다시 기울기(gradient)를 느끼고, 또 내딛습니다. 이것이 <a class="term" href="#c-graddesc">경사하강법</a>입니다.
 
 <figure class="slide-fig fx"><div class="fx-h"><p class="fx-p">안개 낀 산을 옆에서 잘라 본 모습입니다. 가로가 우리가 바꿀 수 있는 숫자, 세로가 얼마나 틀렸는지입니다.</p></div><a class="fx-i" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=20" target="_blank" rel="noopener"><img src="/assets/img/cs224n/02/slides/p020.jpg" width="1280" height="721" alt="한 걸음씩 가장 낮은 곳으로 갑니다" loading="lazy"><i style="left:28.4%;top:53%">1</i><i style="left:44.4%;top:54%">2</i><i style="left:58.4%;top:73%">3</i><i style="left:78.4%;top:48%">4</i></a><figcaption><p class="fx-o">기울어진 쪽으로 <b>조금씩 내려가면</b> 가장 덜 틀리는 숫자에 닿습니다.</p><p class="fx-q">왼쪽 위에서 시작해 점을 따라 오른쪽 아래로 내려갑니다.</p><ol class="fx-s"><li><b>시작</b> 아무 숫자에서나 출발합니다.</li><li><b>한 걸음</b> 지금 자리의 기울기를 보고 아래쪽으로 움직입니다. 가파르면 크게, 평평하면 작게 움직입니다.</li><li><b>바닥</b> 기울기가 0입니다. 더 내려갈 곳이 없습니다.</li><li><b>오른쪽 글</b> 진짜 손실은 이렇게 매끈한 그릇 모양이 아닙니다. 그래도 해 보면 대개 잘 됩니다.</li></ol><dl class="fx-w"><div><dt>Cost</dt><dd>틀린 정도</dd></div><div><dt>Learning step</dt><dd>한 걸음</dd></div><div><dt>Random initial value</dt><dd>아무렇게나 고른 시작점</dd></div><div><dt>Minimum</dt><dd>가장 낮은 곳</dd></div><div><dt>gradient</dt><dd>기울기</dd></div><div><dt>convex</dt><dd>그릇처럼 오목한</dd></div></dl><p class="fx-g"><b>그래서</b> 그림은 숫자가 하나일 때입니다. 실제로는 수백만 개의 숫자가 <b>동시에</b> 한 걸음씩 움직입니다.</p><p class="fx-src"><a href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=20" target="_blank" rel="noopener">2강 슬라이드 p.20</a></p></figcaption></figure>
 
-한 걸음의 크기를 학습률이라고 합니다. 너무 작으면 하루 종일 걸리고, 너무 크면 골짜기를 건너뜁니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=21">p.21</a>
+한 걸음의 크기를 학습률(learning rate)이라고 합니다. 너무 작으면 하루 종일 걸리고, 너무 크면 골짜기를 건너뜁니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=21">p.21</a>
 
 ### 4.2 기울기를 풀어 보면
 
@@ -160,7 +160,7 @@ read_min: 24
 
 ### 4.3 다 읽지 말고 조금씩
 
-곧이곧대로 하면 글 전체, 수십억 자리를 다 본 뒤에야 한 걸음을 뗍니다. 그래서 **몇 자리만 뽑아 보고 바로** 고칩니다. 방향은 조금 삐뚤어도 걸음이 훨씬 잦아서 빨리 도착합니다. 이것을 확률적 경사하강법(SGD), 몇십 개씩 묶어 보는 것을 미니배치라고 합니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=22">p.22</a> 오늘날의 LLM도 이 방식으로 배웁니다.
+곧이곧대로 하면 글 전체, 수십억 자리를 다 본 뒤에야 한 걸음을 뗍니다. 그래서 **몇 자리만 뽑아 보고 바로** 고칩니다. 방향은 조금 삐뚤어도 걸음이 훨씬 잦아서 빨리 도착합니다. 이것을 확률적 경사하강법(SGD), 몇십 개씩 묶어 보는 것을 미니배치(mini-batch)라고 합니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=22">p.22</a> 오늘날의 LLM도 이 방식으로 배웁니다.
 
 ### 4.4 50만 개를 다 견줄 필요는 없다
 
@@ -175,7 +175,7 @@ word2vec은 문제를 바꿉니다. "50만 개 가운데 무엇인가?" 대신 *
 </div>
 </figure>
 
-이것을 <a class="term" href="#c-negsample">네거티브 샘플링</a>이라고 합니다. 50만 번이 몇 번으로 줄었습니다. 가짜는 자주 나오는 낱말에서 많이 뽑되, 드문 낱말도 조금 더 뽑히게 손봅니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=27">p.27</a>
+이것을 <a class="term" href="#c-negsample">네거티브 샘플링</a>(negative sampling)이라고 합니다. 50만 번이 몇 번으로 줄었습니다. 가짜는 자주 나오는 낱말에서 많이 뽑되, 드문 낱말도 조금 더 뽑히게 손봅니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=27">p.27</a>
 
 ### 4.5 그러자 낱말이 모였다
 
@@ -244,7 +244,7 @@ word2vec은 문제를 바꿉니다. "50만 개 가운데 무엇인가?" 대신 *
 
 ### 6.2 밖에서 재기: 사람 이름 찾기
 
-"크리스 매닝은 팰로앨토에 산다"에서 사람 이름과 땅 이름을 찾는 일(<a class="term" href="#c-ner">개체명 인식</a>)에 넣어 봤습니다. 예전 방식의 특징만 쓰면 시험 점수가 85.4, GloVe 벡터를 더하면 88.3이었습니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=43">p.43</a> 벡터를 만든 방법과 전혀 다른 일에서도 도움이 된 것입니다.
+"크리스 매닝은 팰로앨토에 산다"에서 사람 이름과 땅 이름을 찾는 일(<a class="term" href="#c-ner">개체명 인식</a>(named entity recognition, NER))에 넣어 봤습니다. 예전 방식의 특징만 쓰면 시험 점수가 85.4, GloVe 벡터를 더하면 88.3이었습니다. <a class="pg" href="https://web.stanford.edu/class/cs224n/slides_w26/cs224n-2026-lecture02-wordvecs.pdf#page=43">p.43</a> 벡터를 만든 방법과 전혀 다른 일에서도 도움이 된 것입니다.
 
 > **핵심:** 낱말의 뜻을 사람이 적어 주지 않았습니다. **옆자리 맞히기를 시켰더니** 뜻이 숫자에 배어들었습니다. LLM은 이 놀이를 훨씬 크게, 훨씬 긴 문맥으로 하는 것입니다.
 
