@@ -1,0 +1,15 @@
+<details class="concept" id="c-nucleus"><summary><span class="qn">Q</span><span class="cq">top-k, top-p, 온도(temperature)가 뭔가요?</span></summary>
+<div class="concept-b">
+<p class="one">모델이 낸 확률에서 다음 단어를 뽑을 때, 후보를 얼마나 남기고 얼마나 모험할지 정하는 손잡이들입니다.</p>
+<p><b class="ch">왜 나왔나</b> 늘 1등만 고르면 같은 말을 되풀이하고, 제한 없이 뽑으면 헛소리가 섞입니다.</p>
+<figure class="pic">
+<div class="cols three">
+<div class="box c-mem"><span class="bt">top-k</span>확률 높은 k개만 남김 (2018)</div>
+<div class="box c-tool"><span class="bt">top-p</span>확률의 합이 p가 될 때까지 남김 (2019)</div>
+<div class="box c-env"><span class="bt">온도</span>확률을 뾰족하게(낮음), 평평하게(높음)</div>
+</div>
+</figure>
+<p><b class="ch">비유</b> 온도는 모험심, top-p는 "이 밑으로는 고르지 마"라는 울타리입니다(해설용 비유).</p>
+<p><b class="ch">어떻게 고르나</b> 사실을 묻는 일은 온도를 낮게, 글짓기는 높게 둡니다. 길게 생각하는 모델은 너무 낮추면 맴돌기 쉽습니다. 모델이 권하는 값을 따르는 것이 무난합니다.</p>
+</div>
+</details>
