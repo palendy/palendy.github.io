@@ -1,0 +1,16 @@
+<details class="concept" id="c-opd"><summary><span class="qn">Q</span><span class="cq">온폴리시 증류(on-policy distillation)가 뭔가요?</span></summary>
+<div class="concept-b">
+<p class="one">학생 모델이 직접 답을 쓰고, 선생님 모델이 단어마다 고쳐 주는 가르침입니다.</p>
+<p><b class="ch">왜 나왔나</b> 보통의 <a class="term" href="#c-distill">증류</a>는 선생님의 모범 답을 베낍니다. 시험장에서 자기 식으로 쓰다 삐끗하면 돌아오는 법을 모릅니다.</p>
+<figure class="pic">
+<div class="flow">
+<div class="st c-llm"><b>학생이 답을 씀</b></div>
+<div class="st c-plan"><b>선생님이 단어마다 확률을 매김</b></div>
+<div class="st c-tool"><b>학생이 고침</b>선생님이 안 쓸 말은 줄임</div>
+</div>
+</figure>
+<p><b class="ch">강화학습과 견주면</b> 강화학습은 끝에 점수 하나, 이쪽은 단어마다 의견을 받습니다. 배울 것이 훨씬 많아 빠릅니다.</p>
+<p><b class="ch">어디서 왔나</b> 2023년 두 연구팀이 따로 냈고, 2025년 Qwen3 보고서와 싱킹 머신스(Thinking Machines)의 글로 널리 알려졌습니다.</p>
+<p><b class="ch">한계</b> 선생님보다 잘하기는 어렵습니다.</p>
+</div>
+</details>
