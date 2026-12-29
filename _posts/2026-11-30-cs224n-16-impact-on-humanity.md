@@ -163,7 +163,7 @@ AI를 가장 잘 아는 사람들도 당했습니다.
 <rect class="bx" x="6" y="28" width="205" height="150" rx="10"/><rect class="bx" x="229" y="28" width="205" height="150" rx="10"/>
 <text class="h" x="108" y="18" text-anchor="middle">사람끼리 쓴 이야기</text><text class="h" x="331" y="18" text-anchor="middle">AI와 함께 쓴 이야기</text>
 <g class="bx c-llm"><circle cx="35" cy="60" r="8"/><circle cx="80" cy="140" r="8"/><circle cx="120" cy="58" r="8"/><circle cx="180" cy="95" r="8"/><circle cx="55" cy="110" r="8"/><circle cx="140" cy="150" r="8"/><circle cx="188" cy="48" r="8"/><circle cx="105" cy="100" r="8"/></g>
-<g class="bx c-hot"><circle cx="318" cy="88" r="8"/><circle cx="336" cy="82" r="8"/><circle cx="350" cy="96" r="8"/><circle cx="326" cy="106" r="8"/><circle cx="344" cy="114" r="8"/><circle cx="306" cy="102" r="8"/><circle cx="362" cy="80" r="8"/><circle cx="332" cy="124" r="8"/></g>
+<g class="bx c-plan"><circle cx="318" cy="88" r="8"/><circle cx="336" cy="82" r="8"/><circle cx="350" cy="96" r="8"/><circle cx="326" cy="106" r="8"/><circle cx="344" cy="114" r="8"/><circle cx="306" cy="102" r="8"/><circle cx="362" cy="80" r="8"/><circle cx="332" cy="124" r="8"/></g>
 <text class="s" x="108" y="194" text-anchor="middle">널리 흩어져 있다</text><text class="s" x="331" y="194" text-anchor="middle">하나하나는 좋지만 모여 있다</text>
 </svg>
 <figcaption>점 하나가 이야기 한 편입니다. 가까울수록 닮은 이야기입니다(해설용 그림).</figcaption>
