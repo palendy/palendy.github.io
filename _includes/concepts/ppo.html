@@ -1,0 +1,9 @@
+<details class="concept" id="c-ppo"><summary><span class="qn">Q</span><span class="cq">PPO(proximal policy optimization)가 뭔가요?</span></summary>
+<div class="concept-b">
+<p class="one">강화학습에서 한 번에 너무 많이 바뀌지 못하게 묶어, 안정되게 배우게 하는 방법입니다.</p>
+<p><b class="ch">왜 나왔나</b> "상을 받으면 그 행동을 늘린다"만 하면 운 좋은 한 번에 크게 휩쓸립니다. 한 번 망가지면 돌아오기 어렵습니다.</p>
+<p><b class="ch">어떻게 하나</b> 새 모델이 그 답을 낼 확률이 옛 모델의 0.8배에서 1.2배를 벗어나면 더 밀지 않습니다(폭은 고를 수 있습니다).</p>
+<p><b class="ch">비유</b> 산비탈을 내려갈 때 한 걸음의 폭을 정해 둔 것과 같습니다(해설용 비유).</p>
+<p><b class="ch">어디서 왔나</b> 2017년 OpenAI가 게임과 로봇을 가르치려고 만들었고, InstructGPT와 챗GPT에 쓰였습니다. 모델 여러 개를 함께 돌려야 해서, 부품을 덜어 낸 <a class="term" href="#c-grpo">GRPO</a>가 나왔습니다.</p>
+</div>
+</details>

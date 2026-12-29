@@ -1,0 +1,16 @@
+<details class="concept" id="c-rlhf"><summary><span class="qn">Q</span><span class="cq">RLHF가 뭔가요?</span></summary>
+<div class="concept-b">
+<p class="one">사람이 더 좋다고 고른 답을 바탕으로 상을 주어 모델을 가르치는 방법입니다. Reinforcement Learning from Human Feedback의 줄임말입니다.</p>
+<figure class="pic">
+<div class="flow">
+<div class="st c-plan"><b>1. 시범</b>사람이 쓴 좋은 답을 따라 배움</div>
+<div class="st c-env"><b>2. 고르기</b>답 둘 가운데 나은 것을 사람이 고름</div>
+<div class="st c-llm"><b>3. 채점기</b>사람의 선택을 맞히는 <a class="term" href="#c-rewardmodel">보상 모델</a></div>
+<div class="st hot"><b>4. 연습</b>높은 점수를 받는 쪽으로 고침</div>
+</div>
+</figure>
+<p><b class="ch">왜 나왔나</b> "마음에 드는 답"은 식으로 쓸 수 없습니다. 하지만 둘을 놓고 고르기는 쉽습니다.</p>
+<p><b class="ch">어디서 왔나</b> 2017년 로봇에게 공중제비를 가르친 연구가 시작입니다. 2020년에 요약, 2022년에 InstructGPT와 챗GPT로 넓어졌습니다.</p>
+<p><b class="ch">조심할 점</b> 사람은 자신 있고 듣기 좋은 답을 고르는 버릇이 있습니다. 모델은 그 버릇도 배웁니다(<a class="term" href="#c-rewardhack">보상 해킹</a>).</p>
+</div>
+</details>

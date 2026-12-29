@@ -1,0 +1,15 @@
+<details class="concept" id="c-instructtune"><summary><span class="qn">Q</span><span class="cq">지시 튜닝(instruction tuning)이 뭔가요?</span></summary>
+<div class="concept-b">
+<p class="one">부탁과 좋은 답의 짝을 많이 보여 줘서, 부탁을 알아듣고 답하게 만드는 다듬기입니다.</p>
+<p><b class="ch">왜 나왔나</b> 사전학습만 한 모델은 이어 쓰기만 합니다. "수도를 알려 줘"라고 하면 비슷한 질문을 이어 쓰기도 합니다.</p>
+<figure class="pic">
+<div class="trace">
+<div class="c-env"><i>부탁</i><span>다음 글을 한 문장으로 줄여 줘: …</span></div>
+<div class="c-tool"><i>좋은 답</i><span>지진이 났지만 다친 사람은 없다.</span></div>
+</div>
+<figcaption>이런 짝을 수천 가지 일에 걸쳐 모아 가르칩니다. SFT(supervised fine-tuning)라고도 합니다.</figcaption>
+</figure>
+<p><b class="ch">놀라운 점</b> 배우지 않은 종류의 부탁도 들어줍니다. 부탁이라는 <b>모양</b>을 배우기 때문입니다. 2021년 구글의 FLAN 연구가 이를 보였습니다.</p>
+<p><b class="ch">한계</b> 시범을 베끼는 방법이라 "어느 쪽이 더 나은가"는 배우지 못합니다. 그래서 <a class="term" href="#c-rlhf">RLHF</a>나 <a class="term" href="#c-dpo">DPO</a>가 이어집니다.</p>
+</div>
+</details>
